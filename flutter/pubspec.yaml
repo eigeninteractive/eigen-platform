@@ -58,7 +58,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  build_runner: ^2.15.0
+  build_runner: ^2.17.1
   riverpod_generator: ^4.0.4
   riverpod_lint: ^3.1.4
   json_serializable: ^6.15.2
@@ -72,8 +72,8 @@ dev_dependencies:
   # needs analyzer 13 and the analyzer-12 line was what the older SDK allowed.
   # That pin was also what kept riverpod, build_runner, dart_style and mockito
   # on older versions across the whole workspace.
-  freezed: 4.0.1
-  checks: ^0.3.1
+  freezed: 4.0.3
+  checks: ^0.4.0
   eigen_codegen: ^0.2.0
   # A fake connectivity platform, so a test can start the app with no network.
   connectivity_plus_platform_interface: ^2.1.0

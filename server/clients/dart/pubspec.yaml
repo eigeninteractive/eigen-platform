@@ -40,5 +40,5 @@ dev_dependencies:
   # `.fvmrc`. One workspace means one analyzer, so this has to admit a
   # build_runner that works with it. Dependabot raised this past that boundary
   # while the packages still resolved separately and nothing could notice.
-  build_runner: ^2.15.0
+  build_runner: ^2.17.1
   json_serializable: ^6.14.0
