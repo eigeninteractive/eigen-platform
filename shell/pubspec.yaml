@@ -31,10 +31,10 @@ dependencies:
   go_router: ^18.1.1
   cached_network_image: ^4.0.5
   shimmer: ^4.0.0
-  infinite_scroll_pagination: ^5.1.1
+  infinite_scroll_pagination: ^6.0.0
   intl: ^0.20.2
   image_picker: ^1.2.2
-  image_cropper: ^13.0.0
+  image_cropper: ^14.0.0
   share_plus: ^13.1.0
   flutter_native_splash: ^2.4.7
   in_app_update: ^5.0.0
@@ -51,11 +51,11 @@ dependencies:
   qr_flutter: ^4.1.0
 
 dev_dependencies:
-  checks: ^0.3.1
+  checks: ^0.4.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  build_runner: ^2.15.0
+  build_runner: ^2.17.1
   riverpod_generator: ^4.0.4
   riverpod_lint: ^3.1.4
   shared_preferences: ^2.5.4
