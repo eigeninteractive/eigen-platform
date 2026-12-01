@@ -24,18 +24,18 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p templates/worker/tsconfig.json"
   },
   "dependencies": {
-    "@clack/core": "^1.5.1",
-    "@clack/prompts": "^1.8.1",
+    "@clack/core": "^1.6.0",
+    "@clack/prompts": "^1.9.0",
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
     "@eigeninteractive/rules": "workspace:*",
     "@eigeninteractive/server": "workspace:*",
     "@eigeninteractive/testkit": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "~7.0.2",
     "vitest": "^5.0.5",
-    "wrangler": "^4.156.1",
+    "wrangler": "^4.169.0",
     "zod": "^4.6.7"
   },
   "engines": {
