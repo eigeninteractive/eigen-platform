@@ -68,12 +68,17 @@ The `v1/` folder is a **convention, not enforced**. The contract is the
 `versions` map. But mirroring the layout across both languages is what makes a
 version bump mechanical: a new folder in each tree plus one map entry each.
 
-**Fonts need nothing per app.** The engine bundles Inter as a package font (all
-nine weights, declared under `fonts:` in its own pubspec), so Flutter includes it
-in every consuming app automatically and it renders offline from the first
-frame, with no `google_fonts` and no runtime fetch. To change the typeface, add the new
-family's weights to the engine's `fonts/` and update the one constant in
-`AppTheme`.
+**The shell supplies the theme.** `AppTheme` uses Material 3 Expressive
+buttons and typography in light, dark and high-contrast modes. Set
+`Branding.seedColor` once for all four palettes. Inter handles body, title
+and label text. Space Grotesk handles displays and headlines. Both ship with
+`eigen_flutter` and work offline. To use your own display face, register it in
+the app and set `Branding.displayFontFamily`.
+
+In a game board, use `Theme.of(context).textTheme` for both ordinary and
+emphasized text. For example, use `headlineMediumEmphasized` for a score
+and `bodyMedium` for the player's name. This keeps the game's typography
+in step with the shell when players adjust their text size.
 
 ## App startup
 

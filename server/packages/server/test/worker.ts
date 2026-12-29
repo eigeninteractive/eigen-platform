@@ -286,12 +286,14 @@ export default createEngine({
         },
       },
     },
-    providers: [
-      // Each adapter records the fact that it was asked for prices at all: the
-      // catalog route must not consult a storefront the caller cannot buy from.
-      { ...commerceProvider, products: async (env, ids) => (productLookups.push(commerceProvider.key), (await commerceProvider.products?.(env, ids)) ?? []) },
-      { ...secondCommerceProvider, products: async (env, ids) => (productLookups.push(secondCommerceProvider.key), (await secondCommerceProvider.products?.(env, ids)) ?? []) },
-    ],
+    // The catalog must only consult the storefront the caller can buy from.
+    providers: [commerceProvider, secondCommerceProvider].map((provider): typeof commerceProvider => ({
+      ...provider,
+      async products(env, ids) {
+        productLookups.push(provider.key);
+        return (await provider.products?.(env, ids)) ?? [];
+      },
+    })),
   },
   // The public web surface, exercised by site.spec.ts. Legal documents are
   // left at the engine defaults so the tests assert the shipped prose and its
