@@ -26,8 +26,8 @@
 //
 // Future hosted Dart ranges cannot resolve before their packages are published.
 // The unit test asserts exactly which ranges the production scaffolder passes
-// to `flutter pub add`; this harness writes those same arguments into the
-// generated pubspec, then resolves every platform package from this checkout.
+// to `flutter pub add`; this harness writes the Eigen ranges into the generated
+// pubspec and lets pub manage the external dependencies as in a real install.
 // A separate registry query below still checks the engine/eigen_api wire line.
 
 import { execFileSync } from "node:child_process";
@@ -53,20 +53,23 @@ const shell = (command, args, cwd) => {
   execFileSync(command, args, { cwd, stdio: "inherit" });
 };
 
-/** Writes production `pub add` arguments without resolving unpublished versions. */
-const writeHostedDependencies = (args, cwd) => {
-  const dependencies = args.slice(2).map((spec) => {
-    const separator = spec.lastIndexOf("@");
-    if (separator < 1) return `  ${spec}: any`;
-    return `  ${spec.slice(0, separator)}: ${spec.slice(separator + 1)}`;
-  });
+/** Only Eigen packages can require unpublished versions. */
+const addAppDependencies = (specs, cwd) => {
+  const dependencies = [];
+  const external = [];
+  for (const spec of specs) {
+    const match = /^(eigen_[a-z_]+)@(.+)$/.exec(spec);
+    if (match) dependencies.push(`  ${match[1]}: ${match[2]}`);
+    else external.push(spec);
+  }
   const path = resolve(cwd, "pubspec.yaml");
   const pubspec = readFileSync(path, "utf8");
   const markers = [...pubspec.matchAll(/^dependencies:\s*$/gm)];
   if (markers.length !== 1) throw new Error(`${path} must contain exactly one dependencies section`);
   writeFileSync(path, pubspec.replace(/^dependencies:\s*$/m, `dependencies:\n${dependencies.join("\n")}`));
-  console.log(`\n$ flutter ${args.join(" ")}   (${cwd})`);
-  console.log("  wrote hosted constraints; same-revision overrides will resolve them for this pre-publication build");
+  // flutter create already declares some packages (including material_ui).
+  // pub add updates those constraints in place and adds the missing packages.
+  if (external.length) shell("flutter", ["pub", "add", ...external], cwd);
 };
 
 /**
@@ -141,7 +144,7 @@ const { root } = scaffoldGame({
           "",
         ].join("\n"),
       );
-      writeHostedDependencies(args, cwd);
+      addAppDependencies(args.slice(2), cwd);
       recordFloors(args);
       return;
     }
