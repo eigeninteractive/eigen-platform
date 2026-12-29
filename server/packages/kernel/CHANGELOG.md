@@ -1,5 +1,13 @@
 # @eigeninteractive/kernel
 
+## 0.14.2
+
+### Patch Changes
+
+- [#192](https://github.com/eigeninteractive/eigen-platform/pull/192) [`91fd041`](https://github.com/eigeninteractive/eigen-platform/commit/91fd041e09fd63de8c0ef5482e225d080e5959fd) Thanks [@seenu-k](https://github.com/seenu-k)! - Update OpenSkill and the HTTP validation dependencies. New games use TypeScript 7.1, Biome 2.6.12 and the Material 3 Expressive score style.
+- Updated dependencies []:
+  - @eigeninteractive/rules@0.14.2
+
 ## 0.14.1
 
 ### Patch Changes

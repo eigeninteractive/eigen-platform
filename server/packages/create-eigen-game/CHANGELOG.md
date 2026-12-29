@@ -1,5 +1,17 @@
 # create-eigen-game
 
+## 0.18.1
+
+### Patch Changes
+
+- [#192](https://github.com/eigeninteractive/eigen-platform/pull/192) [`91fd041`](https://github.com/eigeninteractive/eigen-platform/commit/91fd041e09fd63de8c0ef5482e225d080e5959fd) Thanks [@seenu-k](https://github.com/seenu-k)! - Update OpenSkill and the HTTP validation dependencies. New games use TypeScript 7.1, Biome 2.6.12 and the Material 3 Expressive score style.
+
+- [#193](https://github.com/eigeninteractive/eigen-platform/pull/193) [`1620752`](https://github.com/eigeninteractive/eigen-platform/commit/16207528ceb8345885567a3cb531b32e451214d4) Thanks [@eigen-release](https://github.com/apps/eigen-release)! - Install the newly released Dart packages in a scaffolded app.
+  
+  - `eigen_flutter` ^0.19.1
+  - `eigen_shell` ^0.10.1
+  - `eigen_firebase` ^0.8.1
+
 ## 0.18.0
 
 ### Minor Changes
