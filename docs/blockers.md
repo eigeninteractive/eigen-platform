@@ -80,19 +80,29 @@ On 2026-12-29, separate `pnpm audit --json` runs reported the following
 advisories. Multiple advisories can refer to one package.
 
 | Lockfile | Critical | High | Moderate | Low |
-| --- | ---: | ---: | ---: | ---: |
-| Server | 0 | 0 | 0 | 0 |
-| Root | 1 | 2 | 5 | 0 |
-| Web | 4 | 22 | 18 | 1 |
+| -------- | -------: | ---: | -------: | --: |
+| Server   |        0 |    0 |        0 |   0 |
+| Root     |        0 |    0 |        3 |   0 |
+| Web      |        3 |   14 |       13 |   1 |
 
 Wrangler 4.177.0 and the Workers Vitest plugin 1.13.2 now share Miniflare
 5.20261217.1. This removes the older pinned `ws` instance. The server
 lockfile also resolves `semver` 7.8.6. No overrides are needed.
 
-The root critical finding reaches `cross-spawn` through Workbox and glob.
-The web critical findings reach `tinypool`, `cross-spawn` and
-`websocket-driver` through Docusaurus. Review these two build graphs
-separately, including the generated service worker and documentation build.
+All three critical advisories are in the Docusaurus toolchain. The published
+site is static. These dependencies remain in the lockfile and audit results.
+
+- **Static rendering.** Docusaurus 3.10.2 with `future.v4` enables worker
+  threads on large builds, including ours. We set
+  `future.faster.ssgWorkerThreads` to `false` so rendering stays in-process
+  and never loads Tinypool 1.1.1. Remove the setting once Docusaurus resolves
+  a version that fixes both [worker initialization](https://github.com/advisories/GHSA-5gmw-xhrv-c9v3)
+  and [task handling](https://github.com/advisories/GHSA-85c8-ppgw-ccpr)
+  (2.1.2 or later), or replaces Tinypool.
+- **Local development.** The development server uses `ws`. The optional SockJS
+  transport pulls in [websocket-driver](https://github.com/advisories/GHSA-v36f-rjg3-3v46)
+  0.7.5 but does not run in this configuration. Recheck before enabling
+  SockJS or changing dev servers. The fixed driver starts at 0.8.0.
 
 ## Database migrations
 
