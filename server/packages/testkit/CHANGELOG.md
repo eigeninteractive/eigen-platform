@@ -1,5 +1,13 @@
 # @eigeninteractive/testkit
 
+## 0.14.1
+
+### Patch Changes
+
+- Updated dependencies [[`6d3472f`](https://github.com/eigeninteractive/eigen-platform/commit/6d3472f66672a7de977def33b943da5b945bc459)]:
+  - @eigeninteractive/kernel@0.14.1
+  - @eigeninteractive/rules@0.14.1
+
 ## 0.14.0
 
 ### Patch Changes
