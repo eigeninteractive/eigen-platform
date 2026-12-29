@@ -1,5 +1,14 @@
 # @eigeninteractive/server
 
+## 0.14.1
+
+### Patch Changes
+
+- [#180](https://github.com/eigeninteractive/eigen-platform/pull/180) [`6d3472f`](https://github.com/eigeninteractive/eigen-platform/commit/6d3472f66672a7de977def33b943da5b945bc459) Thanks [@seenu-k](https://github.com/seenu-k)! - Update Hono and JOSE, align the Drizzle runtime and migration generator at RC6, and select the sfc32 random stream explicitly so server games replay identically on Dart.
+- Updated dependencies [[`6d3472f`](https://github.com/eigeninteractive/eigen-platform/commit/6d3472f66672a7de977def33b943da5b945bc459)]:
+  - @eigeninteractive/kernel@0.14.1
+  - @eigeninteractive/rules@0.14.1
+
 ## 0.14.0
 
 ### Minor Changes

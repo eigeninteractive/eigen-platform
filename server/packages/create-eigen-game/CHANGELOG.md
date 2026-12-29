@@ -1,5 +1,20 @@
 # create-eigen-game
 
+## 0.18.0
+
+### Minor Changes
+
+- [#180](https://github.com/eigeninteractive/eigen-platform/pull/180) [`6d3472f`](https://github.com/eigeninteractive/eigen-platform/commit/6d3472f66672a7de977def33b943da5b945bc459) Thanks [@seenu-k](https://github.com/seenu-k)! - Generate Flutter 3.50 apps with the standalone Material library and Android compile SDK 37 for notifications. Align the generated Worker tooling with the platform's Vitest and Wrangler versions.
+
+### Patch Changes
+
+- [#183](https://github.com/eigeninteractive/eigen-platform/pull/183) [`966cc47`](https://github.com/eigeninteractive/eigen-platform/commit/966cc4743db746929b9d0de351324336c3fb07cd) Thanks [@eigen-release](https://github.com/apps/eigen-release)! - Install the newly released Dart packages in a scaffolded app.
+  
+  - `eigen_codegen` ^0.3.0
+  - `eigen_flutter` ^0.19.0
+  - `eigen_shell` ^0.10.0
+  - `eigen_firebase` ^0.8.0
+
 ## 0.17.13
 
 ### Patch Changes
