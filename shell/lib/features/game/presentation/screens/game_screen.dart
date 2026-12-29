@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -282,7 +284,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                           onForfeit: _forfeitGame,
                         ),
                 ),
-                _ => const Center(child: CircularProgressIndicator()),
+                _ => const Center(child: BusyIndicator()),
               },
             ),
           ),

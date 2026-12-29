@@ -24,15 +24,43 @@ void main() {
     check(theme.textTheme.bodyMedium!.fontFamily).equals(AppTheme.inter);
   });
 
-  test('keeps the Material 3 type scale apart from the family', () {
+  test('all four schemes opt into Expressive controls and type', () {
+    for (final theme in [
+      AppTheme.light(Colors.teal),
+      AppTheme.dark(Colors.teal),
+      AppTheme.highContrastLight(Colors.teal),
+      AppTheme.highContrastDark(Colors.teal),
+    ]) {
+      for (final variant in [
+        theme.filledButtonTheme.variant,
+        theme.outlinedButtonTheme.variant,
+        theme.textButtonTheme.variant,
+        theme.elevatedButtonTheme.variant,
+        theme.iconButtonTheme.variant,
+        theme.floatingActionButtonTheme.variant,
+      ]) {
+        check(variant).equals(StyleVariant.material3Expressive);
+      }
+      final text = theme.textTheme;
+      check(text.displayLargeEmphasized!.fontFamily)
+          .equals(AppTheme.spaceGrotesk);
+      check(text.headlineSmallEmphasized!.fontFamily)
+          .equals(AppTheme.spaceGrotesk);
+      check(text.titleMediumEmphasized!.fontFamily).equals(AppTheme.inter);
+      check(text.bodyMediumEmphasized!.color)
+          .equals(theme.colorScheme.onSurface);
+    }
+  });
+
+  test('keeps the Material 3 Expressive type scale apart from the family', () {
     final base = ThemeData(
+      typography: Typography.material2025(),
       colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
     ).textTheme;
     final themed = AppTheme.light(Colors.teal).textTheme;
 
     // Only the family changes. Sizes, weights, tracking and line heights stay
-    // as the framework defines them, which is what carries this through to
-    // Material Expressive.
+    // as the framework defines them.
     check(themed.displayLarge!.fontSize).equals(base.displayLarge!.fontSize);
     check(themed.displayLarge!.fontWeight)
         .equals(base.displayLarge!.fontWeight);
@@ -45,6 +73,8 @@ void main() {
     final single = AppTheme.light(Colors.teal, display: AppTheme.inter);
 
     check(single.textTheme.displayLarge!.fontFamily).equals(AppTheme.inter);
+    check(single.textTheme.headlineSmallEmphasized!.fontFamily)
+        .equals(AppTheme.inter);
     check(single.textTheme.bodyLarge!.fontFamily).equals(AppTheme.inter);
   });
 

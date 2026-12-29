@@ -32,12 +32,7 @@ class _AbortedContent extends StatelessWidget {
               color: colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 24),
-            Text(
-              'Game Cancelled',
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text('Game Cancelled', style: textTheme.headlineSmallEmphasized),
             const SizedBox(height: 8),
             Text(
               'This game was cancelled or closed due to inactivity.',
@@ -95,12 +90,7 @@ class _UpdateRequiredContent extends StatelessWidget {
               color: colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 24),
-            Text(
-              'Update Required',
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text('Update Required', style: textTheme.headlineSmallEmphasized),
             const SizedBox(height: 8),
             Text(
               'This game uses features from a newer version of the app. '

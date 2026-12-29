@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
 
-/// Minimal app theme configuration using Material 3.
+/// Shared Material 3 Expressive theme for game surfaces and the app shell.
 ///
 /// Colour is derived from a seed supplied by `Branding` (see
 /// `core/config/app_config.dart`); call [light]/[dark] with that seed.
@@ -37,17 +38,32 @@ abstract final class AppTheme {
   /// player *reads* (body, label, and the title role that labels list rows)
   /// stay on Inter, and only the roles they glance at take the display face.
   ///
-  /// Applying the families here rather than through [ThemeData.fontFamily]
-  /// keeps every other property of the Material 3 type scale (sizes, weights,
-  /// tracking, line heights) exactly as the framework defines it, which is
-  /// what makes this survive the move to Material Expressive.
+  /// Keep the framework's geometry and weights for both sets of roles.
   static TextTheme textTheme(TextTheme base, String display) => base.copyWith(
     displayLarge: base.displayLarge?.copyWith(fontFamily: display),
+    displayLargeEmphasized: base.displayLargeEmphasized?.copyWith(
+      fontFamily: display,
+    ),
     displayMedium: base.displayMedium?.copyWith(fontFamily: display),
+    displayMediumEmphasized: base.displayMediumEmphasized?.copyWith(
+      fontFamily: display,
+    ),
     displaySmall: base.displaySmall?.copyWith(fontFamily: display),
+    displaySmallEmphasized: base.displaySmallEmphasized?.copyWith(
+      fontFamily: display,
+    ),
     headlineLarge: base.headlineLarge?.copyWith(fontFamily: display),
+    headlineLargeEmphasized: base.headlineLargeEmphasized?.copyWith(
+      fontFamily: display,
+    ),
     headlineMedium: base.headlineMedium?.copyWith(fontFamily: display),
+    headlineMediumEmphasized: base.headlineMediumEmphasized?.copyWith(
+      fontFamily: display,
+    ),
     headlineSmall: base.headlineSmall?.copyWith(fontFamily: display),
+    headlineSmallEmphasized: base.headlineSmallEmphasized?.copyWith(
+      fontFamily: display,
+    ),
   );
 
   static ThemeData _build(
@@ -56,11 +72,25 @@ abstract final class AppTheme {
     Brightness brightness,
     bool highContrast,
   ) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: brightness,
+      contrastLevel: highContrast ? 1 : 0,
+    );
+    const variant = StyleVariant.material3Expressive;
     final theme = ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: seedColor,
-        brightness: brightness,
-        contrastLevel: highContrast ? 1 : 0,
+      colorScheme: scheme,
+      typography: Typography.material2025(
+        platform: defaultTargetPlatform,
+        colorScheme: scheme,
+      ),
+      filledButtonTheme: const FilledButtonThemeData(variant: variant),
+      outlinedButtonTheme: const OutlinedButtonThemeData(variant: variant),
+      textButtonTheme: const TextButtonThemeData(variant: variant),
+      elevatedButtonTheme: const ElevatedButtonThemeData(variant: variant),
+      iconButtonTheme: const IconButtonThemeData(variant: variant),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        variant: variant,
       ),
       // Inter is the default for everything, including the widgets that build
       // their own text styles rather than reading the text theme.

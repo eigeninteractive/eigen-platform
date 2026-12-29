@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -157,7 +158,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 AsyncError(:final error) => Center(
                   child: Text(humanize(error)),
                 ),
-                _ => const Center(child: CircularProgressIndicator()),
+                _ => const Center(child: BusyIndicator()),
               },
             ),
           ),
@@ -199,7 +200,7 @@ class _HistoryList extends StatelessWidget {
     final footer = fetchingOlder
         ? const Padding(
             padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: BusyIndicator()),
           )
         : const SizedBox(height: 16);
     if (!useGrid) {

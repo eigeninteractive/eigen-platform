@@ -49,7 +49,7 @@ class _ActiveGameContent extends ConsumerWidget {
     // so a non-participant (who has no frame stream) can be handled before we
     // touch the frame.
     if (config == null || rules == null || !gamePlayersAsync.hasValue) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: BusyIndicator());
     }
 
     final gamePlayers = gamePlayersAsync.value!;
@@ -65,7 +65,7 @@ class _ActiveGameContent extends ConsumerWidget {
 
     final frame = ref.watch(gameFrameProvider(gameId: session.snapshot.gameId));
     if (frame == null || frame.observation == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: BusyIndicator());
     }
 
     // A projection of the session, so it needs no fetch and no invalidation:

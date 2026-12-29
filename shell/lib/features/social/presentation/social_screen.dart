@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
@@ -276,7 +277,7 @@ class _FriendsListState extends ConsumerState<_FriendsList>
           ],
         ),
       ),
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: BusyIndicator()),
       error: (e, _) => Center(child: Text('Error: ${humanize(e)}')),
     );
   }
@@ -407,7 +408,7 @@ class _PendingRequestsState extends ConsumerState<_PendingRequests>
           ],
         ),
       ),
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: BusyIndicator()),
       error: (e, _) => Center(child: Text('Error: ${humanize(e)}')),
     );
   }
@@ -490,7 +491,7 @@ class _AddFriendState extends ConsumerState<_AddFriend>
           ),
         ),
         if (_isLoading)
-          const CircularProgressIndicator()
+          const BusyIndicator()
         else
           Expanded(
             child: ListView.builder(

@@ -40,24 +40,11 @@ class _PreGameContent extends ConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isReady ? Icons.people : Icons.hourglass_empty,
-              size: 52,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
+          _RoomStatusIcon(ready: isReady),
           const SizedBox(height: 28),
           Text(
             isReady ? 'All players ready!' : 'Waiting for players...',
-            style: textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: textTheme.headlineSmallEmphasized,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
@@ -84,11 +71,12 @@ class _PreGameContent extends ConsumerWidget {
                 children: [
                   const Icon(Icons.key, size: 20),
                   const SizedBox(width: 8),
-                  Text(
-                    session.snapshot.shortCode,
-                    style: textTheme.titleLarge?.copyWith(
-                      letterSpacing: 2,
-                      fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Text(
+                      session.snapshot.shortCode,
+                      style: textTheme.titleLargeEmphasized?.copyWith(
+                        letterSpacing: 2,
+                      ),
                     ),
                   ),
                 ],
@@ -107,18 +95,22 @@ class _PreGameContent extends ConsumerWidget {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: QrImageView(
-                    data: link.toString(),
-                    version: QrVersions.auto,
-                    size: 160,
-                    backgroundColor: Colors.white,
+                  // SliverFillRemaining needs a height before the QR layout runs.
+                  child: SizedBox.square(
+                    dimension: 160,
+                    child: QrImageView(
+                      data: link.toString(),
+                      backgroundColor: Colors.white,
+                    ),
                   ),
                 ),
               ),
             ],
             const SizedBox(height: 12),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 OutlinedButton.icon(
                   onPressed: () {
@@ -133,8 +125,7 @@ class _PreGameContent extends ConsumerWidget {
                   label: const Text('Copy code'),
                 ),
                 if (gameInviteLink(session.snapshot.shortCode, appHost: appHost)
-                    case final link?) ...[
-                  const SizedBox(width: 8),
+                    case final link?)
                   FilledButton.icon(
                     onPressed: () => SharePlus.instance.share(
                       ShareParams(text: link.toString()),
@@ -142,7 +133,6 @@ class _PreGameContent extends ConsumerWidget {
                     icon: const Icon(Icons.share, size: 18),
                     label: const Text('Share link'),
                   ),
-                ],
               ],
             ),
           ],
@@ -174,8 +164,10 @@ class _PreGameContent extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
           if (isReady && isCreator)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
               children: [
                 FilledButton.icon(
                   onPressed: isStartingGame ? null : onStartGame,
@@ -188,7 +180,6 @@ class _PreGameContent extends ConsumerWidget {
                       : const Icon(Icons.play_arrow),
                   label: const Text('Start Game'),
                 ),
-                const SizedBox(width: 12),
                 _CancelButton(
                   isCancelling: isCancelling,
                   onCancel: onCancelGame,
@@ -261,10 +252,7 @@ class _AddBotDialogState extends ConsumerState<_AddBotDialog> {
       content: switch (botsAsync) {
         AsyncError(:final error) => Text(humanize(error)),
         AsyncData(value: final bots) => _picker(bots),
-        _ => const SizedBox(
-          height: 80,
-          child: Center(child: CircularProgressIndicator()),
-        ),
+        _ => const SizedBox(height: 80, child: Center(child: BusyIndicator())),
       },
       actions: [
         TextButton(
@@ -397,15 +385,81 @@ class _ParticipantList extends StatelessWidget {
                       ),
               ),
               const SizedBox(width: 12),
-              Text(
-                isMe ? 'You' : '@${gp.info.username}',
-                style: textTheme.bodyMedium,
+              Flexible(
+                child: Text(
+                  isMe ? 'You' : '@${gp.info.username}',
+                  style: textTheme.bodyMedium,
+                ),
               ),
               if (isBot) ...[const SizedBox(width: 8), const BotTag()],
             ],
           ),
         );
       }).toList(),
+    );
+  }
+}
+
+/// Signal the last seat filling once, without replaying on every snapshot.
+class _RoomStatusIcon extends StatefulWidget {
+  const _RoomStatusIcon({required this.ready});
+
+  final bool ready;
+
+  @override
+  State<_RoomStatusIcon> createState() => _RoomStatusIconState();
+}
+
+class _RoomStatusIconState extends State<_RoomStatusIcon>
+    with SingleTickerProviderStateMixin {
+  late final _scale = AnimationController.unbounded(vsync: this, value: 1);
+
+  @override
+  void didUpdateWidget(_RoomStatusIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.ready == oldWidget.ready) return;
+    if (widget.ready && !MediaQuery.disableAnimationsOf(context)) {
+      _scale.animateWith(
+        SpringSimulation(
+          Springs.expressiveFastSpatial,
+          0.8,
+          1,
+          0,
+          snapToEnd: true,
+        ),
+      );
+    } else {
+      _scale.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scale.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ScaleTransition(
+      scale: _scale,
+      child: Container(
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: widget.ready
+              ? colors.primaryContainer
+              : colors.surfaceContainerHighest,
+        ),
+        child: Icon(
+          widget.ready ? Icons.people : Icons.hourglass_empty,
+          size: 52,
+          color: widget.ready
+              ? colors.onPrimaryContainer
+              : colors.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

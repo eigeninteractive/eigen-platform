@@ -198,7 +198,7 @@ class _SeatScore extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(player.info.displayName, style: theme.textTheme.bodyMedium),
-        Text('$wins', style: theme.textTheme.headlineMedium),
+        Text('$wins', style: theme.textTheme.headlineMediumEmphasized),
       ],
     );
   }
@@ -243,7 +243,7 @@ class _Reveal extends StatelessWidget {
             null => 'Drawn round',
             final winner when winner == mySeat => 'You won the round',
             _ => 'You lost the round',
-          }, style: theme.textTheme.titleMedium),
+          }, style: theme.textTheme.titleMediumEmphasized),
         ],
       ),
     );

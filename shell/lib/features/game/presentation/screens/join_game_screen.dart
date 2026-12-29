@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
 import 'package:go_router/go_router.dart';
@@ -42,7 +43,7 @@ class JoinGameScreen extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const CircularProgressIndicator(),
+              const BusyIndicator(),
               const SizedBox(height: 24),
               Text(
                 'Joining game…',

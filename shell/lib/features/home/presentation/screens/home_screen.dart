@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
@@ -56,7 +57,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onBrowseLobby: () => context.go('/lobby'),
                         onJoinViaCode: () => _showJoinCodeDialog(context),
                       ),
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: BusyIndicator()),
                 error: (e, _) => Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -280,10 +281,7 @@ class _EmptyState extends StatelessWidget {
                   const SizedBox(height: 32),
                   Text(
                     'No Active Games',
-                    style: textTheme.headlineSmall?.copyWith(
-                      color: colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: textTheme.headlineSmallEmphasized,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
@@ -352,12 +350,7 @@ class _GamesList extends StatelessWidget {
         final heading = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Active Games',
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text('Active Games', style: textTheme.titleMediumEmphasized),
             const _SyncedAgoLabel(),
           ],
         );
@@ -534,12 +527,11 @@ class _GameCard extends ConsumerWidget {
                         children: [
                           Text(
                             isMyTurn ? '• Your turn' : '• Waiting',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: turnColor,
-                              fontWeight: isMyTurn
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
+                            style:
+                                (isMyTurn
+                                        ? textTheme.bodySmallEmphasized
+                                        : textTheme.bodySmall)
+                                    ?.copyWith(color: turnColor),
                           ),
                           if (isMyTurn && game.turnDeadline != null) ...[
                             TurnCountdown(deadline: game.turnDeadline!),

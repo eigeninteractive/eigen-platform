@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_client/eigen_client.dart';
@@ -48,7 +49,7 @@ class PlayerRatings extends ConsumerWidget {
         : ref.watch(playerRatingsProvider(id));
 
     return ratingsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: BusyIndicator()),
       error: (error, _) => Text(
         humanize(error),
         style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),

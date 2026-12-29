@@ -406,7 +406,7 @@ class _GameCardState extends ConsumerState<_GameCard> {
           );
     final title = Text(
       isOwner ? 'Your Room' : 'Game #${widget.game.id.substring(0, 8)}',
-      style: textTheme.titleMedium,
+      style: isOwner ? textTheme.titleMediumEmphasized : textTheme.titleMedium,
     );
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

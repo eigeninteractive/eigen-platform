@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -89,7 +90,7 @@ class PlayerProfilePanel extends ConsumerWidget {
                 : _Header(player: player, type: type),
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: BusyIndicator()),
             ),
             error: (e, _) => const _DeletedPlayerHeader(),
           ),
