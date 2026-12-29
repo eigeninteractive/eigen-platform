@@ -14,7 +14,7 @@ Pre-1.0, breaking changes land in a **MINOR** bump: `^0.1.0` resolves to
 [Versions and compatibility](https://eigeninteractive.com/docs/reference/compatibility)
 for how this package, the engine and the generated `eigen_api` client pair up.
 
-## [Unreleased]
+## [0.19.0] - 2026-12-29
 ### Changed
 - Require Flutter 3.50 and use material\_ui for themes, widgets and game-facing Material types.
 
@@ -386,7 +386,7 @@ server-side concern now live in the engine.
 - `google_fonts`, which fetched Inter at runtime, replaced by the bundled
 package font above.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.18.1...HEAD
+[0.19.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.18.1...eigen_flutter-v0.19.0
 [0.18.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.18.0...eigen_flutter-v0.18.1
 [0.18.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.17.1...eigen_flutter-v0.18.0
 [0.17.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.17.0...eigen_flutter-v0.17.1
