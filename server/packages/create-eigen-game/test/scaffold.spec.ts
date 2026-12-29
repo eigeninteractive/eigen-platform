@@ -140,7 +140,7 @@ describe("scaffoldGame", () => {
     expect(readFileSync(resolve(root, "app/fastlane/Fastfile"), "utf8")).toContain("upload_to_play_store");
     expect(readFileSync(resolve(root, "app/Gemfile"), "utf8")).toContain("fastlane");
     expect(readFileSync(resolve(root, "app/.ruby-version"), "utf8").trim()).not.toBe("");
-    expect(readFileSync(resolve(root, "app/.fvmrc"), "utf8")).toContain("3.47.9");
+    expect(readFileSync(resolve(root, "app/.fvmrc"), "utf8")).toContain("3.50.0");
     expect(readFileSync(resolve(root, "app/android/app/proguard-rules.pro"), "utf8")).toContain("image_cropper");
     expect(readFileSync(resolve(root, "app/CHANGELOG.md"), "utf8")).toContain("[Unreleased]");
     expect(readFileSync(resolve(root, ".nvmrc"), "utf8").trim()).toBe("24");
@@ -203,7 +203,7 @@ describe("scaffoldGame", () => {
         if (app) {
           mkdirSync(resolve(app, "android/app"), { recursive: true });
           writeFileSync(resolve(app, "pubspec.yaml"), "name: chess\ndependencies:\n  flutter:\n    sdk: flutter\n");
-          writeFileSync(resolve(app, "android/app/build.gradle.kts"), 'plugins {\n    id("com.android.application")\n}\n');
+          writeFileSync(resolve(app, "android/app/build.gradle.kts"), 'plugins {\n    id("com.android.application")\n}\nandroid {\n    compileSdk = flutter.compileSdkVersion\n}\n');
         }
       }
     });
@@ -241,6 +241,7 @@ describe("scaffoldGame", () => {
     expect(run).toHaveBeenCalledWith("flutter", expect.arrayContaining(["pub", "add", "dev:eigen_codegen@^0.2.0"]), expect.stringMatching(/\/app$/));
     expect(run).toHaveBeenCalledWith("dart", expect.arrayContaining(["run", "eigen_codegen:generate_payloads", "--contract", "../server/game-contract.json"]), expect.stringMatching(/\/app$/));
     const androidGradle = readFileSync(resolve(root, "app/android/app/build.gradle.kts"), "utf8");
+    expect(androidGradle).toContain("compileSdk = maxOf(flutter.compileSdkVersion, 37)");
     expect(androidGradle).toContain("isCoreLibraryDesugaringEnabled = true");
     expect(androidGradle).toContain('coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")');
     expect(androidGradle).toContain("signingConfigs");
@@ -250,7 +251,7 @@ describe("scaffoldGame", () => {
     // file. Newline normalisation used to be written per call site with two
     // different answers, so the second Gradle block landed flush against the
     // first in every generated project. This is generated code someone reads.
-    expect(androidGradle).toContain("}\n\n// flutter_local_notifications requires desugaring");
+    expect(androidGradle).toContain("}\n\n// flutter_local_notifications requires compile SDK");
     expect(androidGradle).toContain("}\n\nval releaseKeyProperties");
     expect(androidGradle).not.toMatch(/\n\n\n/);
     expect(androidGradle.endsWith("}\n")).toBe(true);

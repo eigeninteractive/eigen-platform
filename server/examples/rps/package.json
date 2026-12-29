@@ -18,8 +18,8 @@
   },
   "devDependencies": {
     "@eigeninteractive/testkit": "workspace:*",
-    "@types/node": "^26.6.6",
-    "drizzle-orm": "1.0.0-rc.5"
+    "@types/node": "^26.6.11",
+    "drizzle-orm": "1.0.0-rc.6"
   },
   "dependencies": {
     "@eigeninteractive/rules": "workspace:*",

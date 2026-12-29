@@ -167,7 +167,7 @@ placeholder endpoints.
 The `eigen_firebase` Android plugin enables Firebase's current FID-based
 messaging mode and supplies a Firebase SDK new enough to support it. The
 scaffolder leaves Flutter's generated manifest and `gradle.properties`
-untouched; it adds only the application-level core-library desugaring block
+untouched. It sets a compile SDK floor of 37 and enables core-library desugaring
 required by `flutter_local_notifications`. Push registration is engine-owned;
 game code does not request or store an FCM registration token.
 

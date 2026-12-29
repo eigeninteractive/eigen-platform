@@ -81,10 +81,10 @@ selected. Implementors never copy those identifiers into JavaScript by hand.
 `eigen_flutter` bundles and loads the Cropper.js assets required by
 `image_cropper` on web, so generated apps do not carry their own copy or
 configure `web/index.html`.
-On Android, `eigen_flutter` supplies FID messaging configuration through its
+On Android, `eigen_firebase` supplies FID messaging configuration through its
 plugin manifest and native dependency graph; the scaffolder does not edit the
-application manifest or `gradle.properties`. It adds the application-level core
-library desugaring block required by `flutter_local_notifications`, because an
+application manifest or `gradle.properties`. It sets a compile SDK floor of 37 and
+enables the core-library desugaring required by `flutter_local_notifications`, because an
 Android library cannot supply that compiler setting transitively. The CLI then
 uses `flutter pub add` and the public
 `eigen_codegen:generate_payloads` executable instead of editing Flutter's

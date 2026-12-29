@@ -5,8 +5,3 @@ allowBuilds:
   esbuild: true
   workerd: true
   sharp: true
-minimumReleaseAgeExclude:
-  - miniflare@5.20261101.0-beta
-  - wrangler@4.156.1
-  - '@cloudflare/vitest-plugin@1.4.12'
-  - jose@6.2.15

@@ -459,19 +459,15 @@ function appendBlock(path: string, contents: string, block: string): void {
   appendFileSync(path, `${contents.endsWith("\n") ? "" : "\n"}\n${block}\n`);
 }
 
-const androidDesugaring = `// flutter_local_notifications requires desugaring in the application module.
-// A library plugin cannot enable this compiler setting transitively.
-android {
-    compileOptions {
-        isCoreLibraryDesugaringEnabled = true
-    }
+const androidDesugaring = `android.compileOptions {
+    isCoreLibraryDesugaringEnabled = true
 }
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }`;
 
-function enableAndroidCoreLibraryDesugaring(appRoot: string): void {
+function configureAndroidNotifications(appRoot: string): void {
   const gradlePath = resolve(appRoot, "android/app/build.gradle.kts");
   const gradle = readFileSync(gradlePath, "utf8");
   if (!gradle.includes('id("com.android.application")')) {
@@ -479,11 +475,13 @@ function enableAndroidCoreLibraryDesugaring(appRoot: string): void {
   }
   const settingExists = gradle.includes("isCoreLibraryDesugaringEnabled");
   const dependencyExists = gradle.includes("coreLibraryDesugaring(");
-  if (settingExists && dependencyExists) return;
-  if (settingExists || dependencyExists) {
+  if (settingExists !== dependencyExists) {
     throw new Error(`Flutter created an incomplete Android core library desugaring configuration: ${gradlePath}`);
   }
-  appendBlock(gradlePath, gradle, androidDesugaring);
+  // Keep Flutter's default when it catches up to the plugin's minimum.
+  const sdk = `// flutter_local_notifications requires compile SDK 37 and core library desugaring.
+android.compileSdk = maxOf(flutter.compileSdkVersion, 37)`;
+  appendBlock(gradlePath, gradle, settingExists ? sdk : `${sdk}\n${androidDesugaring}`);
 }
 
 // A second top-level `android { }` block is valid Gradle Kotlin DSL, since Gradle
@@ -916,7 +914,7 @@ export function scaffoldGame(options: ScaffoldOptions): ScaffoldResult {
     if (bootstrap) {
       reporter.step("Creating the Flutter app", () => {
         run("flutter", ["create", "--empty", "--platforms", "android,web", "--project-name", dartName(name), "--org", org, appRoot], stagingRoot);
-        enableAndroidCoreLibraryDesugaring(appRoot);
+        configureAndroidNotifications(appRoot);
         enableAndroidReleaseSigning(appRoot);
       });
     } else {

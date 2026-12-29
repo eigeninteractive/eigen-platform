@@ -147,7 +147,7 @@ jobs:
       # token does -- so the listener would stay idle while this step reported
       # success, which is the failure this comment exists to stop someone
       # reintroducing.
-      - uses: actions/create-github-app-token@v3.3.0
+      - uses: actions/create-github-app-token@v3.4.0
         id: app-token
         if: steps.published.outputs.skip == 'false'
         with:
