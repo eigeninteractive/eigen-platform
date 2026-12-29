@@ -61,11 +61,11 @@
   "type": "module",
   "dependencies": {
     "@eigeninteractive/kernel": "workspace:*",
-    "@hono/zod-openapi": "^1.6.3",
+    "@hono/zod-openapi": "^1.7.0",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^4.13.28",
-    "jose": "^6.2.18",
-    "openapi3-ts": "4.6.2",
+    "jose": "^6.3.1",
+    "openapi3-ts": "4.6.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
