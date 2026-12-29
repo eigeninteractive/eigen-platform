@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 7
 title: Data & storage
 description: Two stores with two jobs, the D1 schema, the concurrency-safe rating CAS, and how history and replay work.
@@ -8,9 +9,9 @@ description: Two stores with two jobs, the D1 schema, the concurrency-safe ratin
 
 ## Two stores, two jobs
 
-- **DO SQLite** (per game) is *integrity + history*: the authoritative roster and
+- **DO SQLite** (per game) is _integrity + history_: the authoritative roster and
   the immutable transition log. Never read to serve a list.
-- **D1** (global) is a *read-model + registry*: identity, social, bots, ratings,
+- **D1** (global) is a _read-model + registry_: identity, social, bots, ratings,
   and game **summaries**. Never wake a DO to serve a read; lobbies, "my games",
   profiles, and leaderboards all read D1.
 
@@ -21,17 +22,17 @@ lives only in the DO.
 
 ## The D1 schema
 
-| Table | Purpose |
-|---|---|
-| `users` | Identity, keyed by Firebase uid (stable across guest→permanent upgrade). Merged users + profile. `avatar_url` defaults to the provider photo. |
-| `games` | The summary/read-model row (timing, rated, pool, status, outcomes, short_code, `origin` (`online` or `local`, immutable), `seq`, `finish_id`, `finished_at`, a nullable `archived_at` cold-tier seam). |
-| `participants` | The roster join table: one row per seat, the indexed access path for "games of user X". A display mirror of the DO roster. |
-| `game_finishes` | One row per finished game, appended by the finish apply: an AUTOINCREMENT `seq` and the game it belongs to. The order finishes committed in, and the history sync cursor. |
-| `relationships` | Friend edges in canonical pair order. |
-| `bots` | The [bot registry](./bots.md): `type` ∈ engine/external/local, `webhook_url` for external, capabilities `config`. CHECK-enforced. |
-| `player_ratings` | Per-identity per-pool OpenSkill rating + a `revision` CAS counter. |
-| `rating_history` | Immutable per-game rating log, unique per (game, identity), carrying `finish_id`. |
-| `device_installations` | FCM push targets keyed by Firebase Installation ID (FID). |
+| Table                  | Purpose                                                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`                | Identity, keyed by Firebase uid (stable across guest→permanent upgrade). Merged users + profile. `avatar_url` defaults to the provider photo.                                                          |
+| `games`                | The summary/read-model row (timing, rated, pool, status, outcomes, short_code, `origin` (`online` or `local`, immutable), `seq`, `finish_id`, `finished_at`, a nullable `archived_at` cold-tier seam). |
+| `participants`         | The roster join table: one row per seat, the indexed access path for "games of user X". A display mirror of the DO roster.                                                                             |
+| `game_finishes`        | One row per finished game, appended by the finish apply: an AUTOINCREMENT `seq` and the game it belongs to. The order finishes committed in, and the history sync cursor.                              |
+| `relationships`        | Friend edges in canonical pair order.                                                                                                                                                                  |
+| `bots`                 | The [bot registry](./bots.md): `type` ∈ engine/external/local, `webhook_url` for external, capabilities `config`. CHECK-enforced.                                                                      |
+| `player_ratings`       | Per-identity per-pool OpenSkill rating + a `revision` CAS counter.                                                                                                                                     |
+| `rating_history`       | Immutable per-game rating log, unique per (game, identity), carrying `finish_id`.                                                                                                                      |
+| `device_installations` | FCM push targets keyed by Firebase Installation ID (FID).                                                                                                                                              |
 
 D1 has **no foreign-key cascades**: relationships between tables are maintained
 explicitly (for example, account deletion is an explicit preserve-vs-delete
@@ -58,14 +59,14 @@ cannot be: the instant is chosen before the write commits, and finishes commit
 out of order (the rating compare-and-swap retries, and a crashed apply is
 re-poked later), so a device whose cursor had passed a later timestamp would
 never see an earlier-stamped game that committed after it. History is therefore
-*shown* by finish time and *synced* by commit order.
+_shown_ by finish time and _synced_ by commit order.
 
 It is a table with an AUTOINCREMENT rowid rather than a column of `games` set to
 `MAX(...) + 1`, because that idiom derives a counter from the data it numbers:
 remove the highest row and the next finish silently reuses a number every
 device's cursor has already passed, and those devices skip the game that
 inherited it, permanently. AUTOINCREMENT never reuses one. Gaps are harmless —
-the cursor only ever asks for *greater than*.
+the cursor only ever asks for _greater than_.
 
 ## What a device keeps
 
@@ -126,7 +127,7 @@ a future cold tier can add an R2-backed implementation and a
 route never changes. Three more seams are already in place for that cold tier: a
 store-agnostic replay contract, the field-for-field frozen-blob shape the
 compaction already leaves behind, and a nullable `archived_at` column on the
-games row that v1 never touches. History *lists* (as opposed to a single game's
+games row that v1 never touches. History _lists_ (as opposed to a single game's
 replay) always read D1 summaries.
 
 The free runway before any of that matters is ~125k–250k finished games in the

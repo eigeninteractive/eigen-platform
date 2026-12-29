@@ -1,0 +1,20 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "!!**/biome.json",
+      "**/*.md",
+      "!**/CHANGELOG.md",
+      "!server/.changeset",
+      "!server/clients/dart",
+      "!web/docs/reference/http-api",
+      "!web/docs/reference/typescript",
+      "!web/docs/reference/compatibility.md"
+    ]
+  }
+}

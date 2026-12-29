@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 4
 title: Branding & the website
 description: One set of source images becomes the app icon, the splash, the web assets and the game's whole public website, plus the legal documents you must actually read.
@@ -59,11 +60,11 @@ Everything below is the detail behind those steps.
 ## The app icon
 
 Two 1024 × 1024 PNGs in `assets/icon/`. They are build-time inputs, so they are
-*not* declared under `flutter: assets:`.
+_not_ declared under `flutter: assets:`.
 
-| File | Notes |
-|---|---|
-| `icon.png` | Full square icon, artwork edge-to-edge, opaque. Used for iOS, macOS, web and the legacy Android icon. iOS rejects alpha, so set `remove_alpha_ios: true` if the source has any. |
+| File                  | Notes                                                                                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `icon.png`            | Full square icon, artwork edge-to-edge, opaque. Used for iOS, macOS, web and the legacy Android icon. iOS rejects alpha, so set `remove_alpha_ios: true` if the source has any.                                        |
 | `icon_foreground.png` | Adaptive-icon foreground: the mark alone on **transparent**, inside the inner ~66%. Android masks it to a circle or squircle and parallaxes it, so anything near the edge is cropped. Also reused as the splash image. |
 
 `dart run flutter_launcher_icons` writes the Android mipmaps and adaptive XML,
@@ -82,7 +83,7 @@ Two things to know:
 
 - **On Android 12+ the `image:` key is ignored entirely.** The platform builds
   the splash from the adaptive launcher icon, so the `android_12:` block only
-  sets colours. And `-v31` is a *minimum*-version qualifier: that block covers
+  sets colours. And `-v31` is a _minimum_-version qualifier: that block covers
   API 31 and everything after, not just Android 12.
 - **Colours cannot read Dart.** `color` / `color_dark` must be kept in sync by
   hand with the theme surfaces derived from `Branding.seedColor`; changing the
@@ -113,12 +114,12 @@ The Worker's `site` block generates the rest of the game's public web presence,
 and **it consumes exactly the files above**, with no second icon set and no
 extra artwork:
 
-| Route | What it is |
-|---|---|
-| `GET /` | Landing page: app icon, name, tagline, screenshots, store buttons |
-| `GET /terms`, `/privacy`, `/delete-account` | The legal documents |
-| `GET /sitemap.xml`, `GET /robots.txt` | Crawler directives |
-| `GET /site.webmanifest` | Web app manifest |
+| Route                                       | What it is                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `GET /`                                     | Landing page: app icon, name, tagline, screenshots, store buttons |
+| `GET /terms`, `/privacy`, `/delete-account` | The legal documents                                               |
+| `GET /sitemap.xml`, `GET /robots.txt`       | Crawler directives                                                |
+| `GET /site.webmanifest`                     | Web app manifest                                                  |
 
 ```ts
 site: {
@@ -160,7 +161,7 @@ mid-download does not lose the page.
 ### Before `site` is configured
 
 `/download` serves without it, so a game has a working web/native handoff from
-the first deploy. What it does *not* have is the legal half: those routes are
+the first deploy. What it does _not_ have is the legal half: those routes are
 not mounted, so the footer carries only the credit until you fill in `operator`.
 
 The page waits for a Flutter web build to reach `public/` before it offers a
@@ -180,7 +181,7 @@ game with no web build still gets its own. `pnpm run build:web` is the usual
 way they arrive; an Android-only game can copy the same files out of `app/web/`
 into `public/` and get the identical result.
 
-A game with no web build *and* no store URLs in `deepLink` has nothing to offer
+A game with no web build _and_ no store URLs in `deepLink` has nothing to offer
 at all, and the page says `Coming soon.` rather than trailing off after the
 tagline. That is the state a freshly scaffolded game is in, so seeing it on your
 first `wrangler dev` is correct, not a misconfiguration.
@@ -191,14 +192,14 @@ The root scaffold's `build:web` command writes Flutter's complete release
 bundle directly into the Worker's `public/` directory. The engine's default
 paths match the filenames `flutter_launcher_icons` emits:
 
-| The app generates | Worker asset path | Used for |
-|---|---|---|
-| `web/favicon.png` | `favicon.png` | Browser tab |
-| `web/icons/Icon-192.png` | `icons/Icon-192.png` | Manifest, apple-touch-icon |
-| `web/icons/Icon-512.png` | `icons/Icon-512.png` | Manifest |
-| `web/icons/Icon-maskable-192.png` | `icons/Icon-maskable-192.png` | Manifest (maskable) |
-| `web/icons/Icon-maskable-512.png` | `icons/Icon-maskable-512.png` | Manifest (maskable) |
-| `web/og-image.png` | `og-image.png` | Landing-page share card |
+| The app generates                 | Worker asset path             | Used for                   |
+| --------------------------------- | ----------------------------- | -------------------------- |
+| `web/favicon.png`                 | `favicon.png`                 | Browser tab                |
+| `web/icons/Icon-192.png`          | `icons/Icon-192.png`          | Manifest, apple-touch-icon |
+| `web/icons/Icon-512.png`          | `icons/Icon-512.png`          | Manifest                   |
+| `web/icons/Icon-maskable-192.png` | `icons/Icon-maskable-192.png` | Manifest (maskable)        |
+| `web/icons/Icon-maskable-512.png` | `icons/Icon-maskable-512.png` | Manifest (maskable)        |
+| `web/og-image.png`                | `og-image.png`                | Landing-page share card    |
 
 Screenshots go under `public/screenshots/`. `og-image.png` is the only hand-made
 file in the whole pipeline, and the app's own share card already asks for it.
@@ -252,7 +253,7 @@ use the typed `site.legal` fragments above.
 - [ ] `flutter_launcher_icons:` adaptive background matches the brand →
       regenerate
 - [ ] `flutter_native_splash:` colours match the theme → regenerate
-- [ ] *(optional)* `ic_notification.xml` declared to override `eigen_firebase`'s
+- [ ] _(optional)_ `ic_notification.xml` declared to override `eigen_firebase`'s
       default silhouette; notifications work without it
 - [ ] `web/index.html`: real title, description and OG/Twitter tags, absolute
       `og:image`; `web/og-image.png` at 1200 × 630

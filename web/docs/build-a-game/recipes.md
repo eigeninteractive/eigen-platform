@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 13
 title: Recipes for common game shapes
 description: Sequential, simultaneous, team, elimination and phased games, all expressed through pendingPlayers and computeObservation.
@@ -28,7 +29,7 @@ computeObservation: passthroughObservation,
 
 ## Simultaneous (hidden commitment)
 
-RPS, blind bidding. *All* actors pending each round; store each commit in the
+RPS, blind bidding. _All_ actors pending each round; store each commit in the
 state and hide the opponents' commits in `computeObservation`, also masking their
 pending status so a hidden commit doesn't change anyone else's view (that's what
 lets both submissions land in either order; see

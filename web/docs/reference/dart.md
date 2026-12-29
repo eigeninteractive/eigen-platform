@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 4
 title: Dart API
 description: Hosted, versioned API references for the Eigen Dart and Flutter packages.
@@ -28,13 +29,13 @@ import 'package:eigen_firebase/eigen_firebase.dart';
 
 The public package surfaces are:
 
-| Library | Use it for |
-|---|---|
-| `package:eigen_flutter/eigen_flutter.dart` | Embeddable scope, configuration, the Dart `GameModule` / `GameRules` contract, domain vocabulary, and game-facing widgets. |
-| `package:eigen_flutter/testing/twin_fixtures.dart` | Running the shared TypeScript/Dart contract fixtures from `flutter test`. |
-| `package:eigen_flutter/adapters.dart` | Supported provider ports used by integration packages, not ordinary game code. |
-| `package:eigen_shell/eigen_shell.dart` | The standard application startup, routing, and complete first-party product. |
-| `package:eigen_firebase/eigen_firebase.dart` | Firebase initialization, provider overrides, explicit telemetry policy, and background-message types. |
+| Library                                            | Use it for                                                                                                                 |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `package:eigen_flutter/eigen_flutter.dart`         | Embeddable scope, configuration, the Dart `GameModule` / `GameRules` contract, domain vocabulary, and game-facing widgets. |
+| `package:eigen_flutter/testing/twin_fixtures.dart` | Running the shared TypeScript/Dart contract fixtures from `flutter test`.                                                  |
+| `package:eigen_flutter/adapters.dart`              | Supported provider ports used by integration packages, not ordinary game code.                                             |
+| `package:eigen_shell/eigen_shell.dart`             | The standard application startup, routing, and complete first-party product.                                               |
+| `package:eigen_firebase/eigen_firebase.dart`       | Firebase initialization, provider overrides, explicit telemetry policy, and background-message types.                      |
 
 Everything under the package's `core/`, `features/`, and `shared/` directories
 is implementation detail. Do not deep-import it. If a task guide asks you to

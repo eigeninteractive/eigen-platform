@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 15
 title: The scaffolder
 description: What create-eigen-game asks, why each question exists, what it writes, and why an unanswered question in a non-interactive run is an error rather than a default.
@@ -26,11 +27,11 @@ pnpm create eigen-game my-game
 `my-game` is the only naming argument, a lowercase kebab-case slug. From it the
 scaffolder derives:
 
-| Derived | Example | Used as |
-| --- | --- | --- |
-| Display name | `My Game` | The app title and the commit message |
+| Derived      | Example   | Used as                                                    |
+| ------------ | --------- | ---------------------------------------------------------- |
+| Display name | `My Game` | The app title and the commit message                       |
 | Dart package | `my_game` | The Flutter package, and the suffix of the `applicationId` |
-| Type prefix | `MyGame` | The generated payload types in both languages |
+| Type prefix  | `MyGame`  | The generated payload types in both languages              |
 
 Everything else is a question.
 
@@ -40,14 +41,14 @@ Pass the flag and the question is skipped. Leave it out and you are asked. That
 one-to-one mapping is deliberate: the flag list and the question list are the
 same list, so there is nothing a prompt can set that a script cannot.
 
-| Question | Flag | Default |
-| --- | --- | --- |
-| The organization, which prefixes the permanent `applicationId` | `--org <reverse-domain>` | `com.example` |
-| Whether to scaffold without Firebase (asked only when the CLIs are missing) | `--no-firebase` | no, stop and set them up |
-| Which Firebase project to configure against | `--firebase-project <id>` | FlutterFire asks |
-| Initialise a repository and commit the scaffold | `--git`, `--no-git` | yes |
-| Emit the GitHub Actions workflows | `--workflows`, `--no-workflows` | no |
-| Which package manager the generated scripts use | `--package-manager npm\|pnpm` | whichever invoked it |
+| Question                                                                    | Flag                            | Default                  |
+| --------------------------------------------------------------------------- | ------------------------------- | ------------------------ |
+| The organization, which prefixes the permanent `applicationId`              | `--org <reverse-domain>`        | `com.example`            |
+| Whether to scaffold without Firebase (asked only when the CLIs are missing) | `--no-firebase`                 | no, stop and set them up |
+| Which Firebase project to configure against                                 | `--firebase-project <id>`       | FlutterFire asks         |
+| Initialise a repository and commit the scaffold                             | `--git`, `--no-git`             | yes                      |
+| Emit the GitHub Actions workflows                                           | `--workflows`, `--no-workflows` | no                       |
+| Which package manager the generated scripts use                             | `--package-manager npm\|pnpm`   | whichever invoked it     |
 
 `--help` prints the same list, and `-v` prints the version, which is also the
 version pairing (see [below](#versions-are-pinned-as-a-tested-pair)).
@@ -136,11 +137,11 @@ A deployment has values that no template can contain, because they do not exist
 until a Firebase project does. The scaffolder copies the ones it can, from what
 FlutterFire wrote moments earlier:
 
-| Value | Where it lands | Read from |
-| --- | --- | --- |
-| `FIREBASE_PROJECT_ID` | `server/wrangler.jsonc` | The project FlutterFire recorded in `app/firebase.json` |
-| `GOOGLE_WEB_CLIENT_ID` | `app/app-config.json` | The `"client_type": 3` entry of the `google-services.json` it downloaded |
-| `API_BASE_URL` | `app/app-config.json` | Nothing. It is `http://localhost:8787`, which is where `pnpm dev` puts the Worker |
+| Value                  | Where it lands          | Read from                                                                         |
+| ---------------------- | ----------------------- | --------------------------------------------------------------------------------- |
+| `FIREBASE_PROJECT_ID`  | `server/wrangler.jsonc` | The project FlutterFire recorded in `app/firebase.json`                           |
+| `GOOGLE_WEB_CLIENT_ID` | `app/app-config.json`   | The `"client_type": 3` entry of the `google-services.json` it downloaded          |
+| `API_BASE_URL`         | `app/app-config.json`   | Nothing. It is `http://localhost:8787`, which is where `pnpm dev` puts the Worker |
 
 The `wrangler.jsonc` edit rewrites that one assignment in place rather than
 decoding and re-encoding the file, which would delete every comment in it.

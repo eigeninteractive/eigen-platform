@@ -13,16 +13,16 @@ backward-compatibility commitment yet.
 
 ## Repository layout
 
-| Path | Responsibility |
-| --- | --- |
-| [`server/`](server/) | Rules SDK, authoritative kernel, Cloudflare Worker server, testkit, scaffolder, and generated Dart HTTP API |
-| [`dart/`](dart/) | Pure Dart client runtime and development-only contract generator |
-| [`flutter/`](flutter/) | Embeddable, provider-neutral Flutter integration and example game |
-| [`shell/`](shell/) | Complete first-party Flutter application shell and product flows |
-| [`firebase/`](firebase/) | Optional Firebase Auth, telemetry, crash reporting, push, and configuration adapter |
-| [`web/`](web/) | Game-implementor documentation, generated API reference, and documentation Worker |
-| [`docs/architecture/`](docs/architecture/) | Accepted architecture decisions and current status |
-| [`tool/`](tool/) | Whole-repository validation tools |
+| Path                                       | Responsibility                                                                                              |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| [`server/`](server/)                       | Rules SDK, authoritative kernel, Cloudflare Worker server, testkit, scaffolder, and generated Dart HTTP API |
+| [`dart/`](dart/)                           | Pure Dart client runtime and development-only contract generator                                            |
+| [`flutter/`](flutter/)                     | Embeddable, provider-neutral Flutter integration and example game                                           |
+| [`shell/`](shell/)                         | Complete first-party Flutter application shell and product flows                                            |
+| [`firebase/`](firebase/)                   | Optional Firebase Auth, telemetry, crash reporting, push, and configuration adapter                         |
+| [`web/`](web/)                             | Game-implementor documentation, generated API reference, and documentation Worker                           |
+| [`docs/architecture/`](docs/architecture/) | Accepted architecture decisions and current status                                                          |
+| [`tool/`](tool/)                           | Whole-repository validation tools                                                                           |
 
 The three component histories were imported without squashing. Their original
 repositories are archived as readable history; all active work belongs here.

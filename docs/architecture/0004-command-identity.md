@@ -55,12 +55,12 @@ routing did.
 The deduplication record and mutation commit share the authoritative
 transaction. Its logical fields are:
 
-| Field | Purpose |
-| --- | --- |
-| `principalId`, `commandId` | authorization-scoped primary identity |
-| `request` | immutable collision proof: the canonical request above |
-| `response` | canonical replayable outcome |
-| `createdAt` | audit and safe retention |
+| Field                      | Purpose                                                |
+| -------------------------- | ------------------------------------------------------ |
+| `principalId`, `commandId` | authorization-scoped primary identity                  |
+| `request`                  | immutable collision proof: the canonical request above |
+| `response`                 | canonical replayable outcome                           |
+| `createdAt`                | audit and safe retention                               |
 
 For game mutations this record lives in the game's SQLite Durable Object and is
 written with the transition. For create-account/game operations whose authority
@@ -76,12 +76,12 @@ redeployment, and it costs no permanent row per turn.
 
 ## Decision table
 
-| Existing record | Canonical request | Behavior |
-| --- | --- | --- |
-| none | any valid | execute once and persist canonical outcome atomically |
-| committed | equal | return stored outcome without executing hooks or effects |
-| committed | different | `422 commandConflict`; emit a security/defect metric |
-| no key sent | n/a | `400 idempotencyKeyInvalid` |
+| Existing record | Canonical request | Behavior                                                 |
+| --------------- | ----------------- | -------------------------------------------------------- |
+| none            | any valid         | execute once and persist canonical outcome atomically    |
+| committed       | equal             | return stored outcome without executing hooks or effects |
+| committed       | different         | `422 commandConflict`; emit a security/defect metric     |
+| no key sent     | n/a               | `400 idempotencyKeyInvalid`                              |
 
 The 422 follows the `Idempotency-Key` specification, and it also keeps 409
 honest: every other 409 in this API means "your view is stale, resync and retry",
@@ -138,7 +138,7 @@ Implemented:
   (`create_command_id`, `create_request`) under a UNIQUE index with `created_by`,
   so a retried create returns the game it already made instead of a second one.
   Create-solo is two operations under one key: the create is recognised from its
-  receipt, and the start is re-issued under an id *derived* from that key, which
+  receipt, and the start is re-issued under an id _derived_ from that key, which
   also resumes a create whose process died before the start landed. The receipt
   lives as long as the game, satisfying the retention rule above at no cost,
   because the row exists anyway.

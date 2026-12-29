@@ -23,11 +23,11 @@ step.
 
 ## Import anchors
 
-| Component | Release baseline | Correctness head at import |
-| --- | --- | --- |
-| Server | `2cac83c27d3ecf85f553b998106c3626997f9310` | `1b77ba7341f387c95ccaaf7d7c1051e8b0bf1e07` |
-| Flutter | `95fe8c196a192b635ad2cbc8ec58f97a17c47dca` | `461917323107f23a74f55ebb4f64fe1555990176` |
-| Web | `6fdadef77dceed34825254dc45f694bf5e53b671` | `0a45cf20e5c6b26e82e504d053d67c07f4e63282` |
+| Component | Release baseline                           | Correctness head at import                 |
+| --------- | ------------------------------------------ | ------------------------------------------ |
+| Server    | `2cac83c27d3ecf85f553b998106c3626997f9310` | `1b77ba7341f387c95ccaaf7d7c1051e8b0bf1e07` |
+| Flutter   | `95fe8c196a192b635ad2cbc8ec58f97a17c47dca` | `461917323107f23a74f55ebb4f64fe1555990176` |
+| Web       | `6fdadef77dceed34825254dc45f694bf5e53b671` | `0a45cf20e5c6b26e82e504d053d67c07f4e63282` |
 
 ## Consequences
 

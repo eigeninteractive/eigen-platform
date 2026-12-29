@@ -35,7 +35,7 @@ Should that become worth building, the identity is:
 ```
 
 The digest covers a per-version manifest without its `$schema` and `contractId`,
-using RFC 8785 canonical JSON (object keys ordered by UTF-16 code unit — *not*
+using RFC 8785 canonical JSON (object keys ordered by UTF-16 code unit — _not_
 `localeCompare`, which collates capitalized `$defs` names differently and would
 make two conforming implementations disagree). Any schema, creation policy,
 required capability, payload descriptor, or visibility change creates a different
@@ -53,7 +53,7 @@ belongs.
 
 What the digest would add is narrower than it first appears: the drift check
 already forces a deployment's committed contract to match its own rules, and a
-missing version bump is a code review away. The uncovered case is a *shipped app*
+missing version bump is a code review away. The uncovered case is a _shipped app_
 built against stale rules for a version integer that still exists. Build this when
 that case actually bites, against a real incident rather than a hypothetical.
 
@@ -75,12 +75,12 @@ supports v4 but not v2 is never accepted for v2.
 
 Each installed contract is independently marked:
 
-| State | New create | Join/reconnect | Replay read |
-| --- | --- | --- | --- |
-| `create` | yes | yes | yes |
-| `readable` | no | yes for existing game | yes |
-| `replayOnly` | no | no live seating | yes |
-| `retired` | no | no | only after retained artifacts no longer require code |
+| State        | New create | Join/reconnect        | Replay read                                          |
+| ------------ | ---------- | --------------------- | ---------------------------------------------------- |
+| `create`     | yes        | yes                   | yes                                                  |
+| `readable`   | no         | yes for existing game | yes                                                  |
+| `replayOnly` | no         | no live seating       | yes                                                  |
+| `retired`    | no         | no                    | only after retained artifacts no longer require code |
 
 Retirement is sparse and explicit. The server never derives it from the highest
 version. A game row stores exact contract ID, not just an integer.

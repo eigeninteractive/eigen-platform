@@ -11,19 +11,22 @@ halves of a game from drifting apart.
 import { twinFixtureTests } from "@eigeninteractive/testkit";
 import gameModule from "../../src/module/index.js";
 
-twinFixtureTests(gameModule, new URL("../../src/module/fixtures/", import.meta.url));
+twinFixtureTests(
+	gameModule,
+	new URL("../../src/module/fixtures/", import.meta.url),
+);
 ```
 
 A fixture case declares its `kind`:
 
-| kind | what it pins |
-|---|---|
-| `action` | `applyAction`, and the actor's post-action observation |
-| `initialState` | the opening envelope, drawn from the version-0 stream |
-| `lifecycle` | `applyLifecycle` for a timeout, a resign, or an account purge |
-| `transcript` | a whole match, replayed through the real kernel |
-| `rng` | recorded `deriveRng` draws, compared exactly |
-| `playerLimits`, `ratingPool`, `botSeatable` | the predicates |
+| kind                                        | what it pins                                                  |
+| ------------------------------------------- | ------------------------------------------------------------- |
+| `action`                                    | `applyAction`, and the actor's post-action observation        |
+| `initialState`                              | the opening envelope, drawn from the version-0 stream         |
+| `lifecycle`                                 | `applyLifecycle` for a timeout, a resign, or an account purge |
+| `transcript`                                | a whole match, replayed through the real kernel               |
+| `rng`                                       | recorded `deriveRng` draws, compared exactly                  |
+| `playerLimits`, `ratingPool`, `botSeatable` | the predicates                                                |
 
 The format itself is documented at the top of `src/twin-fixtures.ts`, which is
 the normative description both runners follow.
@@ -35,8 +38,19 @@ kernel's own and the Dart port has to reproduce them bit for bit:
 import { rngFixtureCase, writeRngFixture } from "@eigeninteractive/testkit";
 
 writeRngFixture("src/module/fixtures/v1/rng.json", [
-  rngFixtureCase({ name: "version 0", seed: "twin-fixtures", version: 0, count: 16 }),
-  rngFixtureCase({ name: "seat 1's bot stream", seed: "twin-fixtures", version: 3, seat: 1, count: 16 }),
+	rngFixtureCase({
+		name: "version 0",
+		seed: "twin-fixtures",
+		version: 0,
+		count: 16,
+	}),
+	rngFixtureCase({
+		name: "seat 1's bot stream",
+		seed: "twin-fixtures",
+		version: 3,
+		seat: 1,
+		count: 16,
+	}),
 ]);
 ```
 

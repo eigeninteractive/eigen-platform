@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 3
 title: The kernel
 description: The pure decision core, a function from inputs to a commit plan, with no I/O and no platform APIs.
@@ -40,7 +41,7 @@ The kernel owns four things worth calling out:
   the frames, and enforcing that a seat's projection stays truthful about
   itself.
 - **Rating math**: OpenSkill posteriors, given priors and placements. (The
-  *application* of ratings, reading priors and the CAS write, is in the DO/D1
+  _application_ of ratings, reading priors and the CAS write, is in the DO/D1
   layer; see [Data & storage](./storage.md). Only the math is here.)
 
 :::note[Version dispatch never happens inside game logic]

@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 11
 title: Security model
 description: Authorization enforced explicitly in application code. Token gating, uid-scoped reads, the game-visibility capability model, and seat ownership.
@@ -13,14 +14,14 @@ to the database, so every check is visible at the route that depends on it.
   verifies the narrow `?ticket=` minted by the authenticated socket-ticket
   endpoint, so long-lived Firebase credentials never enter a URL.
 - **Reads are uid-scoped**: "my games", ratings, rating history, and profile all
-  filter to the caller. `getPlayers` returns only *public* identity (username,
+  filter to the caller. `getPlayers` returns only _public_ identity (username,
   display name, avatar, anonymity), never email. A user's own email is returned
   only by their own `/me`.
 - **Game visibility is a capability model.** A game id is an unguessable UUID; a
   private game is unlisted (never in the lobby) and joinable only by someone who
   holds its id or shortCode. Reading a game summary requires the id, and the
-  sensitive part, the game *state* (frames), is separately gated: only a
-  participant, or anyone for a *finished public* game, may fetch frames.
+  sensitive part, the game _state_ (frames), is separately gated: only a
+  participant, or anyone for a _finished public_ game, may fetch frames.
 - **Seat ownership is enforced at the DO** against its authoritative roster, so a
   client (or a misbehaving external bot) can never act on a seat it doesn't hold:
   a clean 403, not a crash.

@@ -138,12 +138,12 @@ grants.
 
 ```ts
 interface Offer {
-  key: string;
-  name: string;
-  description: string;
-  kind: "oneTime" | "subscription";
-  entitlements: readonly string[];
-  providerReferences: Readonly<Record<string, string>>;
+	key: string;
+	name: string;
+	description: string;
+	kind: "oneTime" | "subscription";
+	entitlements: readonly string[];
+	providerReferences: Readonly<Record<string, string>>;
 }
 ```
 
@@ -213,24 +213,24 @@ The initial set is:
 
 ```ts
 type EngineAccessCapability =
-  | { kind: "app.access" }
-  | {
-      kind: "game.create";
-      access: "public" | "friends" | "private";
-    }
-  | {
-      kind: "game.join";
-      access: "public" | "friends" | "private";
-    }
-  | { kind: "game.create.rated" }
-  | { kind: "bot.use"; tier: string }
-  | {
-      kind: "content.use";
-      collection: string;
-      id: string;
-    }
-  | { kind: "replay.read" }
-  | { kind: "analysis.use"; analysisType?: string };
+	| { kind: "app.access" }
+	| {
+			kind: "game.create";
+			access: "public" | "friends" | "private";
+	  }
+	| {
+			kind: "game.join";
+			access: "public" | "friends" | "private";
+	  }
+	| { kind: "game.create.rated" }
+	| { kind: "bot.use"; tier: string }
+	| {
+			kind: "content.use";
+			collection: string;
+			id: string;
+	  }
+	| { kind: "replay.read" }
+	| { kind: "analysis.use"; analysisType?: string };
 ```
 
 Canonical log and error names may render the structured creation permissions as
@@ -431,10 +431,10 @@ The initial metric families are:
 
 ```ts
 type CommercialMetric =
-  | "game.create.success"
-  | "games.openCreated"
-  | "bot.game.success"
-  | "analysis.run.success";
+	| "game.create.success"
+	| "games.openCreated"
+	| "bot.game.success"
+	| "analysis.run.success";
 ```
 
 Metric names are engine-owned. New metered operations require the same deliberate
@@ -444,19 +444,19 @@ A limit is one of:
 
 ```ts
 type CommercialLimit =
-  | {
-      metric: CommercialMetric;
-      maximum: number;
-      period:
-        | { kind: "calendarMonth"; timezone: "UTC" }
-        | { kind: "subscriptionPeriod" }
-        | { kind: "lifetime" }
-        | { kind: "concurrent" };
-    }
-  | {
-      metric: CommercialMetric;
-      maximum: "noCommercialLimit";
-    };
+	| {
+			metric: CommercialMetric;
+			maximum: number;
+			period:
+				| { kind: "calendarMonth"; timezone: "UTC" }
+				| { kind: "subscriptionPeriod" }
+				| { kind: "lifetime" }
+				| { kind: "concurrent" };
+	  }
+	| {
+			metric: CommercialMetric;
+			maximum: "noCommercialLimit";
+	  };
 ```
 
 Rolling-duration windows are not in the initial model. They are harder to
@@ -531,17 +531,17 @@ reservation sagas are deferred and are not approximated by additive limits.
 Eigen owns when checks happen. The game supplies registered resources and typed
 selection metadata; it does not scatter entitlement reads through routes.
 
-| Engine operation | Access evaluation |
-| --- | --- |
-| Authenticated application entry | `app.access`, when the game configures it |
-| Create game | `game.create(access)`, `game.create.rated` when rated, selected creator-owned content, and configured creation limits |
-| Create solo game | private creation requirements plus every selected `bot.use` requirement and creation/bot limits |
-| Join or join by code | `game.join(stored access)` plus snapshotted `eachParticipant` content |
-| Add bot | `bot.use` for the selected bot's tier |
-| Open protected replay | `replay.read` plus snapshotted viewer requirements; neither for a game played offline |
-| Run analysis | `analysis.use` plus its configured allowance |
-| Equip cosmetic | `content.use(collection, id)` before persisting selection |
-| Import a local game | `app.access` and abuse limits only; no capability, content, or limit check |
+| Engine operation                | Access evaluation                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Authenticated application entry | `app.access`, when the game configures it                                                                             |
+| Create game                     | `game.create(access)`, `game.create.rated` when rated, selected creator-owned content, and configured creation limits |
+| Create solo game                | private creation requirements plus every selected `bot.use` requirement and creation/bot limits                       |
+| Join or join by code            | `game.join(stored access)` plus snapshotted `eachParticipant` content                                                 |
+| Add bot                         | `bot.use` for the selected bot's tier                                                                                 |
+| Open protected replay           | `replay.read` plus snapshotted viewer requirements; neither for a game played offline                                 |
+| Run analysis                    | `analysis.use` plus its configured allowance                                                                          |
+| Equip cosmetic                  | `content.use(collection, id)` before persisting selection                                                             |
+| Import a local game             | `app.access` and abuse limits only; no capability, content, or limit check                                            |
 
 Ordinary game actions, reconnect, finish, forfeit, leave, purchase restoration,
 and reading one's own commerce state do not acquire a fresh paid capability.

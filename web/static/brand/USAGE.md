@@ -16,40 +16,40 @@ result; do not hand-edit the output.
 
 ### Source marks
 
-| File | Use |
-| --- | --- |
-| `eigen-mark.svg` | Primary, two colour, on light backgrounds |
-| `eigen-mark-dark.svg` | Reversed, for dark backgrounds |
-| `eigen-mark-mono.svg` | One colour, inheriting CSS `color` via `currentColor` |
-| `eigen-lockup.svg` / `eigen-lockup-dark.svg` | Mark plus wordmark, text converted to outlines so it carries no webfont dependency |
-| `eigen-lockup-360.png` / `eigen-lockup-dark-360.png` | The same lockup as raster, for READMEs, since npm and pub.dev strip SVG |
+| File                                                 | Use                                                                                |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `eigen-mark.svg`                                     | Primary, two colour, on light backgrounds                                          |
+| `eigen-mark-dark.svg`                                | Reversed, for dark backgrounds                                                     |
+| `eigen-mark-mono.svg`                                | One colour, inheriting CSS `color` via `currentColor`                              |
+| `eigen-lockup.svg` / `eigen-lockup-dark.svg`         | Mark plus wordmark, text converted to outlines so it carries no webfont dependency |
+| `eigen-lockup-360.png` / `eigen-lockup-dark-360.png` | The same lockup as raster, for READMEs, since npm and pub.dev strip SVG            |
 
 ### Favicons
 
-| File | Use |
-| --- | --- |
-| `favicon.svg` | **The one to link.** Single file that restyles itself via `prefers-color-scheme` |
-| `favicon-light.svg` / `favicon-dark.svg` | Fixed-scheme masters, heavier stroke (16%), if you need to force one |
-| `favicon-16/32/64.png` | Transparent PNG favicons |
-| `favicon.ico` | Legacy fallback, 16/32/48 |
+| File                                     | Use                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `favicon.svg`                            | **The one to link.** Single file that restyles itself via `prefers-color-scheme` |
+| `favicon-light.svg` / `favicon-dark.svg` | Fixed-scheme masters, heavier stroke (16%), if you need to force one             |
+| `favicon-16/32/64.png`                   | Transparent PNG favicons                                                         |
+| `favicon.ico`                            | Legacy fallback, 16/32/48                                                        |
 
-A browser cannot pick between two icon *files* by colour scheme; `<link>` has no
+A browser cannot pick between two icon _files_ by colour scheme; `<link>` has no
 `prefers-color-scheme` selector. Self-switching only works inside one SVG, which
 is why `favicon.svg` exists and supersedes the pair.
 
 ### App and platform icons
 
-| File | Use |
-| --- | --- |
-| `apple-touch-icon-180.png` | iOS home screen. Opaque, since iOS composites alpha against black |
-| `github-avatar-512.png` | GitHub and npm org avatars (both crop to a circle) |
-| `icon-192.png` / `icon-512.png` | PWA manifest icons, `purpose: any` |
-| `icon-maskable-512.png` | PWA manifest icon, `purpose: maskable` |
-| `app-icon-1024.png` | `flutter_launcher_icons` `image_path` |
-| `app-icon-foreground-1024.png` | `flutter_launcher_icons` `adaptive_icon_foreground` |
-| `splash-light-768.png` / `splash-dark-768.png` | `flutter_native_splash` `image` / `image_dark` |
-| `ic_notification.xml` | Android notification icon: a `<vector>`, **not** an SVG |
-| `og-card.png` | 1200×630 `og:image` / `twitter:image` |
+| File                                           | Use                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------- |
+| `apple-touch-icon-180.png`                     | iOS home screen. Opaque, since iOS composites alpha against black |
+| `github-avatar-512.png`                        | GitHub and npm org avatars (both crop to a circle)                |
+| `icon-192.png` / `icon-512.png`                | PWA manifest icons, `purpose: any`                                |
+| `icon-maskable-512.png`                        | PWA manifest icon, `purpose: maskable`                            |
+| `app-icon-1024.png`                            | `flutter_launcher_icons` `image_path`                             |
+| `app-icon-foreground-1024.png`                 | `flutter_launcher_icons` `adaptive_icon_foreground`               |
+| `splash-light-768.png` / `splash-dark-768.png` | `flutter_native_splash` `image` / `image_dark`                    |
+| `ic_notification.xml`                          | Android notification icon: a `<vector>`, **not** an SVG           |
+| `og-card.png`                                  | 1200×630 `og:image` / `twitter:image`                             |
 
 ## Colour
 
@@ -91,10 +91,10 @@ the followed arm, at **53.76%** of the box width. Insetting "to the safe-zone
 percentage" is therefore wrong; it pushes that tip outside the crop. The
 generator derives each scale instead:
 
-| Target | Guaranteed region | Max scale | Used |
-| --- | --- | --- | --- |
-| PWA maskable | centre 80% (r = 40%) | 0.744 | 0.70 |
-| Android adaptive | 66dp of 108dp (r = 30.5%) | 0.567 | 0.55 |
+| Target           | Guaranteed region         | Max scale | Used |
+| ---------------- | ------------------------- | --------- | ---- |
+| PWA maskable     | centre 80% (r = 40%)      | 0.744     | 0.70 |
+| Android adaptive | 66dp of 108dp (r = 30.5%) | 0.567     | 0.55 |
 
 ## Web
 
@@ -129,20 +129,41 @@ mask instead:
 
 ```css
 .mark {
-  width: 24px; height: 24px; background: currentColor;
-  -webkit-mask: url(/brand/eigen-mark-mono.svg) center/contain no-repeat;
-          mask: url(/brand/eigen-mark-mono.svg) center/contain no-repeat;
+	width: 24px;
+	height: 24px;
+	background: currentColor;
+	-webkit-mask: url(/brand/eigen-mark-mono.svg) center / contain no-repeat;
+	mask: url(/brand/eigen-mark-mono.svg) center / contain no-repeat;
 }
 ```
 
 ## React
 
 ```jsx
-export const EigenMark = ({ size = 24, ink = "currentColor", accent = "currentColor" }) => (
-  <svg viewBox="25.3 19 149 149" width={size} height={size} fill="none" aria-hidden>
-    <path d="M80 109L150.711 33.289" stroke={accent} strokeWidth={size < 40 ? 26 : 18} />
-    <path d="M80 160V104L48.887 72.887" stroke={ink} strokeWidth={size < 40 ? 26 : 18} strokeLinejoin="miter" />
-  </svg>
+export const EigenMark = ({
+	size = 24,
+	ink = "currentColor",
+	accent = "currentColor",
+}) => (
+	<svg
+		viewBox="25.3 19 149 149"
+		width={size}
+		height={size}
+		fill="none"
+		aria-hidden
+	>
+		<path
+			d="M80 109L150.711 33.289"
+			stroke={accent}
+			strokeWidth={size < 40 ? 26 : 18}
+		/>
+		<path
+			d="M80 160V104L48.887 72.887"
+			stroke={ink}
+			strokeWidth={size < 40 ? 26 : 18}
+			strokeLinejoin="miter"
+		/>
+	</svg>
 );
 ```
 

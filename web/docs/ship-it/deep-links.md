@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 3
 title: Deep links
 description: The Worker generates the verification files and the app declares the same host, three places that must agree, and the path prefixes that stop the app swallowing its own legal pages.
@@ -37,7 +38,7 @@ The app owns **two path prefixes** on this host: `/join/{code}` for invites and
 `/game/{id}` for replay links and push-notification taps. Everything else the
 Worker serves there (`/`, `/download`, `/terms`, `/privacy`,
 `/delete-account`) is
-deliberately *not* claimed, so it opens in the browser.
+deliberately _not_ claimed, so it opens in the browser.
 
 The host is compiled into the binary, because the OS verifies domain ownership at
 install time. So it lives in **three places that must stay in sync**:

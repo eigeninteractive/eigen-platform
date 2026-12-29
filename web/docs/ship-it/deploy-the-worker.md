@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 1
 title: Deploy the Worker
 description: The fifteen lines of glue that turn a GameModule into a Worker, what wrangler.jsonc must declare, running it locally with nothing simulated away, and the first-deploy checklist.
@@ -21,26 +22,28 @@ import gameModule from "./module/index.js";
 
 // 1. Bind the game's Durable Object to your game module + D1.
 export class GameDO extends BaseGameDO<Env> {
-  protected readonly gameModule = gameModule;
-  protected d1(env: Env) { return env.MY_D1; }
+	protected readonly gameModule = gameModule;
+	protected d1(env: Env) {
+		return env.MY_D1;
+	}
 }
 
 // 2. Export the Worker.
 export default createEngine({
-  gameModule,
-  appName: "Rock Paper Scissors",
-  d1:     (env: Env) => env.MY_D1,
-  gameDO: (env: Env) => env.GAME_DO,
-  // Optional feature blocks, omit to leave a feature off:
-  // deepLink:  { android: {…}, apple: {…} },
-  // avatars:   { bucket: (env) => env.AVATARS },
-  // site:      { tagline: "…", primaryColor: "#…", operator: {…} },
-  // lifecycle: { guestMaxAgeMs: … },
+	gameModule,
+	appName: "Rock Paper Scissors",
+	d1: (env: Env) => env.MY_D1,
+	gameDO: (env: Env) => env.GAME_DO,
+	// Optional feature blocks, omit to leave a feature off:
+	// deepLink:  { android: {…}, apple: {…} },
+	// avatars:   { bucket: (env) => env.AVATARS },
+	// site:      { tagline: "…", primaryColor: "#…", operator: {…} },
+	// lifecycle: { guestMaxAgeMs: … },
 });
 ```
 
 You pass **accessors, not binding names**. The engine reads each binding off
-*your* `Env`, so you can call them whatever you like in `wrangler.jsonc`, and the
+_your_ `Env`, so you can call them whatever you like in `wrangler.jsonc`, and the
 config's type parameters infer from the accessors.
 
 ## What `wrangler.jsonc` declares
@@ -62,7 +65,7 @@ non-standard browser origins. Add `BOT_SIGNING_SECRET` to enable external bots.
 You do **not** write D1 migrations. The engine owns its schema and ships them;
 you apply them at deploy using the engine's `migrations_dir` and
 `migrations_pattern` in the D1 binding. The per-game Durable Object schema self-applies. If you
-need your own app-specific tables, that is a *separate* D1 database with its own
+need your own app-specific tables, that is a _separate_ D1 database with its own
 migrations, never the engine's.
 
 The full binding table is in [Configuration](./configure.md).

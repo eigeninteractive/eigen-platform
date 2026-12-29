@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 12
 title: Changing a shipped game
 description: "What to do when rules change after players use them: publish an immutable new version and retain every earlier version while games exist."
@@ -57,7 +58,7 @@ Two gates, deliberately redundant:
 - **The client** supports every positive version through
   `GameModule.latestSchemaVersion` and raises
   `UnsupportedGameSchemaException` for a newer game rather than mis-parsing it.
-- **The server** refuses the join, so an unsupported game is rejected *before* a
+- **The server** refuses the join, so an unsupported game is rejected _before_ a
   seat is created, not only when the screen later fails to render. The lobby
   additionally greys out the Join button as immediate feedback.
 
@@ -94,19 +95,19 @@ removing it, is breaking.
 
 ## The checklist
 
-| The change | What it needs |
-|---|---|
-| Alters the observation / action / config shape, or changes recorded behavior | **Breaking**: append a `GameRules` unit on both sides and add fixtures |
-| Purely additive (a new optional field) | Nullable or defaulted, **no bump** |
-| Server-only rule logic, same shapes | Change `applyAction` only, **no bump** |
-| A new wire enum value | **Breaking**: bump, and ship both sides together |
-| A persisted client model's shape changed | Bump that provider's `destroyKey`; a stale cached row must be a cache *miss*, never a crash |
+| The change                                                                   | What it needs                                                                               |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Alters the observation / action / config shape, or changes recorded behavior | **Breaking**: append a `GameRules` unit on both sides and add fixtures                      |
+| Purely additive (a new optional field)                                       | Nullable or defaulted, **no bump**                                                          |
+| Server-only rule logic, same shapes                                          | Change `applyAction` only, **no bump**                                                      |
+| A new wire enum value                                                        | **Breaking**: bump, and ship both sides together                                            |
+| A persisted client model's shape changed                                     | Bump that provider's `destroyKey`; a stale cached row must be a cache _miss_, never a crash |
 
 Three version axes move independently, and it helps to name which one you are
 touching:
 
-| Axis | Granularity | Where it lives |
-|---|---|---|
-| Package version | per release | `pubspec.yaml` / `package.json`, git tag |
+| Axis                    | Granularity            | Where it lives                                                        |
+| ----------------------- | ---------------------- | --------------------------------------------------------------------- |
+| Package version         | per release            | `pubspec.yaml` / `package.json`, git tag                              |
 | **Game schema version** | per game-type revision | `schemaVersion` on the game row, which selects the unit on both sides |
-| Cache schema version | per persisted model | each provider's `destroyKey` |
+| Cache schema version    | per persisted model    | each provider's `destroyKey`                                          |

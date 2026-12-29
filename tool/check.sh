@@ -223,6 +223,7 @@ run_web() {
   fi
 
   cd "$platform_root/web"
+  pnpm run check:md
   pnpm check-admonitions
   pnpm sync-api
   assert_no_drift "Documentation generation" \

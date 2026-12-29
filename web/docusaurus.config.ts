@@ -176,6 +176,8 @@ const config: Config = {
   // fail the build, so it catches itself.)
   future: {
     v4: true, // Improve compatibility with the upcoming Docusaurus v4
+    // Render in-process until Docusaurus supports Tinypool >=2.1.2 (docs/blockers.md).
+    faster: { ssgWorkerThreads: false },
   },
 
   // The production URL. It drives canonical tags and the generated sitemap, so it

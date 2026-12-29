@@ -3,12 +3,12 @@
 The reference documentation for the engine lives at **https://eigeninteractive.com**
 and is the source of truth. Retrieve it rather than relying on memory:
 
-| What | Where |
-|---|---|
-| Index of every page | `https://eigeninteractive.com/llms.txt` |
-| Everything in one file | `https://eigeninteractive.com/llms-full.txt` |
-| Any page as Markdown | append `.md` to its URL |
-| HTTP contract (OpenAPI 3.1) | `https://eigeninteractive.com/openapi.json` |
+| What                        | Where                                        |
+| --------------------------- | -------------------------------------------- |
+| Index of every page         | `https://eigeninteractive.com/llms.txt`      |
+| Everything in one file      | `https://eigeninteractive.com/llms-full.txt` |
+| Any page as Markdown        | append `.md` to its URL                      |
+| HTTP contract (OpenAPI 3.1) | `https://eigeninteractive.com/openapi.json`  |
 
 The docs are task-first, and each page covers **both halves** of a task, the
 TypeScript rules and the Dart client, because they are one change.
@@ -195,7 +195,7 @@ analysis_options.yaml file as a starting point:
 include: package:flutter_lints/flutter.yaml
 
 linter:
-    rules:
+  rules:
 # Add additional lint rules here:
 # avoid_print: false
 # prefer_single_quotes: true
@@ -214,13 +214,13 @@ To use Riverpod 3.0 with code generation (recommended approach):
 
 ```yaml
 dependencies:
-    flutter_riverpod: ^3.0.0
-    riverpod_annotation: ^3.0.0
+  flutter_riverpod: ^3.0.0
+  riverpod_annotation: ^3.0.0
 
 dev_dependencies:
-    build_runner: ^2.4.0
-    riverpod_generator: ^3.0.0
-    riverpod_lint: ^3.0.0
+  build_runner: ^2.4.0
+  riverpod_generator: ^3.0.0
+  riverpod_lint: ^3.0.0
 ```
 
 Wrap your app in `ProviderScope`:
@@ -240,6 +240,7 @@ void main() {
 - **Use @riverpod Annotation:** Code generation is the recommended way to use
   Riverpod 3.0, providing cleaner syntax and better type safety.
 - **Run Build Runner:** After creating providers, run:
+
   ```shell
   dart run build_runner watch
   ```

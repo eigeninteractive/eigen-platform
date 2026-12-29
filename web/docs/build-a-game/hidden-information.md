@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 4
 title: Hidden information
 description: Fog is one hook on the server; on the client it is two nullable fields and a decision not to predict. Plus the same-view rule that makes simultaneous moves correct with zero game code.
@@ -7,7 +8,7 @@ description: Fog is one hook on the server; on the client it is two nullable fie
 # Hidden information
 
 Fog costs less than you expect, in both halves. On the server it is what you
-*omit* from `computeObservation`. On the client it is a codec that accepts more
+_omit_ from `computeObservation`. On the client it is a codec that accepts more
 than one shape, and an honest answer to "can I predict what happens next?"
 
 What it buys is more than secrecy: what you reveal also decides, silently,
@@ -29,19 +30,19 @@ Work through Rock–Paper–Scissors. Both players commit "simultaneously":
 
 - Player 0 commits. The state changes and the version bumps, but because
   `computeObservation` **hides player 1's commit and masks player 1's pending
-  status**, *player 1's projected view is unchanged*. So player 1's in-flight
+  status**, _player 1's projected view is unchanged_. So player 1's in-flight
   commit, computed against the older version, still lands. Order does not matter.
-- When the *second* commit resolves the round, the reveal (`lastRound`, the new
-  `wins`) changes *every* seat's view, so any submission still computed against
+- When the _second_ commit resolves the round, the reveal (`lastRound`, the new
+  `wins`) changes _every_ seat's view, so any submission still computed against
   the pre-resolution round is correctly rejected.
 
 You never wrote a lock, a "both players ready" check, or a retry. You chose what
 each seat sees, and the acceptance policy followed. A perfect-information game
-using `passthroughObservation` gets the *strict* policy automatically: any
+using `passthroughObservation` gets the _strict_ policy automatically: any
 opponent move changes everyone's view, so no stale submission survives.
 
 Two invariants to rely on: versions stay strictly serial (the rule governs
-*acceptance*, never ordering; every accepted move is still the next version),
+_acceptance_, never ordering; every accepted move is still the next version),
 and a seat's projection must stay truthful about itself, which the engine
 enforces.
 
@@ -88,17 +89,17 @@ RpsV1Observation? previewAction({ /* … */ }) => null;
 
 The board still feels instant. It holds the tapped move in widget state and
 resolves it against the `ActionSubmitResult` the submit returns: optimism about
-*your own action*, which you can always know, rather than about *the resulting
-position*, which here you cannot. See
+_your own action_, which you can always know, rather than about _the resulting
+position_, which here you cannot. See
 [Rendering](./rendering.md#optimistic-preview).
 
 That distinction is worth carrying into your own game:
 
-| You can always know | You can only sometimes predict |
-|---|---|
-| what you just tapped | what the position becomes |
-| that a submit is in flight | whether an opponent has acted |
-| whether the server accepted it | anything behind fog |
+| You can always know            | You can only sometimes predict |
+| ------------------------------ | ------------------------------ |
+| what you just tapped           | what the position becomes      |
+| that a submit is in flight     | whether an opponent has acted  |
+| whether the server accepted it | anything behind fog            |
 
 A game whose every move resolves against hidden information implements
 `previewAction` as `=> null` and loses nothing.

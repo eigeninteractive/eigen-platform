@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 1
 title: Project layout
 description: What a game repository owns, which generated files cross the Worker/app boundary, and when to use one repository or two.

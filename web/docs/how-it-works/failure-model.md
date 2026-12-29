@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 12
 title: Failure model
 description: Retry only operation-specific idempotent work, resynchronize ambiguous client outcomes, and repair derived state from the Durable Object.
@@ -12,9 +13,9 @@ did nothing.
 
 The main automatic retry is a **background D1 mirror write** (roster and
 summary). These writes use absolute
-  values re-derivable from the DO at any time, and they have no reconciliation
-  ambiguity: a single transient blip would otherwise leave the read model stale
-  until reconciliation.
+values re-derivable from the DO at any time, and they have no reconciliation
+ambiguity: a single transient blip would otherwise leave the read model stale
+until reconciliation.
 
 Client game mutations are single-attempt. A response proves acceptance or
 rejection. A transport failure after sending is unconfirmed: the client drops

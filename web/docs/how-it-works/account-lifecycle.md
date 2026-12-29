@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 14
 title: Account lifecycle & the cron
 description: Why deletion is ordered games → Firebase → D1, and what the daily cron backstops.
@@ -10,7 +11,7 @@ description: Why deletion is ordered games → Firebase → D1, and what the dai
 
 `DELETE /api/engine/me` (self-service) and the cron's stale-guest sweep both run
 `purgeUser`, ordered **games → Firebase → D1**. The order is load-bearing:
-because the auth middleware re-provisions a `users` row on *any* valid token,
+because the auth middleware re-provisions a `users` row on _any_ valid token,
 deleting the D1 row while the Firebase account still lives would let the very
 next request resurrect the user. So:
 
@@ -55,7 +56,7 @@ deltas are never written at all, which is the worst outcome available here.
 
 D1 cannot tell which happened, or even that anything did: it holds a plausible row
 that has simply stopped changing. So the sweep looks for the two ways a live game
-can be *provably* quiet — an active game long past its committed turn deadline
+can be _provably_ quiet — an active game long past its committed turn deadline
 (whose alarm should have fired and written by now), and any non-terminal game with
 no D1 update for a week (the only signal available for an untimed game, which has
 no deadline to be late for) — and asks the object what is true.

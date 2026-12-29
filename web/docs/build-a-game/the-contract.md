@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 1
 title: The contract
 description: A game is two same-keyed registries, a TypeScript one that decides and a Dart one that draws. What you write, member by member, and what the engine owns.
@@ -22,11 +23,11 @@ helpers, and you can read it top to bottom in ten minutes.
 ## Four facts that shape everything you write
 
 1. **Your state is pure and opaque.** The engine stores and versions it but never
-   looks inside. It holds *only* your game payload (board, deck, scores, fog);
+   looks inside. It holds _only_ your game payload (board, deck, scores, fog);
    never whose-turn or winner metadata, which are engine-owned. Your hooks are
    pure functions from `(state, input)` to a new state.
 
-2. **The server decides; the client proposes.** A move is validated by *your*
+2. **The server decides; the client proposes.** A move is validated by _your_
    `applyAction` on the server. If it is illegal you throw and the engine rejects
    it. The Dart half also checks legality, but only to grey out a button, and the
    server's answer is the truth.
@@ -42,15 +43,15 @@ helpers, and you can read it top to bottom in ten minutes.
 
 ## The two halves, member by member
 
-| Member | TypeScript `GameRules` | Dart `GameRules` |
-|---|---|---|
-| `schemas` (the payload contracts) | ✅ Standard JSON Schema capable schemas | ✅ generated payload types and rules base |
-| `initialState`, `applyAction`, `applyLifecycle`, `computeObservation` | ✅ authoritative | ❌ the client consumes observations, it does not produce them |
-| `isValidAction` | ❌ `applyAction` *is* the check | ✅ UX-only transcription of its legality half |
-| `previewAction` | ❌ `applyAction` is the truth | ✅ required; the game's own optimistic projection (null ⇒ server-driven) |
-| `buildContent` | ❌ | ✅ the screen |
-| `ratingPool`, `botSeatable` | ✅ enforced | ✅ display-only twin |
-| `botActions` (bot brains) | ✅ server-side, dispatched by the engine | ✅ optional twin, keyed by the same usernames, for [offline play](./offline-play.md) |
+| Member                                                                              | TypeScript `GameRules`                    | Dart `GameRules`                                                                                                                             |
+| ----------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemas` (the payload contracts)                                                   | ✅ Standard JSON Schema capable schemas   | ✅ generated payload types and rules base                                                                                                    |
+| `initialState`, `applyAction`, `applyLifecycle`, `computeObservation`               | ✅ authoritative                          | ❌ the client consumes observations, it does not produce them                                                                                |
+| `isValidAction`                                                                     | ❌ `applyAction` _is_ the check           | ✅ UX-only transcription of its legality half                                                                                                |
+| `previewAction`                                                                     | ❌ `applyAction` is the truth             | ✅ required; the game's own optimistic projection (null ⇒ server-driven)                                                                     |
+| `buildContent`                                                                      | ❌                                        | ✅ the screen                                                                                                                                |
+| `ratingPool`, `botSeatable`                                                         | ✅ enforced                               | ✅ display-only twin                                                                                                                         |
+| `botActions` (bot brains)                                                           | ✅ server-side, dispatched by the engine  | ✅ optional twin, keyed by the same usernames, for [offline play](./offline-play.md)                                                         |
 | `local` (`initialState`/`applyAction`/`applyLifecycle`/`computeObservation`, again) | ✅ same four hooks, already authoritative | ✅ optional `LocalGameRules` unit transcribing them; absence means no on-device bots for this version. See [Offline play](./offline-play.md) |
 
 Every "keep in sync" above is enforceable rather than aspirational: shared JSON
@@ -66,7 +67,7 @@ import type { GameModule } from "@eigeninteractive/rules";
 import { rulesV1 } from "./v1.js";
 
 export default {
-  versions: { 1: rulesV1 },
+	versions: { 1: rulesV1 },
 } satisfies GameModule;
 ```
 
@@ -75,16 +76,16 @@ for bots):
 
 ```ts
 interface GameRules<TState, TObservation, TAction, TConfig> {
-  schemas: { state; observation; action; config };           // validation + JSON Schema
+	schemas: { state; observation; action; config }; // validation + JSON Schema
 
-  initialState(args): Envelope<TState>;                      // seed a new game
-  applyAction(args): Envelope<TState>;                       // a player's move
-  applyLifecycle(args): Envelope<TState>;                    // timeout / forfeit
-  computeObservation(args): ObservationSlice;                // per-seat view (fog)
-  ratingPool(args): string | null;                           // rated? which pool?
-  botSeatable(args): boolean;                                // may this bot sit?
+	initialState(args): Envelope<TState>; // seed a new game
+	applyAction(args): Envelope<TState>; // a player's move
+	applyLifecycle(args): Envelope<TState>; // timeout / forfeit
+	computeObservation(args): ObservationSlice; // per-seat view (fog)
+	ratingPool(args): string | null; // rated? which pool?
+	botSeatable(args): boolean; // may this bot sit?
 
-  botActions?: Record<string, BotAction<TAction, TConfig>>;  // in-engine bot brains
+	botActions?: Record<string, BotAction<TAction, TConfig>>; // in-engine bot brains
 }
 ```
 
@@ -146,7 +147,7 @@ class RpsModule extends GameModule {
 Four things that are easy to get wrong on this side:
 
 - **Do not re-check whose turn it is** in `isValidAction` for the sequential
-  case; the caller has already gated on `pending`. Check *move* legality. Games
+  case; the caller has already gated on `pending`. Check _move_ legality. Games
   with interrupt actions (a "Nope" window) use `pending` to tell a main-turn
   action from an interrupt.
 - **`playerIndex` is passed to every game** even when unused, so the contract

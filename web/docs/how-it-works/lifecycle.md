@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 5
 title: The game lifecycle
 description: Creation, the waiting room, active play, finish and history compaction, cancel and abort.
@@ -27,7 +28,7 @@ clients.
 ## The waiting room
 
 Before a game starts, the roster is mutable. Join / leave / cancel / add-bot /
-start are **Commands to the DO**, with policy checked at the Worker *before*
+start are **Commands to the DO**, with policy checked at the Worker _before_
 minting (guest-vs-rated, friends-access, schema gate, no D1 reads inside the
 gate) and integrity enforced in the DO (status, seat occupancy, creator-only
 rules). Highlights:
@@ -44,7 +45,7 @@ rules). Highlights:
 - **Start** is creator-only, commits version 0 via the kernel, and arms the
   first deadline.
 
-The client opens its WebSocket *before* start. The DO pushes a complete
+The client opens its WebSocket _before_ start. The DO pushes a complete
 **session snapshot** on open and after every change, lobby or state, so the
 creator's waiting room learns that the roster filled and every seat learns that
 the game started without asking. Pre-game a snapshot has no `version` and no
@@ -83,7 +84,7 @@ both. There is no server-side "figure out my seat" fallback.
 ## Finish, and history compaction
 
 When a hook returns an `outcome`, the finishing transition commits `status =
-finished` and writes an `outbox` row *in the same SQLite transaction*. Then,
+finished` and writes an `outbox` row _in the same SQLite transaction_. Then,
 post-commit and off the response path:
 
 1. **The D1 finish-apply** writes the game summary + outcomes, and (for rated
@@ -96,7 +97,7 @@ post-commit and off the response path:
 
 The outbox row is the recovery signal: if the D1 apply fails, it survives, and a
 gated admin re-poke re-runs the apply (idempotent). DO storage is **never**
-dropped at finish, only at cancel/abort. The finished DO *is* the game's
+dropped at finish, only at cancel/abort. The finished DO _is_ the game's
 history.
 
 ## Cancel & abort

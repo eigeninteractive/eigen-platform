@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 3
 title: The Envelope, determinism & errors
 description: The return shape of every hook, the RNG contract, and what to throw.
@@ -10,12 +11,12 @@ description: The return shape of every hook, the RNG contract, and what to throw
 
 Every hook returns `Envelope<State>`:
 
-| Field | Meaning |
-|---|---|
-| `state` | The new pure game payload, validated against your `state` schema before commit. Never carries whose-turn or winner metadata. |
-| `pendingPlayers` | 0-based seats that may act next. **Empty ⇒ the game is over** (with `outcome`). |
-| `outcome?` | Present **only** on the ending transition: one `OutcomeEntry` per seat (`result`, `placement`, `teamIndex`, optional `score`). |
-| `turnSeconds?` | Override the deadline for *this action only*; omit for the game's configured timing. |
+| Field            | Meaning                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `state`          | The new pure game payload, validated against your `state` schema before commit. Never carries whose-turn or winner metadata.   |
+| `pendingPlayers` | 0-based seats that may act next. **Empty ⇒ the game is over** (with `outcome`).                                                |
+| `outcome?`       | Present **only** on the ending transition: one `OutcomeEntry` per seat (`result`, `placement`, `teamIndex`, optional `score`). |
+| `turnSeconds?`   | Override the deadline for _this action only_; omit for the game's configured timing.                                           |
 
 The generated types are in the [`@eigeninteractive/rules` reference](./typescript/rules.md).
 
@@ -31,20 +32,20 @@ reproduces the identical sequence. The rules:
 - **Draw in deterministic code order**: the same number of draws in the same
   order every time, so a replay lines up.
 - **Bot brains may be impure**. A bot's `rng` is deterministic too, but the
-  *chosen move* is what gets logged; replay reads the recorded action and never
+  _chosen move_ is what gets logged; replay reads the recorded action and never
   re-runs the brain, so a brain that peeks at the clock only affects live play.
 
 ## Errors: what to throw
 
 - `throw new IllegalMoveError("…")` from `applyAction` for a move that breaks the
   rules (a mis-tap, a buggy client). The engine renders it as the **caller's**
-  error (a 400 `illegalMove`). This is an *expected* outcome, not a fault.
+  error (a 400 `illegalMove`). This is an _expected_ outcome, not a fault.
 - **Any other throw** from a hook is treated as a **game bug** and surfaces as a
   server 500. Don't use exceptions for control flow; return the right envelope
   instead.
 - You never validate turn order, versions, seat ownership, or timing. The engine
   has already enforced all of it before your hook runs. Validate only move
-  *legality*.
+  _legality_.
 
 For the HTTP-level error model, see
 [The HTTP surface](./http-surface.md#the-error-model).

@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 2
 title: The cross-repo contract
 description: Engine packages are dependencies; a deterministic game contract carries payload schemas and fixtures between a game's Worker and Flutter repositories.

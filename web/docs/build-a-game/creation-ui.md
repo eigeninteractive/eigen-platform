@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 9
 title: The creation UI
 description: Declaring valid player counts, timing modes and game-specific options, and why the rated flag is an assertion the server checks rather than a preference it trusts.
@@ -53,7 +54,7 @@ class RpsModule extends GameModule {
   `GameRules.playerLimits` twin, because the server derives them per version and
   **refuses a create whose range it cannot seat**. Read them via
   `playersForConfig`, which delegates to the latest version's twin by default.
-  Override `playersForConfig` only to *narrow* what the dialog offers; a wider
+  Override `playersForConfig` only to _narrow_ what the dialog offers; a wider
   range is a failed create, not a bigger game.
 
 ## `buildCreationConfig`

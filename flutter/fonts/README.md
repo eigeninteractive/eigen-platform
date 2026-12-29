@@ -3,10 +3,10 @@
 Two variable faces, declared under `fonts:` in the engine `pubspec.yaml` and
 wired to Material 3 text roles in `lib/core/theme/app_theme.dart`.
 
-| File | Family | Axes | Roles |
-| --- | --- | --- | --- |
-| `Inter-Variable.ttf` | Inter | `opsz` 14–32, `wght` 100–900 | title, body, label, and every widget that builds its own style |
-| `SpaceGrotesk-Variable.ttf` | Space Grotesk | `wght` 300–700 | display, headline |
+| File                        | Family        | Axes                         | Roles                                                          |
+| --------------------------- | ------------- | ---------------------------- | -------------------------------------------------------------- |
+| `Inter-Variable.ttf`        | Inter         | `opsz` 14–32, `wght` 100–900 | title, body, label, and every widget that builds its own style |
+| `SpaceGrotesk-Variable.ttf` | Space Grotesk | `wght` 300–700               | display, headline                                              |
 
 Both are SIL Open Font License 1.1. `OFL-Inter.txt` and `OFL-SpaceGrotesk.txt`
 ship beside them because the licence requires the notice to travel with the

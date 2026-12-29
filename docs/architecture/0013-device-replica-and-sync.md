@@ -93,20 +93,20 @@ The replica is a Drift database of generated, typed tables named after what they
 mirror. Every table except `players`, `bots`, and `player_ratings` carries
 `account_id` as its leading key, so an account's replica is exactly its own rows.
 
-| Mirrors | Table | Holds |
-| --- | --- | --- |
-| D1 `users` | `accounts` | One row per account signed in on this device: email, `created_at` (the epoch, below), the finished-games cursor and history floor, `last_synced_at`. |
-| D1 `users`, `bots` | `players` | Public identity for humans and bots, exactly the wire's `Player`. Shared across accounts. |
-| D1 `bots` | `bots` | The bot catalog, including `type` and `tier`. Shared. |
-| D1 `games` | `games` | The `GameSummary` header, `seq`, and `last_opened_at`. |
-| D1 `participants` | `participants` | One row per seat. |
-| D1 `player_ratings` | `player_ratings` | Display ratings per identity and pool. The account's own arrive by sync; another player's are stored when viewed. Shared. |
-| D1 `rating_history` | `rating_history` | Every identity's rating change per finished rated game. |
-| D1 `relationships` | `relationships` | Accepted friends and pending requests with their direction. |
-| DO `frames` | `frames` | The account's own projection per game and version. |
-| DO `meta` | `local_games` | Local games only: seed, `remote_created`, `synced_version`, `diverged`. |
-| DO `transitions` | `transitions` | Local games only: seat, kind, action data, and the raw state at each version. |
-| none | `commerce_deliveries` | The existing purchase-delivery outbox, unchanged. |
+| Mirrors             | Table                 | Holds                                                                                                                                                |
+| ------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1 `users`          | `accounts`            | One row per account signed in on this device: email, `created_at` (the epoch, below), the finished-games cursor and history floor, `last_synced_at`. |
+| D1 `users`, `bots`  | `players`             | Public identity for humans and bots, exactly the wire's `Player`. Shared across accounts.                                                            |
+| D1 `bots`           | `bots`                | The bot catalog, including `type` and `tier`. Shared.                                                                                                |
+| D1 `games`          | `games`               | The `GameSummary` header, `seq`, and `last_opened_at`.                                                                                               |
+| D1 `participants`   | `participants`        | One row per seat.                                                                                                                                    |
+| D1 `player_ratings` | `player_ratings`      | Display ratings per identity and pool. The account's own arrive by sync; another player's are stored when viewed. Shared.                            |
+| D1 `rating_history` | `rating_history`      | Every identity's rating change per finished rated game.                                                                                              |
+| D1 `relationships`  | `relationships`       | Accepted friends and pending requests with their direction.                                                                                          |
+| DO `frames`         | `frames`              | The account's own projection per game and version.                                                                                                   |
+| DO `meta`           | `local_games`         | Local games only: seed, `remote_created`, `synced_version`, `diverged`.                                                                              |
+| DO `transitions`    | `transitions`         | Local games only: seat, kind, action data, and the raw state at each version.                                                                        |
+| none                | `commerce_deliveries` | The existing purchase-delivery outbox, unchanged.                                                                                                    |
 
 A session is not stored separately: it is a `games` row, its `participants`,
 and the account's newest `frames` row, which is what the server's `Session`
@@ -180,7 +180,7 @@ data it numbers, and is correct only while nothing ever removes the highest row:
 the day anything does — retention, erasure, an operator — the next finish reuses
 a number every device's cursor has passed, and those devices skip the game that
 inherited it, silently and permanently. AUTOINCREMENT is exactly the guarantee
-that cannot happen. Gaps are harmless; the cursor only asks for *greater than*.
+that cannot happen. Gaps are harmless; the cursor only asks for _greater than_.
 
 `GET /api/engine/me/sync?finishedAfter=<seq>` answers, in one consistent
 read:
@@ -304,7 +304,7 @@ as available: that mode requires the isolation headers.
   does not offer local play.
 
 **Concurrency.** Every sync pass runs under a Web Lock, so two tabs sharing a
-database never sync at once. Two tabs playing the *same* local game are not
+database never sync at once. Two tabs playing the _same_ local game are not
 locked apart where the browser does share a database between them: each engine
 commits against the version it holds, so the second commit collides on the
 version it tries to append and fails rather than corrupting the log. A
