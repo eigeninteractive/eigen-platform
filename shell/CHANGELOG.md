@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-29
 ### Changed
 - Use Flutter 3.50 and material\_ui throughout the shell, including avatar cropping and paginated lobbies.
 
@@ -109,7 +109,7 @@ the lower package reusable beneath an application-owned root.
 - Own account orchestration, profiles, friends, ratings, product persistence,
 app startup, navigation, and all first-party screens and platform plugins.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.9.1...HEAD
+[0.10.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.9.1...eigen_shell-v0.10.0
 [0.9.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.9.0...eigen_shell-v0.9.1
 [0.9.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.8.1...eigen_shell-v0.9.0
 [0.8.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.8.0...eigen_shell-v0.8.1
