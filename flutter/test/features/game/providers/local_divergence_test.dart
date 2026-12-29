@@ -161,6 +161,6 @@ void main() {
     // No engine is what makes the session fall through to the server's copy and
     // the command port refuse with `localOnly`, rather than committing further
     // moves onto a log the server will never accept.
-    check(engine).isNull();
+    check(engine).isNull;
   });
 }

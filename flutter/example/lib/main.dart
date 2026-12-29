@@ -17,7 +17,7 @@ import 'package:eigen_flutter/eigen_flutter.dart';
 import 'package:eigen_firebase/eigen_firebase.dart';
 import 'package:eigen_shell/eigen_shell.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'firebase_options.dart';
 import 'rps.dart';

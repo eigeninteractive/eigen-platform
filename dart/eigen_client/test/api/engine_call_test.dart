@@ -41,10 +41,10 @@ void main() {
           }),
         ),
       ).throws<EngineException>(
-        (e) => e
-          ..has((x) => x.code, 'code').equals(ErrorCode.gameFull)
-          ..has((x) => x.statusCode, 'statusCode').equals(409)
-          ..has((x) => x.message, 'message').equals('Game is full'),
+        .it()
+          ..has('code', (x) => x.code).equals(ErrorCode.gameFull)
+          ..has('statusCode', (x) => x.statusCode).equals(409)
+          ..has('message', (x) => x.message).equals('Game is full'),
       );
     });
 
@@ -53,7 +53,7 @@ void main() {
         engineCall<void>(
           () => throw _serverSaidNo(400, {'error': 'Invalid request'}),
         ),
-      ).throws<EngineException>((e) => e.has((x) => x.code, 'code').isNull());
+      ).throws<EngineException>(.it()..has('code', (x) => x.code).isNull);
     });
 
     test('degrades to the status line for a non-envelope body', () async {
@@ -63,7 +63,7 @@ void main() {
         engineCall<void>(
           () => throw _serverSaidNo(502, '<html>bad gateway</html>'),
         ),
-      ).throws<EngineException>((e) => e.has((x) => x.code, 'code').isNull());
+      ).throws<EngineException>(.it()..has('code', (x) => x.code).isNull);
     });
 
     test('preserves an unrecognised code as the sentinel', () async {
@@ -77,9 +77,9 @@ void main() {
           }),
         ),
       ).throws<EngineException>(
-        (e) => e
-          ..has((x) => x.message, 'message').equals('Something new')
-          ..has((x) => x.code, 'code').equals(ErrorCode.unknownDefaultOpenApi),
+        .it()
+          ..has('message', (x) => x.message).equals('Something new')
+          ..has('code', (x) => x.code).equals(ErrorCode.unknownDefaultOpenApi),
       );
     });
   });
@@ -102,19 +102,18 @@ void main() {
   });
 
   test('a successful call returns its value', () async {
-    await check(engineCall(() async => 42)).completes((v) => v.equals(42));
+    await check(engineCall(() async => 42)).completes(.it()..equals(42));
   });
 
   group('engineData', () {
     test('unwraps the response body', () async {
       await check(engineData(() async => _ok('hello')))
-          .completes((v) => v.equals('hello'));
+          .completes(.it()..equals('hello'));
     });
 
     test('throws EngineException when a success carries no body', () async {
-      await check(
-        engineData<String>(() async => _ok<String>(null)),
-      ).throws<EngineException>((e) => e.has((x) => x.code, 'code').isNull());
+      await check(engineData<String>(() async => _ok<String>(null)))
+          .throws<EngineException>(.it()..has('code', (x) => x.code).isNull);
     });
 
     test('still surfaces a server failure as an EngineException', () async {
@@ -126,7 +125,7 @@ void main() {
           }),
         ),
       ).throws<EngineException>(
-        (e) => e.has((x) => x.code, 'code').equals(ErrorCode.gameFull),
+        .it()..has('code', (x) => x.code).equals(ErrorCode.gameFull),
       );
     });
 

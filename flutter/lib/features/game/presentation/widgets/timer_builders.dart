@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Headless widget that ticks toward a [deadline], exposing the remaining
 /// [Duration] to a [builder] callback every second.

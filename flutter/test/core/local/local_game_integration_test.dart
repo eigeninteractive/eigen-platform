@@ -47,8 +47,8 @@ void main() {
     check(engine.current.version).equals(0);
     check(engine.current.status).equals(GameStatus.active);
     check(engine.current.origin).equals(GameOrigin.local);
-    check(engine.current.rated).isFalse();
-    check(engine.current.turnSeconds).isNull();
+    check(engine.current.rated).isFalse;
+    check(engine.current.turnSeconds).isNull;
 
     // A human move; the bot answers on its own through the same queue.
     await engine.submitAction(
@@ -105,7 +105,7 @@ void main() {
       }
       check(thrown)
           .isA<EngineException>()
-          .has((e) => e.code, 'code')
+          .has('code', (e) => e.code)
           .equals(ErrorCode.illegalMove);
     },
   );
@@ -131,7 +131,7 @@ void main() {
     );
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
-    check(failures).isNotEmpty();
+    check(failures).isNotEmpty;
     check(failures.first).isA<LocalBotFailed>();
     // The game is resumable: the bot's seat is still the one to move.
     check(engine.game.latest!.pending).deepEquals([1]);
@@ -178,8 +178,8 @@ void main() {
     check(summary.id).equals(engine.game.id);
     check(summary.origin).equals(GameOrigin.local);
     check(summary.access).equals(GameAccess.private);
-    check(summary.rated).isFalse();
-    check(summary.turnSeconds).isNull();
+    check(summary.rated).isFalse;
+    check(summary.turnSeconds).isNull;
     check(summary.participants).length.equals(2);
     check(summary.pendingPlayers).isNotNull();
   });
@@ -208,7 +208,7 @@ void main() {
     check(frames).length.equals(2);
     check(frames.first.version).equals(0);
     check(frames.last.outcomes).isNotNull();
-    check(frames.last.deadline).isNull();
+    check(frames.last.deadline).isNull;
   });
 
   test(

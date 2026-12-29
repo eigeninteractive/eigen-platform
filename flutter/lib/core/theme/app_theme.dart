@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
 
 /// Minimal app theme configuration using Material 3.

@@ -34,12 +34,12 @@ description: >-
 publish_to: none
 
 environment:
-  # The Dart line of the pinned Flutter SDK in `flutter/.fvmrc`: Flutter 3.47.9
-  # bundles Dart 3.13.7. Every member declares the same floor, because they
+  # The Dart line of the pinned Flutter SDK in `flutter/.fvmrc`: Flutter 3.50.0
+  # bundles Dart 3.14.0. Every member declares the same floor, because they
   # share one resolution and are validated together -- a lower floor on a
   # pure-Dart member would be a promise nothing here ever tests. This moves with
   # the Flutter pin, not on its own.
-  sdk: ^3.13.0
+  sdk: ^3.14.0
 
 # Melos is a dev dependency of the root because that is how it recognises a
 # workspace; it carries no analyzer dependency, so it cannot disturb the

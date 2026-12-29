@@ -68,8 +68,8 @@ final class _Fnv1a {
 /// The engine's deterministic random stream, ported bit for bit from the
 /// kernel's `deriveRng` in `server/packages/kernel/src/rng.ts`.
 ///
-/// The server derives a transition's stream as rand-seed 3.0.0's default
-/// generator (sfc32) keyed by `"<seed>:<version>"`, and a bot's as
+/// The server derives a transition's stream as rand-seed's sfc32
+/// generator keyed by `"<seed>:<version>"`, and a bot's as
 /// `"<seed>:bot<seat>:<version>"`. A local game is replayed by the
 /// authoritative TypeScript rules when it is imported, so a draw that differs
 /// by one bit produces a different game on the server than the one the player

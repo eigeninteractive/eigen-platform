@@ -126,15 +126,14 @@ flutter pub add eigen_flutter eigen_shell eigen_firebase firebase_core
 ```
 
 `flutter_local_notifications`, used by the Firebase adapter for foreground delivery,
-requires core-library desugaring in the Android application module. The
+requires compile SDK 37 or newer and core-library desugaring in the Android application module. The
 scaffolder configures this automatically; for a hand-created app, append the
 following to `android/app/build.gradle.kts`:
 
 ```kotlin
-android {
-    compileOptions {
-        isCoreLibraryDesugaringEnabled = true
-    }
+android.compileSdk = maxOf(flutter.compileSdkVersion, 37)
+android.compileOptions {
+    isCoreLibraryDesugaringEnabled = true
 }
 
 dependencies {

@@ -29,11 +29,11 @@ Future<bool> _isAnonymous(AuthStateChange state) async {
 void main() {
   group('isAnonymousProvider', () {
     test('is true for an anonymous (guest) session', () async {
-      check(await _isAnonymous(_signedIn(isAnonymous: true))).isTrue();
+      check(await _isAnonymous(_signedIn(isAnonymous: true))).isTrue;
     });
 
     test('is false for a permanent session', () async {
-      check(await _isAnonymous(_signedIn(isAnonymous: false))).isFalse();
+      check(await _isAnonymous(_signedIn(isAnonymous: false))).isFalse;
     });
 
     test('is false when signed out (no session)', () async {
@@ -41,7 +41,7 @@ void main() {
         await _isAnonymous(
           const AuthStateChange(event: AuthEvent.signedOut, user: null),
         ),
-      ).isFalse();
+      ).isFalse;
     });
   });
 }

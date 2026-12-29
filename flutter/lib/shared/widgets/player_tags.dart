@@ -5,7 +5,7 @@
 /// overlapping avatar stacks, use the corner badge on [PlayerAvatar] instead.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared shell for the player-kind pills. Geometry and typography live only
 /// here so the tags cannot drift apart visually.

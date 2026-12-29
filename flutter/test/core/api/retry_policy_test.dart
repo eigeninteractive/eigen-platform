@@ -73,16 +73,16 @@ void main() {
 
     test('stops after two tries', () {
       final err = _transport('GET', DioExceptionType.connectionError);
-      check(engineProviderRetry(2, err)).isNull();
-      check(engineProviderRetry(5, err)).isNull();
+      check(engineProviderRetry(2, err)).isNull;
+      check(engineProviderRetry(5, err)).isNull;
     });
 
     test('never retries a server-reported failure', () {
       // The whole point: Riverpod's default would re-run these up to ten times.
       check(engineProviderRetry(0, const EngineException('nope', code: null)))
-          .isNull();
-      check(engineProviderRetry(0, _withResponse('GET', 409))).isNull();
-      check(engineProviderRetry(0, Exception('unexpected'))).isNull();
+          .isNull;
+      check(engineProviderRetry(0, _withResponse('GET', 409))).isNull;
+      check(engineProviderRetry(0, Exception('unexpected'))).isNull;
     });
   });
 }

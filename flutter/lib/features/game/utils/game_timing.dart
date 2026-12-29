@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:eigen_api/eigen_api.dart';
 
 /// Returns the icon that best represents a game's timing mode.

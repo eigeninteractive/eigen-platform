@@ -289,7 +289,7 @@ and connect different adapters through `package:eigen_flutter/adapters.dart`.
    `gradle.properties`. See Firebase's
    [Android release notes](https://firebase.google.com/support/release-notes/android#messaging_v25-1-0).
 6. **Android desugaring:** foreground notifications use
-   `flutter_local_notifications`, which requires core-library desugaring in the
+   `flutter_local_notifications`, which requires compile SDK 37 or newer and core-library desugaring in the
    application module. The scaffold adds the required compiler setting and
    `desugar_jdk_libs` dependency. Hand-created apps should copy the Gradle block
    from [Manual setup](../getting-started/manual-setup.md#create-the-flutter-app).

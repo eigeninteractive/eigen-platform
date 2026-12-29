@@ -2,7 +2,7 @@ import 'dart:ui' show PointerDeviceKind, SemanticsAction, Tristate;
 
 import 'package:eigen_flutter/core/config/app_config.dart';
 import 'package:eigen_flutter/shared/widgets/player_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

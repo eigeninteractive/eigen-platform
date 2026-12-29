@@ -1,6 +1,6 @@
 import 'dart:ui' show SemanticsRole;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A full-width slim banner for surfacing system-level status (e.g. offline,
 /// reconnecting). Sits outside [SafeArea] so it bleeds edge-to-edge.

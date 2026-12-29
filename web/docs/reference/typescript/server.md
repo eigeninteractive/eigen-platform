@@ -2372,7 +2372,7 @@ Defined in: [server/packages/server/src/protocol.ts:33](https://github.com/eigen
 
 ### RatingDelta
 
-Defined in: server/packages/kernel/dist/index.d.ts:140
+Defined in: server/packages/kernel/dist/index.d.ts:149
 
 One rated identity's before → after, exactly the rating_history row minus
 store keys. Computed by the D1 applier inside the rating CAS and delivered
@@ -2386,7 +2386,7 @@ on the post-finish ratings transition (the `kind: "ratings"` action).
 displayAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:148
+Defined in: server/packages/kernel/dist/index.d.ts:157
 
 ##### displayBefore
 
@@ -2394,7 +2394,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:148
 displayBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:145
+Defined in: server/packages/kernel/dist/index.d.ts:154
 
 ##### displayChange
 
@@ -2402,7 +2402,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:145
 displayChange: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:149
+Defined in: server/packages/kernel/dist/index.d.ts:158
 
 ##### identity
 
@@ -2410,7 +2410,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:149
 identity: RatingIdentity;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:141
+Defined in: server/packages/kernel/dist/index.d.ts:150
 
 ##### muAfter
 
@@ -2418,7 +2418,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:141
 muAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:146
+Defined in: server/packages/kernel/dist/index.d.ts:155
 
 ##### muBefore
 
@@ -2426,7 +2426,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:146
 muBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:143
+Defined in: server/packages/kernel/dist/index.d.ts:152
 
 ##### pool
 
@@ -2434,7 +2434,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:143
 pool: string;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:142
+Defined in: server/packages/kernel/dist/index.d.ts:151
 
 ##### sigmaAfter
 
@@ -2442,7 +2442,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:142
 sigmaAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:147
+Defined in: server/packages/kernel/dist/index.d.ts:156
 
 ##### sigmaBefore
 
@@ -2450,7 +2450,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:147
 sigmaBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:144
+Defined in: server/packages/kernel/dist/index.d.ts:153
 
 ***
 
@@ -3689,7 +3689,7 @@ Defined in: [server/packages/server/src/auth/provision.ts:19](https://github.com
 const DEADLINE_GRACE_MS: 750 = 750;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:380
+Defined in: server/packages/kernel/dist/index.d.ts:389
 
 Grace window (ms) added to every deadline comparison so a player who
 submits on time is not rejected because network latency carried the request
@@ -3950,7 +3950,7 @@ owners you would re-issue all of them for.
 function displayRating(mu, sigma): number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:153
+Defined in: server/packages/kernel/dist/index.d.ts:162
 
 max(0, round((mu − 3σ) · 40)): the one server-side home of the display
 formula (the client mirrors it for optimistic display only).

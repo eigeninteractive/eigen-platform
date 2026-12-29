@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Material window width classes derived from the space available to a widget.
 enum AppWindowClass {

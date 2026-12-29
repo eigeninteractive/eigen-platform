@@ -32,6 +32,6 @@ void main() {
           'eigen_client must compile without Flutter, state management, '
           'Firebase, or navigation',
       violations,
-    ).isEmpty();
+    ).isEmpty;
   });
 }

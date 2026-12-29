@@ -45,11 +45,11 @@ void main() {
 
   test('me is null for a Viewer (non-participant, no seat)', () {
     final ctx = PlayersContext(players: {0: _alice}, mySeat: Viewer());
-    check(ctx.me).isNull();
+    check(ctx.me).isNull;
   });
 
   test('mySeat.indexOrNull is the seat when Seated, null for a Viewer', () {
     check(const Seated(2).indexOrNull).equals(2);
-    check(const Viewer().indexOrNull).isNull();
+    check(const Viewer().indexOrNull).isNull;
   });
 }

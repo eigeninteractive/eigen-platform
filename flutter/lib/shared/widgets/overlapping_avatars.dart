@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:eigen_flutter/shared/widgets/player_avatar.dart';
 
 /// An avatar to render: the player's stored avatar URL plus whether it is a

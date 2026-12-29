@@ -280,9 +280,9 @@ void main() {
 
     check(report.outcomes['game-1']).equals(LocalSyncOutcome.synced);
     final saved = (await _load(storage));
-    check(saved.remoteCreated).isTrue();
+    check(saved.remoteCreated).isTrue;
     check(saved.syncedVersion).equals(2);
-    check(saved.diverged).isFalse();
+    check(saved.diverged).isFalse;
     // Version 0 is the server's own start transition and is never sent.
     final append = server.seen.firstWhere(
       (request) => request.path.endsWith('/local/transitions'),
@@ -332,7 +332,7 @@ void main() {
 
     check(report.outcomes['game-1']).equals(LocalSyncOutcome.diverged);
     final saved = (await _load(storage));
-    check(saved.diverged).isTrue();
+    check(saved.diverged).isTrue;
     // The move that did commit is still recorded as carried.
     check(saved.syncedVersion).equals(1);
   });
@@ -344,8 +344,8 @@ void main() {
 
     final report = await sync.syncAll();
 
-    check(report.outcomes).isEmpty();
-    check(server.seen).isEmpty();
+    check(report.outcomes).isEmpty;
+    check(server.seen).isEmpty;
   });
 
   test('an unreachable server leaves the record untouched', () async {
@@ -356,9 +356,9 @@ void main() {
     final report = await sync.syncAll();
 
     check(report.outcomes['game-1']).equals(LocalSyncOutcome.unreachable);
-    check(report.hasPending).isTrue();
+    check(report.hasPending).isTrue;
     final saved = (await _load(storage));
-    check(saved.remoteCreated).isFalse();
+    check(saved.remoteCreated).isFalse;
     check(saved.syncedVersion).equals(LocalGame.notSynced);
   });
 
@@ -371,7 +371,7 @@ void main() {
     final report = await sync.syncAll();
 
     check(report.outcomes['game-1']).equals(LocalSyncOutcome.refused);
-    check((await _load(storage)).remoteCreated).isFalse();
+    check((await _load(storage)).remoteCreated).isFalse;
   });
 
   test('a stale marker is corrected from the server session', () async {
@@ -399,7 +399,7 @@ void main() {
 
     check(report.outcomes['game-1']).equals(LocalSyncOutcome.synced);
     check((await _load(storage)).syncedVersion).equals(2);
-    check((await _load(storage)).diverged).isFalse();
+    check((await _load(storage)).diverged).isFalse;
   });
 
   test('a server at this device\'s own version holding a different state is a '
@@ -415,7 +415,7 @@ void main() {
     final report = await sync.syncAll();
 
     check(report.outcomes['game-1']).equals(LocalSyncOutcome.diverged);
-    check((await _load(storage)).diverged).isTrue();
+    check((await _load(storage)).diverged).isTrue;
   });
 
   test('a server copy ahead of this device is a divergence', () async {
@@ -427,7 +427,7 @@ void main() {
     final report = await sync.syncAll();
 
     check(report.outcomes['game-1']).equals(LocalSyncOutcome.diverged);
-    check((await _load(storage)).diverged).isTrue();
+    check((await _load(storage)).diverged).isTrue;
   });
 
   test('adopts a terminal status the server reached first', () async {
@@ -448,7 +448,7 @@ void main() {
 
     final first = sync.syncAll();
     final second = sync.syncAll();
-    check(identical(await first, await second)).isTrue();
+    check(identical(await first, await second)).isTrue;
 
     // One create, one append: the second call did no work of its own.
     check(server.seen.where((r) => r.path == '/api/engine/games/local').length)
@@ -486,7 +486,7 @@ void main() {
 
     final report = await sync.syncAll();
 
-    check(report.outcomes).isEmpty();
-    check(server.seen).isEmpty();
+    check(report.outcomes).isEmpty;
+    check(server.seen).isEmpty;
   });
 }
