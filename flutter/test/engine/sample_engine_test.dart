@@ -29,7 +29,7 @@ void main() {
           playerIndex: 0,
           config: config,
         ),
-      ).isTrue();
+      ).isTrue;
     });
 
     test("rejects when it is not the player's turn", () {
@@ -41,7 +41,7 @@ void main() {
           playerIndex: 0,
           config: config,
         ),
-      ).isFalse();
+      ).isFalse;
     });
 
     test('rejects an already-occupied cell', () {
@@ -64,7 +64,7 @@ void main() {
           playerIndex: 1,
           config: config,
         ),
-      ).isFalse();
+      ).isFalse;
     });
 
     test('rejects an out-of-range cell', () {
@@ -76,7 +76,7 @@ void main() {
           playerIndex: 0,
           config: config,
         ),
-      ).isFalse();
+      ).isFalse;
     });
   });
 
@@ -96,12 +96,12 @@ void main() {
     const module = SampleModule(); // versions == {1}
 
     test('accepts a version this build ships rules for', () {
-      check(module.supportsSchema(1)).isTrue();
+      check(module.supportsSchema(1)).isTrue;
       check(module.latestSchemaVersion).equals(1);
     });
 
     test('rejects a version newer than this contiguous bundle', () {
-      check(module.supportsSchema(2)).isFalse();
+      check(module.supportsSchema(2)).isFalse;
     });
   });
 

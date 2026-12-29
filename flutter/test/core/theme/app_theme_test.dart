@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
 import 'package:eigen_flutter/core/theme/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -53,10 +53,10 @@ void main() {
     final b = AppTheme.light(Colors.teal);
     final c = AppTheme.light(Colors.teal, display: AppTheme.inter);
 
-    check(identical(a, b)).isTrue();
+    check(identical(a, b)).isTrue;
     // The cache key has to carry the family too, or the first caller's choice
     // would be handed to everyone after them.
-    check(identical(a, c)).isFalse();
+    check(identical(a, c)).isFalse;
   });
 
   test('derives both brightnesses from the seed', () {
@@ -70,12 +70,12 @@ void main() {
     final regular = AppTheme.light(Colors.teal);
     final highContrast = AppTheme.highContrastLight(Colors.teal);
 
-    check(identical(regular, highContrast)).isFalse();
+    check(identical(regular, highContrast)).isFalse;
     check(identical(highContrast, AppTheme.highContrastLight(Colors.teal)))
-        .isTrue();
+        .isTrue;
     check(highContrast.colorScheme.brightness).equals(Brightness.light);
     check(highContrast.colorScheme.primary)
-        .not((color) => color.equals(regular.colorScheme.primary));
+        .not(.it()..equals(regular.colorScheme.primary));
   });
 
   test('installs the matching semantic extension on every theme', () {

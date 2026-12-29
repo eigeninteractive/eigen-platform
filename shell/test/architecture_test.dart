@@ -24,7 +24,7 @@ void main() {
       because:
           'the published shell must not depend on eigen_flutter file layout',
       deepImports,
-    ).isEmpty();
+    ).isEmpty;
   });
 
   test(
@@ -38,10 +38,10 @@ void main() {
           .join('\n');
       final pubspec = File('pubspec.yaml').readAsStringSync();
 
-      check(sources).not((value) => value.contains('package:firebase_'));
-      check(sources).not((value) => value.contains('package:eigen_api/'));
-      check(pubspec).not((value) => value.contains('eigen_firebase:'));
-      check(pubspec).not((value) => value.contains('eigen_api:'));
+      check(sources).not(.it()..contains('package:firebase_'));
+      check(sources).not(.it()..contains('package:eigen_api/'));
+      check(pubspec).not(.it()..contains('eigen_firebase:'));
+      check(pubspec).not(.it()..contains('eigen_api:'));
     },
   );
 

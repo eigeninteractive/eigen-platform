@@ -1,6 +1,6 @@
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// UI helpers for [GameStatus]: color and icon mappings.
 extension GameStatusUI on GameStatus {

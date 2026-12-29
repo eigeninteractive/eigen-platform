@@ -26,7 +26,7 @@ void main() {
           'the optional adapter must compose through eigen_flutter public '
           'boundaries, not depend on its feature layout',
       deepImports,
-    ).isEmpty();
+    ).isEmpty;
   });
 
   test('Firebase is an adapter and does not depend on the app shell', () {
@@ -38,7 +38,7 @@ void main() {
         .join('\n');
     final pubspec = File('pubspec.yaml').readAsStringSync();
 
-    check(sources).not((value) => value.contains('package:eigen_shell/'));
-    check(pubspec).not((value) => value.contains('eigen_shell:'));
+    check(sources).not(.it()..contains('package:eigen_shell/'));
+    check(pubspec).not(.it()..contains('eigen_shell:'));
   });
 }

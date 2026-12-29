@@ -41,15 +41,15 @@ void main() {
         .map((file) => file.readAsStringSync())
         .join('\n');
 
-    check(pubspec).not((value) => value.contains('eigen_shell:'));
-    check(pubspec).not((value) => value.contains('go_router:'));
-    check(pubspec).not((value) => value.contains('flutter_native_splash:'));
-    check(sources).not((value) => value.contains('package:eigen_shell/'));
-    check(sources).not((value) => value.contains("import 'package:go_router/"));
-    check(File('lib/app_runner.dart').existsSync()).isFalse();
-    check(Directory('lib/features/profile').existsSync()).isFalse();
-    check(Directory('lib/features/rating').existsSync()).isFalse();
-    check(Directory('lib/features/social').existsSync()).isFalse();
+    check(pubspec).not(.it()..contains('eigen_shell:'));
+    check(pubspec).not(.it()..contains('go_router:'));
+    check(pubspec).not(.it()..contains('flutter_native_splash:'));
+    check(sources).not(.it()..contains('package:eigen_shell/'));
+    check(sources).not(.it()..contains("import 'package:go_router/"));
+    check(File('lib/app_runner.dart').existsSync()).isFalse;
+    check(Directory('lib/features/profile').existsSync()).isFalse;
+    check(Directory('lib/features/rating').existsSync()).isFalse;
+    check(Directory('lib/features/social').existsSync()).isFalse;
   });
 
   test('the Flutter barrel delegates its pure surface to eigen_client', () {
@@ -65,7 +65,7 @@ void main() {
       because:
           'the generated client remains an eigen_client implementation detail',
       barrel,
-    ).not((source) => source.contains('package:eigen_api/'));
+    ).not(.it()..contains('package:eigen_api/'));
   });
 
   test('the public auth contract is provider neutral', () {
@@ -76,8 +76,8 @@ void main() {
         .map((file) => file.readAsStringSync())
         .join('\n');
 
-    check(domain).not((source) => source.contains('package:firebase_'));
-    check(domain).not((source) => source.contains('package:google_sign_in/'));
+    check(domain).not(.it()..contains('package:firebase_'));
+    check(domain).not(.it()..contains('package:google_sign_in/'));
 
     final barrel = File('lib/eigen_flutter.dart').readAsStringSync();
     check(barrel).contains("export 'features/auth/domain/auth_gateway.dart';");
@@ -103,7 +103,7 @@ void main() {
           'provider SDKs belong in eigen_firebase, connected only through '
           'the public adapter boundary',
       firebaseImports,
-    ).isEmpty();
+    ).isEmpty;
   });
 
   test('only the data layer talks to the server', () {
@@ -111,7 +111,7 @@ void main() {
     check(
       because: 'test must run from the package root',
       libDir.existsSync(),
-    ).isTrue();
+    ).isTrue;
 
     final violations = <String>[];
     final dartFiles = libDir
@@ -137,6 +137,6 @@ void main() {
           'call through a repository instead (generated models may be used '
           'anywhere - only the API classes and Dio are restricted)',
       violations,
-    ).isEmpty();
+    ).isEmpty;
   });
 }

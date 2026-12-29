@@ -1,7 +1,7 @@
 import 'package:eigen_shell/core/updates/app_update_gateway.dart';
 import 'package:eigen_shell/core/updates/required_update_button.dart';
 import 'package:eigen_shell/core/updates/update_notifier.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

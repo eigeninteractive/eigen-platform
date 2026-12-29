@@ -23,8 +23,8 @@ void main() {
   });
 
   test('rejects anything else rather than guessing', () {
-    check(HttpDate.tryParse('not a date')).isNull();
-    check(HttpDate.tryParse('Sun, 06 Xyz 1994 08:49:37 GMT')).isNull();
+    check(HttpDate.tryParse('not a date')).isNull;
+    check(HttpDate.tryParse('Sun, 06 Xyz 1994 08:49:37 GMT')).isNull;
   });
 
   test('reads as the device clock until a response arrives', () {

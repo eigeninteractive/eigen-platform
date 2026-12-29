@@ -65,7 +65,7 @@ void main() {
       // `abstain` is a system-intent no-op the server converts to a 500; a
       // client must never be asked to handle it.
       check(ErrorCode.values.map((c) => c.value))
-          .not((v) => v.contains('abstain'));
+          .not(.it()..contains('abstain'));
     });
   });
 
@@ -84,7 +84,7 @@ void main() {
       // Most failures (validation, unexpected 500s) carry no code.
       final parsed = ErrorResponse.fromJson({'error': 'Invalid request'});
 
-      check(parsed.code).isNull();
+      check(parsed.code).isNull;
     });
 
     test('maps a code from a newer server to the read-side sentinel', () {
@@ -155,7 +155,7 @@ void main() {
       });
 
       check(identity.userId).equals('user-1');
-      check(identity.botId).isNull();
+      check(identity.botId).isNull;
     });
 
     test('carries a bot identity', () {
@@ -164,7 +164,7 @@ void main() {
         'botId': 'bot-x',
       });
 
-      check(identity.userId).isNull();
+      check(identity.userId).isNull;
       check(identity.botId).equals('bot-x');
     });
   });

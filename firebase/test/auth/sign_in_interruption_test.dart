@@ -36,14 +36,14 @@ void main() {
       signInInterruptionOf(
         FirebaseAuthException(code: 'network-request-failed'),
       ),
-    ).isNull();
+    ).isNull;
     check(
       signInInterruptionOf(
         const GoogleSignInException(
           code: GoogleSignInExceptionCode.clientConfigurationError,
         ),
       ),
-    ).isNull();
-    check(signInInterruptionOf(StateError('boom'))).isNull();
+    ).isNull;
+    check(signInInterruptionOf(StateError('boom'))).isNull;
   });
 }

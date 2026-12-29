@@ -5,6 +5,7 @@ import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:eigen_flutter/adapters.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -242,9 +243,21 @@ class FirebaseNotificationService implements NotificationService {
 
     if (!await _messagingAvailable()) return;
 
-    FirebaseMessaging.onMessage.listen((message) {
+    FirebaseMessaging.onMessage.listen((message) async {
       _received.add(null);
-      _showForegroundNotification(message);
+      // Web push belongs to the service worker. A native permission can be
+      // revoked between registration and delivery without invalidating FCM.
+      if (kIsWeb) return;
+      try {
+        await _showForegroundNotification(message);
+      } on PlatformException catch (error, stackTrace) {
+        developer.log(
+          'Could not display a foreground notification',
+          name: 'notifications',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
     });
     FirebaseMessaging.onMessageOpenedApp.listen(_handleTap);
 
@@ -441,8 +454,7 @@ class FirebaseNotificationService implements NotificationService {
   Future<void> _ensurePushRegistration() =>
       _messaging.register(vapidKey: kIsWeb ? _vapidKey : null);
 
-  void _showForegroundNotification(RemoteMessage message) {
-    if (kIsWeb) return; // flutter_local_notifications has no web implementation
+  Future<void> _showForegroundNotification(RemoteMessage message) async {
     final notification = message.notification;
     if (notification == null) return;
     // An unrecognised or missing category (a newer server than this build)
@@ -466,7 +478,7 @@ class FirebaseNotificationService implements NotificationService {
       if (gameId != null && gameId == _activeGameId()) return;
     }
     final channel = category == null ? _generalChannel : _channelFor(category);
-    _localNotifications.show(
+    await _localNotifications.show(
       id: _notificationId(message, category),
       title: notification.title,
       body: notification.body,

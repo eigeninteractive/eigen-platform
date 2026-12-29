@@ -5,7 +5,7 @@ version: 2
 # dependency releases into those workflows.
 #
 # The documentation toolchain still requires TypeScript 6. Server builds use
-# TypeScript 7 with tsdown 0.23.4; its declaration generator supports that compiler.
+# TypeScript 7 with a compatible tsdown declaration generator.
 #
 # `/web` is genuinely blocked. `typedoc` peers at `<=6.0.x` and 0.28.20 is its
 # latest stable; the only newer publishes are 1.0.0-dev prereleases, and
@@ -32,17 +32,20 @@ updates:
     schedule:
       interval: monthly
     groups:
-      # The Workers Vitest plugin relies on Vitest internals and peers on its
-      # major, and the coverage provider is versioned in lockstep with Vitest,
-      # so the three move in one pull request, majors included.
+      # Kit generates the migrations consumed by the matching ORM release.
+      drizzle:
+        patterns: ["drizzle-orm", "drizzle-kit"]
+      # Wrangler and the Workers test plugin each pin Miniflare. Review them
+      # together with the runtime types and Vitest's matching coverage plugin.
       test-runner:
-        patterns: ["vitest", "@vitest/*", "@cloudflare/vitest-plugin"]
+        patterns: ["vitest", "@vitest/*", "@cloudflare/vitest-plugin", "wrangler", "@cloudflare/workers-types"]
+      # Dependabot uses the first matching group. Keep this catch-all last.
       # Zod's JSON Schema serializer is part of the checked-in TypeScript/Dart
       # wire contract. Upgrade it deliberately with regenerated contracts and
       # cross-language generator coverage, so it stays out of this group.
       server-dependencies:
         patterns: ["*"]
-        exclude-patterns: ["zod", "vitest", "@vitest/*", "@cloudflare/vitest-plugin"]
+        exclude-patterns: ["zod"]
         update-types: ["minor", "patch"]
     commit-message:
       prefix: "deps(server)"

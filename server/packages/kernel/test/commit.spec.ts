@@ -515,10 +515,11 @@ describe("commit: effects", () => {
 });
 
 describe("deriveRng", () => {
-  it("yields an identical stream for the same (seed, version)", () => {
-    const a = deriveRng("seed", 3);
-    const b = deriveRng("seed", 3);
-    expect([a.next(), a.next(), a.next()]).toEqual([b.next(), b.next(), b.next()]);
+  it("matches the Dart replay stream for transition zero", () => {
+    // The corresponding vector in dart/eigen_client/test/local/rng_test.dart
+    // also runs in Chrome, where integer arithmetic differs from the Dart VM.
+    const rng = deriveRng("abc", 0);
+    expect([rng.next(), rng.next(), rng.next()]).toEqual([0.7555201658979058, 0.23458926379680634, 0.20840011001564562]);
   });
 
   it("yields independent streams per version and per seed", () => {

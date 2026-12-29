@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Google's pre-approved Sign in with Google button with Material interaction.
 ///

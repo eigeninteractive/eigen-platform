@@ -13,13 +13,12 @@ typedef _Vector = ({
   List<double> draws,
 });
 
-/// Draws taken from the installed rand-seed 3.0.0 through the kernel's own
-/// derivation, with:
+/// Reproduce the reference stream with the built kernel from server/:
 ///
 /// ```sh
-/// node -e 'import("<server>/node_modules/.pnpm/rand-seed@3.0.0/node_modules/rand-seed/dist/es/index.js")
-///   .then(m => { const r = new m.default("abc:0");
-///     console.log([...Array(16)].map(() => r.next())); })'
+/// node --input-type=module -e 'import { deriveRng } from "./packages/kernel/dist/index.js";
+///   const rng = deriveRng("abc", 0);
+///   console.log(Array.from({length: 16}, () => rng.next()));'
 /// ```
 ///
 /// A transition stream is keyed `"<seed>:<version>"` and a bot stream

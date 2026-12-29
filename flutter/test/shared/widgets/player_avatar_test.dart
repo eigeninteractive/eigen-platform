@@ -2,7 +2,7 @@ import 'dart:ui' show PointerDeviceKind, SemanticsAction, Tristate;
 
 import 'package:eigen_flutter/core/config/app_config.dart';
 import 'package:eigen_flutter/shared/widgets/player_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +39,6 @@ void main() {
       ),
     );
 
-    expect(find.byTooltip("Open Ada's profile"), findsOneWidget);
     final node = tester.getSemantics(
       find.bySemanticsLabel("Open Ada's profile"),
     );
@@ -67,6 +66,12 @@ void main() {
     await tester.pump();
     expect(taps, 1);
     semantics.dispose();
+
+    // The tooltip is excluded from semantics. Check its visible text and
+    // the independent accessibility label through their respective surfaces.
+    await tester.longPress(find.byType(PlayerAvatar));
+    await tester.pumpAndSettle();
+    expect(find.text("Open Ada's profile", findRichText: true), findsOneWidget);
   });
 
   testWidgets('non-interactive avatar can be exposed as an image', (

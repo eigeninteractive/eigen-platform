@@ -97,9 +97,9 @@ void main() {
       'from', () {
     final game = localGameFromRemote(remote: _remote(), rules: rules).game;
 
-    check(game.remoteCreated).isTrue();
+    check(game.remoteCreated).isTrue;
     check(game.syncedVersion).equals(2);
-    check(game.diverged).isFalse();
+    check(game.diverged).isFalse;
   });
 
   test('re-projects the human\'s frame at every version rather than trusting a '
@@ -123,7 +123,7 @@ void main() {
       rules: rules,
     ).transitions;
 
-    check(transitions[0].action).isNull();
+    check(transitions[0].action).isNull;
     check(transitions[1].action!.type).equals(LocalActionType.user);
     check(transitions[2].action!.type).equals(LocalActionType.bot);
   });
@@ -158,7 +158,7 @@ void main() {
     final game = localGameFromRemote(remote: remote, rules: rules).game;
 
     check(game.status).equals(GameStatus.finished);
-    check(game.isTerminal).isTrue();
+    check(game.isTerminal).isTrue;
     check(game.outcomes).isNotNull();
     check(game.outcomes!.first.result).equals(OutcomeResultEnum.win);
     check(game.finishedAt).equals(DateTime.utc(2026, 9, 2));
@@ -237,7 +237,7 @@ void main() {
       check(restored.seed).equals(rebuilt.game.seed);
       check(restored.syncedVersion).equals(2);
       check(restored.version).equals(2);
-      check(restored.needsSync).isFalse();
+      check(restored.needsSync).isFalse;
       final replay = await AccountReplica(db, 'user-a').replayFrames('game-1');
       check(replay!.map((frame) => frame.version)).deepEquals([0, 1, 2]);
 

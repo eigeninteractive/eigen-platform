@@ -2,7 +2,7 @@ import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/features/commerce/data/url_launcher_checkout.dart';
 import 'package:eigen_shell/features/store/providers/store_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What the account may do, and what it could buy.

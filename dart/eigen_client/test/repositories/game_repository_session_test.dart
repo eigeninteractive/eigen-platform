@@ -152,7 +152,7 @@ Future<List<GameSession>> _emitted(
   Future<void> Function() drive,
 ) async {
   final captured = await _captured(stream, drive);
-  check(captured.errors).isEmpty();
+  check(captured.errors).isEmpty;
   return captured.sessions;
 }
 
@@ -180,7 +180,7 @@ void main() {
     });
 
     check(seen.map((s) => s.version)).deepEquals([7]);
-    check(t.adapter.requests).isEmpty();
+    check(t.adapter.requests).isEmpty;
   });
 
   test('passes consecutive snapshots straight through', () async {
@@ -193,7 +193,7 @@ void main() {
     });
 
     check(seen.map((s) => s.version)).deepEquals([3, 4, 5]);
-    check(t.adapter.requests).isEmpty();
+    check(t.adapter.requests).isEmpty;
   });
 
   test('fills a gap in order before the snapshot that revealed it', () async {
@@ -264,7 +264,7 @@ void main() {
       t.socket.emit(_session(seq: 2, version: 1));
     });
 
-    check(seen[0].previousFrame).isNull();
+    check(seen[0].previousFrame).isNull;
     check(seen[1].previousFrame?.version).equals(0);
     check(seen[1].frame?.version).equals(1);
   });
@@ -385,10 +385,10 @@ void main() {
 
     check(seen.map((s) => s.status.name))
         .deepEquals(['waiting', 'ready', 'active']);
-    check(seen[0].version).isNull();
-    check(seen[0].frame).isNull();
+    check(seen[0].version).isNull;
+    check(seen[0].frame).isNull;
     check(seen[2].version).equals(0);
     // No range fetch: the first version a client sees needs no predecessor.
-    check(t.adapter.requests).isEmpty();
+    check(t.adapter.requests).isEmpty;
   });
 }

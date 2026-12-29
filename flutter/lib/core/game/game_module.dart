@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:eigen_client/eigen_client.dart';
 
 /// How a submitted action resolved, reported to the game through the future

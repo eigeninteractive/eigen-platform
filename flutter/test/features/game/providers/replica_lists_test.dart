@@ -81,7 +81,7 @@ void main() {
       fireImmediately: true,
     );
     await settle();
-    check(active.last).isEmpty();
+    check(active.last).isEmpty;
 
     await (await replica()).applySummary(
       _summary(id: 'playing', status: 'active'),
@@ -103,7 +103,7 @@ void main() {
       ],
     );
     signedOut.listen(activeGamesProvider, (_, _) {});
-    check(await signedOut.read(activeGamesProvider.future)).isEmpty();
+    check(await signedOut.read(activeGamesProvider.future)).isEmpty;
     signedOut.dispose();
   });
 
@@ -114,8 +114,7 @@ void main() {
         currentUserIdProvider.overrideWithValue(null),
       ],
     );
-    check(await signedOut.read(syncCoordinatorProvider.notifier).run())
-        .isNull();
-    check(signedOut.read(syncCoordinatorProvider).running).isFalse();
+    check(await signedOut.read(syncCoordinatorProvider.notifier).run()).isNull;
+    check(signedOut.read(syncCoordinatorProvider).running).isFalse;
   });
 }

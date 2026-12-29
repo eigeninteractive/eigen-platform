@@ -3,7 +3,7 @@ import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/features/store/presentation/screens/store_screen.dart';
 import 'package:eigen_shell/features/store/providers/store_providers.dart';
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

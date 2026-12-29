@@ -86,7 +86,7 @@ void main() {
     unawaited(executor.runSelect('SELECT 1', const []));
     await Future<void>.delayed(timeout * 3);
 
-    check(watch.isAnswering).isFalse();
+    check(watch.isAnswering).isFalse;
     check(reported).deepEquals([false]);
   });
 
@@ -104,7 +104,7 @@ void main() {
     await statement;
     await pumpEventQueue();
 
-    check(watch.isAnswering).isTrue();
+    check(watch.isAnswering).isTrue;
     check(reported).deepEquals([false, true]);
   });
 
@@ -117,7 +117,7 @@ void main() {
 
     await database.runCustom('CREATE TABLE rows (x INTEGER)', const []);
 
-    check(watch.isAnswering).isTrue();
-    check(reported).isEmpty();
+    check(watch.isAnswering).isTrue;
+    check(reported).isEmpty;
   });
 }

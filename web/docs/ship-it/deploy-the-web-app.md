@@ -155,7 +155,7 @@ absolute app URL; the SPA fallback then serves Flutter and the router restores
 the route. Local HTTP development intentionally omits the click action because
 FCM requires a secure URL.
 
-`eigen_flutter` bundles the pinned Cropper.js JavaScript, stylesheet, and MIT
+`eigen_shell` bundles the pinned Cropper.js JavaScript, stylesheet, and MIT
 license required by `image_cropper`, and loads the browser assets only when
 avatar editing starts. The app needs no Cropper.js files or `web/index.html`
 tags, and has no runtime CDN dependency.

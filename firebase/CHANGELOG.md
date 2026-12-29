@@ -1,4 +1,8 @@
 # Changelog
+## [Unreleased]
+### Changed
+- Require Flutter 3.50 and Android compile SDK 37 for local notifications.
+
 ## [0.7.3] - 2026-11-19
 ### Changed
 - Require the release of its sibling packages in this version.
@@ -65,6 +69,7 @@ permanent Android notification-permission denials.
 - Firebase Auth, bearer tokens, Analytics, Crashlytics, Cloud Messaging, and
 Android notification resources compose above `eigen_flutter` ports.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.7.3...HEAD
 [0.7.3]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.7.2...eigen_firebase-v0.7.3
 [0.7.2]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.7.1...eigen_firebase-v0.7.2
 [0.7.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.7.0...eigen_firebase-v0.7.1

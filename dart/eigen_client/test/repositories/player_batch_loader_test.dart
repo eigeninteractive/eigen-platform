@@ -75,7 +75,7 @@ void main() {
         );
         check(error)
             .isA<PlayerNotFoundException>()
-            .has((e) => e.playerId, 'id')
+            .has('id', (e) => e.playerId)
             .equals('gone');
         // One request served both outcomes.
         check(fetch.calls).length.equals(1);
@@ -116,7 +116,7 @@ void main() {
       loader.dispose();
       await Future<void>.delayed(const Duration(milliseconds: 40));
 
-      check(fetch.calls).isEmpty();
+      check(fetch.calls).isEmpty;
     });
 
     test('starts a fresh batch for loads in a later turn', () async {

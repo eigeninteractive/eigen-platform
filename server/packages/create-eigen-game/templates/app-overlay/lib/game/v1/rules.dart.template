@@ -1,5 +1,5 @@
 import 'package:eigen_flutter/eigen_flutter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../generated/payloads.dart';
 import 'local_rules.dart';

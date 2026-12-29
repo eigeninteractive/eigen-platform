@@ -30,7 +30,7 @@ void main() {
   });
 
   test('is null for a user with no avatar', () {
-    check(resolveAvatarUrl(null, _base)).isNull();
-    check(resolveAvatarUrl('', _base)).isNull();
+    check(resolveAvatarUrl(null, _base)).isNull;
+    check(resolveAvatarUrl('', _base)).isNull;
   });
 }

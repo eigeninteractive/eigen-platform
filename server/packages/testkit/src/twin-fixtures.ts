@@ -150,7 +150,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assertForfeitPending, type CommitInput, type CommitPlan, commit, deriveRng, GameBugError, type GameRow, type Intent, isRejected, type Rejected, type Seat } from "@eigeninteractive/kernel";
 import { type Envelope, type GameAccess, type GameModule, type GameRules, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
-import Rand from "rand-seed";
+import Rand, { PRNG } from "rand-seed";
 import { it } from "vitest";
 
 /** The stream a case draws from when it names no `rngSeed`. */
@@ -708,7 +708,7 @@ function applyFixtureAction(rules: GameRules, kase: ActionCase, config: JsonObje
  * transition is always version 0 — and a `transcript` case, which runs the
  * real kernel, gets the real per-version streams. */
 function hookRng(rngSeed: string | undefined): Rng {
-  return new Rand(rngSeed ?? DEFAULT_RNG_SEED);
+  return new Rand(rngSeed ?? DEFAULT_RNG_SEED, PRNG.sfc32);
 }
 
 /** Compare a hook's envelope with what a case recorded, and re-validate the

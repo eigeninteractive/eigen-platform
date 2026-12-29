@@ -67,52 +67,52 @@ void main() {
     final container = containerFor();
     await seedLocalGame(container);
 
-    check(await container.read(keepLocalGamesProvider.future)).isTrue();
+    check(await container.read(keepLocalGamesProvider.future)).isTrue;
   });
 
   test('says nothing until a game is at stake', () async {
     final container = containerFor();
 
-    check(await container.read(keepLocalGamesProvider.future)).isFalse();
+    check(await container.read(keepLocalGamesProvider.future)).isFalse;
   });
 
   test('says nothing where storage is already kept, as on a device', () async {
     final container = containerFor(persistence: StoragePersistence.granted);
     await seedLocalGame(container);
 
-    check(await container.read(keepLocalGamesProvider.future)).isFalse();
-    check(host.persistenceRequested).isFalse();
+    check(await container.read(keepLocalGamesProvider.future)).isFalse;
+    check(host.persistenceRequested).isFalse;
   });
 
   test('says nothing where the browser has refused', () async {
     final container = containerFor(persistence: StoragePersistence.refused);
     await seedLocalGame(container);
 
-    check(await container.read(keepLocalGamesProvider.future)).isFalse();
+    check(await container.read(keepLocalGamesProvider.future)).isFalse;
   });
 
   test('asks the browser once, and does not offer again', () async {
     final container = containerFor();
     await seedLocalGame(container);
-    check(await container.read(keepLocalGamesProvider.future)).isTrue();
+    check(await container.read(keepLocalGamesProvider.future)).isTrue;
 
     final decision = await container
         .read(keepLocalGamesProvider.notifier)
         .keep();
 
     check(decision).equals(StoragePersistence.granted);
-    check(host.persistenceRequested).isTrue();
-    check(await container.read(keepLocalGamesProvider.future)).isFalse();
+    check(host.persistenceRequested).isTrue;
+    check(await container.read(keepLocalGamesProvider.future)).isFalse;
   });
 
   test('a declined offer is not made again', () async {
     final container = containerFor();
     await seedLocalGame(container);
-    check(await container.read(keepLocalGamesProvider.future)).isTrue();
+    check(await container.read(keepLocalGamesProvider.future)).isTrue;
 
     await container.read(keepLocalGamesProvider.notifier).dismiss();
 
-    check(await container.read(keepLocalGamesProvider.future)).isFalse();
-    check(host.persistenceRequested).isFalse();
+    check(await container.read(keepLocalGamesProvider.future)).isFalse;
+    check(host.persistenceRequested).isFalse;
   });
 }

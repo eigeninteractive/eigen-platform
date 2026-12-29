@@ -4,7 +4,7 @@ import 'package:eigen_shell/features/game/providers/replay_controller.dart';
 import 'package:eigen_shell/features/social/providers/social_providers.dart';
 import 'package:eigen_shell/features/rating/providers/rating_providers.dart';
 import 'package:eigen_shell/features/social/presentation/widgets/player_profile_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

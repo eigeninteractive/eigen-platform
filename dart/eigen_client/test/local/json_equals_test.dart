@@ -12,7 +12,7 @@ void main() {
     };
     final theirs = jsonDecode('{"turn":0,"scores":[1,2]}');
 
-    check(jsonEquals(ours, theirs)).isTrue();
+    check(jsonEquals(ours, theirs)).isTrue;
   });
 
   test('list order is content, not presentation', () {
@@ -25,24 +25,24 @@ void main() {
           'seats': [1, 0],
         },
       ),
-    ).isFalse();
+    ).isFalse;
   });
 
   test('a number written as 1 and as 1.0 is one number', () {
-    check(jsonEquals({'bank': 1}, jsonDecode('{"bank":1.0}'))).isTrue();
+    check(jsonEquals({'bank': 1}, jsonDecode('{"bank":1.0}'))).isTrue;
   });
 
   test('an optional field written as null equals one left out', () {
     // Two codecs for one schema: the server writes the null, the generated
     // Dart payload omits it, and both validate. See the RPS observation's
     // `yourMove`, which is nullable and not required.
-    check(jsonEquals({'yourMove': null}, <String, Object?>{})).isTrue();
-    check(jsonEquals({'yourMove': 'rock'}, <String, Object?>{})).isFalse();
+    check(jsonEquals({'yourMove': null}, <String, Object?>{})).isTrue;
+    check(jsonEquals({'yourMove': 'rock'}, <String, Object?>{})).isFalse;
   });
 
   test('a map is never equal to a scalar', () {
-    check(jsonEquals({'a': 1}, 'a')).isFalse();
-    check(jsonEquals('a', {'a': 1})).isFalse();
+    check(jsonEquals({'a': 1}, 'a')).isFalse;
+    check(jsonEquals('a', {'a': 1})).isFalse;
   });
 
   test('nesting is compared all the way down', () {
@@ -59,6 +59,6 @@ void main() {
           ],
         },
       ),
-    ).isFalse();
+    ).isFalse;
   });
 }

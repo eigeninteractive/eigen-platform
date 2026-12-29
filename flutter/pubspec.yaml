@@ -20,12 +20,13 @@ cider:
 resolution: workspace
 
 environment:
-  sdk: ^3.13.0
-  flutter: ">=3.47.0"
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.9.0
   eigen_client: ^0.10.1
   flutter_riverpod: ^3.3.2
   riverpod_annotation: ^4.0.3
@@ -58,22 +59,16 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  build_runner: ^2.15.0
-  riverpod_generator: ^4.0.4
+  build_runner: ^2.17.1
+  riverpod_generator: ^4.0.10
   riverpod_lint: ^3.1.4
   json_serializable: ^6.15.2
   # Generated sources are committed, so the generator itself is an exact build
   # input: a range would let a newer generator produce different source without
   # anyone choosing it. Dependabot proposes the bump, CI regenerates, and
   # `assert_no_drift` proves the output still matches.
-  #
-  # 4.0.1 is the first stable release usable here. Until the Flutter pin reached
-  # 3.47, this was 3.2.6-dev.1 -- a dev prerelease, held there because Freezed 4
-  # needs analyzer 13 and the analyzer-12 line was what the older SDK allowed.
-  # That pin was also what kept riverpod, build_runner, dart_style and mockito
-  # on older versions across the whole workspace.
-  freezed: 4.0.1
-  checks: ^0.3.1
+  freezed: 4.0.3
+  checks: ^0.4.0
   eigen_codegen: ^0.2.0
   # A fake connectivity platform, so a test can start the app with no network.
   connectivity_plus_platform_interface: ^2.1.0
@@ -99,7 +94,7 @@ flutter:
   #
   # One variable file each, with no per-weight entries. Flutter's FontWeight now
   # drives the `wght` axis directly (landed in 3.41; this package requires
-  # 3.44), so a single file covers every weight and intermediate weights become
+  # 3.50), so a single file covers every weight and intermediate weights become
   # available for free. Declaring `weight:` here would put Flutter back into
   # file-matching and defeat that. Inter also has an `opsz` axis, which nothing
   # sets: it rests at its default of 14, the text optical size, which is the

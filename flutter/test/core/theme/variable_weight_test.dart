@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:checks/checks.dart';
 import 'package:eigen_flutter/core/theme/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -73,6 +73,6 @@ void main() {
     // Cheap guard against both families resolving to the same fallback, which
     // is how a font wiring mistake usually presents: everything still renders.
     check(widthAt(AppTheme.inter, FontWeight.w400))
-        .not((w) => w.equals(widthAt(AppTheme.spaceGrotesk, FontWeight.w400)));
+        .not(.it()..equals(widthAt(AppTheme.spaceGrotesk, FontWeight.w400)));
   });
 }

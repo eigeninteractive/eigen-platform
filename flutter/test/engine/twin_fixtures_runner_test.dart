@@ -62,7 +62,7 @@ void main() {
           },
         ),
       );
-      check(result).isEmpty();
+      check(result).isEmpty;
     });
 
     test('agrees on an illegal move', () {
@@ -70,7 +70,7 @@ void main() {
         rules,
         actionCase(pending: [1], valid: false),
       );
-      check(result).isEmpty();
+      check(result).isEmpty;
     });
 
     test('fails when isValidAction disagrees with expected.valid', () {
@@ -126,9 +126,9 @@ void main() {
             expected: expected,
           );
       check(runTwinFixtureCase(rules, ratingCase(GameAccess.public, 'casual')))
-          .isEmpty();
+          .isEmpty;
       check(runTwinFixtureCase(rules, ratingCase(GameAccess.private, null)))
-          .isEmpty();
+          .isEmpty;
       expectSingleFailure(
         runTwinFixtureCase(rules, ratingCase(GameAccess.public, 'blitz')),
         'ratingPool returned "casual"',
@@ -141,7 +141,7 @@ void main() {
         config: const {},
         expected: PlayerLimits(minPlayers: min, maxPlayers: max),
       );
-      check(runTwinFixtureCase(rules, limitsCase(2, 2))).isEmpty();
+      check(runTwinFixtureCase(rules, limitsCase(2, 2))).isEmpty;
       // The drift that matters: a twin claiming more seats than the server's
       // rules can seat turns every create into a 422.
       expectSingleFailure(
@@ -157,7 +157,7 @@ void main() {
         botConfig: const {},
         expected: expected,
       );
-      check(runTwinFixtureCase(rules, botCase(true))).isEmpty();
+      check(runTwinFixtureCase(rules, botCase(true))).isEmpty;
       expectSingleFailure(
         runTwinFixtureCase(rules, botCase(false)),
         'botSeatable returned true',
@@ -189,7 +189,7 @@ void main() {
     void expectParseError(Map<String, dynamic> json, String fragment) {
       check(() => parseTwinFixtureSuite('f.json', json))
           .throws<FormatException>()
-          .has((e) => e.message, 'message')
+          .has('message', (e) => e.message)
           .contains(fragment);
     }
 
@@ -203,7 +203,7 @@ void main() {
       final kase = parseTwinFixtureSuite('f.json', file(const {})).cases.single;
       check(kase)
           .isA<ActionCase>()
-          .has((c) => c.obs, 'obs')
+          .has('obs', (c) => c.obs)
           .deepEquals({'board': emptyBoard});
     });
 

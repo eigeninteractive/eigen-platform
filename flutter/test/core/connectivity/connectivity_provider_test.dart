@@ -38,7 +38,7 @@ void main() {
 
     await container.read(connectivityProvider.future);
 
-    check(container.read(isOfflineProvider)).isTrue();
+    check(container.read(isOfflineProvider)).isTrue;
   });
 
   test('a change that arrives before the current state is read wins', () async {
@@ -53,6 +53,6 @@ void main() {
     current.complete(const [ConnectivityResult.none]);
     await pumpEventQueue();
 
-    check(container.read(isOfflineProvider)).isFalse();
+    check(container.read(isOfflineProvider)).isFalse;
   });
 }

@@ -18,7 +18,7 @@ void main() {
   final suites = loadTwinFixtureSuites('test/fixtures/game');
 
   test('the example fixture suite is present', () {
-    check(because: 'test must run from the package root', suites).isNotEmpty();
+    check(because: 'test must run from the package root', suites).isNotEmpty;
   });
 
   for (final suite in suites) {
@@ -30,7 +30,7 @@ void main() {
             because: 'no Dart rules unit for v${suite.schemaVersion}',
             rules,
           ).isNotNull();
-          check(runTwinFixtureCase(rules!, fixtureCase)).isEmpty();
+          check(runTwinFixtureCase(rules!, fixtureCase)).isEmpty;
         });
       }
     });

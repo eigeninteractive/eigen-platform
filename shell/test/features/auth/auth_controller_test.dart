@@ -118,13 +118,13 @@ void main() {
       final outcome = await controller.upgradeToGoogle();
 
       check(outcome).equals(UpgradeOutcome.existingAccount);
-      check(auth.switched).isFalse();
+      check(auth.switched).isFalse;
       expect(container.read(authControllerProvider), isA<AsyncData<void>>());
 
       controller.cancelExistingAccountSwitch();
-      check(auth.cancelled).isTrue();
+      check(auth.cancelled).isTrue;
       await check(controller.switchToExisting()).throws<StateError>();
-      check(auth.switched).isFalse();
+      check(auth.switched).isFalse;
     },
   );
 
@@ -147,7 +147,7 @@ void main() {
         .upgradeToGoogle();
 
     check(outcome).equals(UpgradeOutcome.linked);
-    check(auth.switched).isFalse();
+    check(auth.switched).isFalse;
   });
 
   test('switches to the existing account only after confirmation', () async {
@@ -166,9 +166,9 @@ void main() {
 
     final controller = container.read(authControllerProvider.notifier);
     await controller.upgradeToGoogle();
-    check(await controller.switchToExisting()).isTrue();
+    check(await controller.switchToExisting()).isTrue;
 
-    check(auth.switched).isTrue();
+    check(auth.switched).isTrue;
     expect(container.read(authControllerProvider), isA<AsyncData<void>>());
   });
 
@@ -190,8 +190,8 @@ void main() {
     await controller.upgradeToGoogle();
     auth.dismisses = true;
 
-    check(await controller.switchToExisting()).isFalse();
-    check(auth.switched).isFalse();
+    check(await controller.switchToExisting()).isFalse;
+    check(auth.switched).isFalse;
     expect(container.read(authControllerProvider), isA<AsyncData<void>>());
   });
 

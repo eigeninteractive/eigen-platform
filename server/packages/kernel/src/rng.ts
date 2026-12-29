@@ -3,7 +3,7 @@
  */
 
 import type { Rng } from "@eigeninteractive/rules";
-import Rand from "rand-seed";
+import Rand, { PRNG } from "rand-seed";
 
 // The kernel loads no platform type libs (purity is enforced by the module
 // graph), but `crypto` is a runtime global everywhere it runs (workerd, Node,
@@ -27,5 +27,5 @@ export function randomSeed(): string {
  * draw as many values as they need with no cross-invocation state. The
  * derivation is fixed, so recorded games stay replayable. */
 export function deriveRng(seed: string, version: number): Rng {
-  return new Rand(`${seed}:${version}`);
+  return new Rand(`${seed}:${version}`, PRNG.sfc32);
 }

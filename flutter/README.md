@@ -51,15 +51,14 @@ Do not depend on `eigen_api` directly or deep-import `core/`, `features/`, or
 `shared/`. The barrel is the supported game-facing API.
 
 On Android, the Firebase adapter's local-notification dependency requires
-core-library desugaring in the application module. `create-eigen-game`
+compile SDK 37 or newer and core-library desugaring in the application module. `create-eigen-game`
 configures it automatically. For a hand-created app, add this to
 `android/app/build.gradle.kts`:
 
 ```kotlin
-android {
-    compileOptions {
-        isCoreLibraryDesugaringEnabled = true
-    }
+android.compileSdk = maxOf(flutter.compileSdkVersion, 37)
+android.compileOptions {
+    isCoreLibraryDesugaringEnabled = true
 }
 
 dependencies {
