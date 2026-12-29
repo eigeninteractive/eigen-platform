@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/core/updates/required_update_button.dart';
@@ -33,7 +34,7 @@ class ReplayScreen extends ConsumerWidget {
           data: (frames) => frames.isEmpty
               ? const _ReplayMessage('This game has no frames to replay.')
               : _ReplayBody(gameId: gameId, frames: frames),
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: BusyIndicator()),
           error: (e, _) => _ReplayMessage(humanize(e)),
         ),
       ),
@@ -82,7 +83,7 @@ class _ReplayBody extends ConsumerWidget {
         frame == null ||
         frame.observation == null ||
         !playersAsync.hasValue) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: BusyIndicator());
     }
 
     // The outcome (and any win chrome the game derives from it) belongs to the

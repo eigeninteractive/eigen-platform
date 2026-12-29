@@ -74,7 +74,7 @@ const SLOT_COLUMN = String.raw`\bcommerce_(?:usage|capacity)\.slot\b`;
  * the count against the maximum and declined to produce a number.
  */
 export function isCommercialLimitReached(error: unknown): boolean {
-  return matchesCause(error, new RegExp(String.raw`NOT NULL constraint failed: [^:]*${SLOT_COLUMN}`, "i"));
+  return matchesCause(error, new RegExp(`NOT NULL constraint failed: [^:]*${SLOT_COLUMN}`, "i"));
 }
 
 /**
@@ -87,7 +87,7 @@ export function isCommercialLimitReached(error: unknown): boolean {
  * Retrying re-evaluates the count, which now includes the winner.
  */
 export function isSlotContention(error: unknown): boolean {
-  return matchesCause(error, new RegExp(String.raw`UNIQUE constraint failed: [^:]*${SLOT_COLUMN}`, "i"));
+  return matchesCause(error, new RegExp(`UNIQUE constraint failed: [^:]*${SLOT_COLUMN}`, "i"));
 }
 
 /** The transient D1 failures Cloudflare's debug-D1 docs mark "Retry the

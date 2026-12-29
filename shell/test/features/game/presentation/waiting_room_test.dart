@@ -66,16 +66,22 @@ Future<void> _pump(
   WidgetTester tester,
   Stream<GameSession> sessions, {
   required String viewer,
+  bool reduceMotion = false,
+  double textScale = 1,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         ...replicaTestOverrides(),
+        isOfflineProvider.overrideWithValue(false),
         currentGameModuleProvider.overrideWithValue(const SampleModule()),
         appConfigProvider.overrideWithValue(
           const AppConfig(
             branding: Branding(appName: 'Test'),
-            engine: EngineConfig(apiBaseUrl: 'https://example.test'),
+            engine: EngineConfig(
+              apiBaseUrl: 'https://example.test',
+              appHost: 'example.test',
+            ),
           ),
         ),
         currentUserProvider.overrideWithValue(
@@ -90,7 +96,16 @@ Future<void> _pump(
         playerIdentityProvider(id: _joiner)
             .overrideWith((ref) => Stream.value(_player(_joiner))),
       ],
-      child: const MaterialApp(home: GameScreen(gameId: _gameId)),
+      child: MaterialApp(
+        theme: AppTheme.light(Colors.teal),
+        home: MediaQuery(
+          data: MediaQueryData.fromView(tester.view).copyWith(
+            disableAnimations: reduceMotion,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: const GameScreen(gameId: _gameId),
+        ),
+      ),
     ),
   );
   // Not pumpAndSettle: with no session yet the screen shows a progress
@@ -132,7 +147,7 @@ void main() {
       ),
     );
     await _pump(tester, sessions.stream, viewer: _creator);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(LoadingIndicator), findsNothing);
     expect(
       find.text('Unable to connect to the game. Please try again.'),
       findsOne,
@@ -160,7 +175,7 @@ void main() {
         ),
       );
       await _flush(tester);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LoadingIndicator), findsNothing);
       expect(find.text('Reconnecting…'), findsNothing);
       expect(
         find.text('Unable to connect to the game. Please try again.'),
@@ -190,6 +205,39 @@ void main() {
     expect(find.text('All players ready!'), findsOne);
     expect(find.text('Start Game'), findsOne);
   });
+
+  testWidgets(
+    'ready actions fit a compact window with large text and reduced motion',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 740));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final sessions = StreamController<GameSession>();
+      addTearDown(sessions.close);
+      sessions.add(_waiting(seq: 1, status: 'waiting', seats: 1));
+      await _pump(
+        tester,
+        sessions.stream,
+        viewer: _creator,
+        reduceMotion: true,
+        textScale: 1.6,
+      );
+      sessions.add(_waiting(seq: 2, status: 'ready', seats: 2));
+      await tester.pump();
+      await tester.pump();
+      final icon = find
+          .ancestor(
+            of: find.byIcon(Icons.people),
+            matching: find.byType(ScaleTransition),
+          )
+          .first;
+      expect(tester.widget<ScaleTransition>(icon).scale.value, 1);
+      expect(find.text('Share link'), findsOne);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Start Game'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start Game').hitTestable(), findsOne);
+    },
+  );
 
   testWidgets('never offers Start to a player who is not the creator', (
     tester,

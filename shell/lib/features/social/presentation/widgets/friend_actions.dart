@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_shell/core/updates/required_update_button.dart';
@@ -64,7 +65,7 @@ class FriendActions extends ConsumerWidget {
               height: 24,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Center(child: CircularProgressIndicator());
+          : const Center(child: BusyIndicator());
     }
 
     final status = statusAsync.value ?? FriendStatus.none;

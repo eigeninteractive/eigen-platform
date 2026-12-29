@@ -134,7 +134,9 @@ class _ClockCell extends StatelessWidget {
     final semanticColors = AppSemanticColors.of(context);
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: _backgroundColor(semanticColors),
@@ -150,21 +152,26 @@ class _ClockCell extends StatelessWidget {
         children: [
           Text(
             isSubmitZone ? 'Submit!' : label,
-            style: textTheme.labelSmall?.copyWith(
-              color: isActive
-                  ? (_isUrgent
-                        ? colorScheme.onErrorContainer
-                        : semanticColors.onInfoContainer)
-                  : colorScheme.onSurfaceVariant,
-              fontWeight: isSubmitZone ? FontWeight.bold : null,
-            ),
+            style:
+                (isSubmitZone
+                        ? textTheme.labelSmallEmphasized
+                        : textTheme.labelSmall)
+                    ?.copyWith(
+                      color: isActive
+                          ? (_isUrgent
+                                ? colorScheme.onErrorContainer
+                                : semanticColors.onInfoContainer)
+                          : colorScheme.onSurfaceVariant,
+                    ),
           ),
           const SizedBox(height: 4),
           Text(
             _formatted,
-            style: textTheme.titleMedium?.copyWith(
-              color: _timeColor(semanticColors),
-            ),
+            style:
+                (isActive
+                        ? textTheme.titleMediumEmphasized
+                        : textTheme.titleMedium)
+                    ?.copyWith(color: _timeColor(semanticColors)),
           ),
         ],
       ),

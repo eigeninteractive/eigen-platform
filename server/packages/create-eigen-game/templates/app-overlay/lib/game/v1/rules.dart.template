@@ -78,7 +78,7 @@ class _CounterBoard extends StatelessWidget {
         children: [
           Text(
             '${observation.count} / ${config.target}',
-            style: Theme.of(buildContext).textTheme.displayMedium,
+            style: Theme.of(buildContext).textTheme.displayMediumEmphasized,
           ),
           const SizedBox(height: 24),
           FilledButton(

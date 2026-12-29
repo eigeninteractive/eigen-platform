@@ -1,6 +1,7 @@
 import 'package:app_settings/app_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
@@ -419,7 +420,7 @@ class _ThemeSelector extends ConsumerWidget {
               },
             ),
             loading: () => const Center(
-              child: SizedBox(height: 48, child: CircularProgressIndicator()),
+              child: SizedBox(height: 48, child: BusyIndicator()),
             ),
             error: (_, _) => const Text('Failed to load theme preference'),
           ),

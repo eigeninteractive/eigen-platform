@@ -2,14 +2,7 @@ import type { GameAccess } from "@eigeninteractive/rules";
 
 /** The engine-owned commercial authorization vocabulary. */
 export type EngineAccessCapability =
-  | { kind: "app.access" }
-  | { kind: "game.create"; access: GameAccess }
-  | { kind: "game.join"; access: GameAccess }
-  | { kind: "game.create.rated" }
-  | { kind: "bot.use"; tier: string }
-  | { kind: "content.use"; collection: string; id: string }
-  | { kind: "replay.read" }
-  | { kind: "analysis.use"; analysisType?: string };
+  { kind: "app.access" } | { kind: "game.create"; access: GameAccess } | { kind: "game.join"; access: GameAccess } | { kind: "game.create.rated" } | { kind: "bot.use"; tier: string } | { kind: "content.use"; collection: string; id: string } | { kind: "replay.read" } | { kind: "analysis.use"; analysisType?: string };
 
 /** A stable, game-owned noun below the engine-owned `content.use` verb. */
 export interface ContentGrant {
