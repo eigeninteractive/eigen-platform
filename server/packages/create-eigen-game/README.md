@@ -78,7 +78,7 @@ Messaging service worker, the narrowly scoped Flutter bootstrap that registers
 it before app startup, and one setup command that runs FlutterFire and derives
 the worker's public Firebase configuration from the Web app FlutterFire
 selected. Implementors never copy those identifiers into JavaScript by hand.
-`eigen_flutter` bundles and loads the Cropper.js assets required by
+`eigen_shell` bundles and loads the Cropper.js assets required by
 `image_cropper` on web, so generated apps do not carry their own copy or
 configure `web/index.html`.
 On Android, `eigen_firebase` supplies FID messaging configuration through its
