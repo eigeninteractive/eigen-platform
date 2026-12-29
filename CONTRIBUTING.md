@@ -45,6 +45,18 @@ and tests a freshly scaffolded game. Generation checks compare both tracked
 content and the exact file set; commit generated changes with their source
 rather than bypassing those checks.
 
+## Markdown
+
+From the repository root, run `pnpm --dir web format:md` to format authored
+Markdown across the repository or `pnpm --dir web check:md` to check it.
+The web CI job runs the same check.
+
+These commands use the Biome installed in `web/` with its default formatting,
+including for supported code fences. The `!!**/biome.json` pattern in
+`biome.markdown.json` keeps the server and web code settings out of this pass.
+MDX, generated references, Changesets and release changelogs stay with their
+respective tools.
+
 ## Scope and history
 
 Read the nested `AGENTS.md` and `CONTRIBUTING.md` before changing a component.
