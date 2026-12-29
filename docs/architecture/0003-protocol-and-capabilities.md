@@ -48,21 +48,21 @@ Errors use a typed problem shape. HTTP status remains useful for intermediaries;
 
 ## Error and retry table
 
-| Outcome | Meaning | Retry with same command ID | New command ID |
-| --- | --- | --- | --- |
-| `notCommitted` | Authority proved the command did not commit | Allowed when `retryable`; usually unnecessary for validation/auth errors | Allowed only after changing intent |
-| `committed` | Authority committed and returns/references its canonical result | Safe; returns the same result | Creates a distinct command and is normally wrong |
-| `unknown` | Client cannot know whether commit happened | Required after retry/backoff or status read | Forbidden until resolved or explicitly abandoned |
+| Outcome        | Meaning                                                         | Retry with same command ID                                               | New command ID                                   |
+| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
+| `notCommitted` | Authority proved the command did not commit                     | Allowed when `retryable`; usually unnecessary for validation/auth errors | Allowed only after changing intent               |
+| `committed`    | Authority committed and returns/references its canonical result | Safe; returns the same result                                            | Creates a distinct command and is normally wrong |
+| `unknown`      | Client cannot know whether commit happened                      | Required after retry/backoff or status read                              | Forbidden until resolved or explicitly abandoned |
 
-| Example | HTTP | Code | Outcome | Client action |
-| --- | ---: | --- | --- | --- |
-| Invalid payload | 422 | `invalidInput` | `notCommitted` | Correct input; new ID for changed intent |
-| Unsupported contract | 409 | `clientUpdateRequired` | `notCommitted` | Update client; do not retry blindly |
-| Command ID reused differently | 409 | `commandConflict` | `notCommitted` | Defect/operator signal; never change ID silently |
-| Busy before dispatch | 503 | `temporarilyUnavailable` | `notCommitted` | Retry same ID after `retryAfterMs` |
-| Transport timeout | none | local `transportUnknown` | `unknown` | Retry same ID or query command status |
-| Duplicate committed command | 200/operation status | none | `committed` | Consume canonical result |
-| Rate limited | 429 | `rateLimited` | `notCommitted` | Retry same ID after `Retry-After` if intent remains |
+| Example                       |                 HTTP | Code                     | Outcome        | Client action                                       |
+| ----------------------------- | -------------------: | ------------------------ | -------------- | --------------------------------------------------- |
+| Invalid payload               |                  422 | `invalidInput`           | `notCommitted` | Correct input; new ID for changed intent            |
+| Unsupported contract          |                  409 | `clientUpdateRequired`   | `notCommitted` | Update client; do not retry blindly                 |
+| Command ID reused differently |                  409 | `commandConflict`        | `notCommitted` | Defect/operator signal; never change ID silently    |
+| Busy before dispatch          |                  503 | `temporarilyUnavailable` | `notCommitted` | Retry same ID after `retryAfterMs`                  |
+| Transport timeout             |                 none | local `transportUnknown` | `unknown`      | Retry same ID or query command status               |
+| Duplicate committed command   | 200/operation status | none                     | `committed`    | Consume canonical result                            |
+| Rate limited                  |                  429 | `rateLimited`            | `notCommitted` | Retry same ID after `Retry-After` if intent remains |
 
 Every error observed after authoritative dispatch MUST conservatively use
 `unknown` unless the authority proves non-commitment.
@@ -125,7 +125,7 @@ rule is preserved as prose in RFC 0005's "Contract identity".
 creation "selects from the intersection of server-create-enabled and
 client-advertised exact IDs". Implemented and then removed: it required the client
 to fetch capabilities, intersect, pick a version, and compute its `config` and
-`rated` assertion against *that* version's rules rather than its newest — real
+`rated` assertion against _that_ version's rules rather than its newest — real
 complexity in two dialogs — to buy a staged creation cutover. The simpler rule is
 that new games use the server's newest version and a client that cannot is told to
 update, which every app already knows how to do. `creatableSchemaVersions` remains
@@ -157,7 +157,7 @@ or validated against them, and by deletion all four disagreed with the shipped
 protocol — the session event named `streamSeq`, `protocolMajor`, `contractId`, and an
 opaque `session` object, where the socket actually sends the flat `Session` shape with
 `seq`. The wire is defined by the Zod schemas in `routes/wire.ts` and published as
-generated OpenAPI 3.1, which *is* JSON Schema; `Session` and `Frame` appear there
+generated OpenAPI 3.1, which _is_ JSON Schema; `Session` and `Frame` appear there
 because they are HTTP response shapes too, so the socket payload is already
 normative and machine-readable. A second description that nothing checks is worse
 than none, because it gets read and believed.

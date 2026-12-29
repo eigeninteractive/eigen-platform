@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 6
 title: Timing & the deadline alarm
 description: Three timing modes, the deadline precedence chain, and why one grace constant replaces a timeout-sweep cron.
@@ -50,7 +51,7 @@ bank remains untouched; only a budget-consuming turn can drain or zero it.
 
 The enforcement mechanism is the **DO's durable alarm**, and this is a key
 simplification over a database-backed engine. Server time is measured when the
-request *arrives*, not when the player tapped, so a move made on time can land
+request _arrives_, not when the player tapped, so a move made on time can land
 just past the deadline through pure network latency. One grace constant in the
 kernel (`DEADLINE_GRACE_MS = 750ms`) compensates, with exactly two call sites:
 the kernel accepts an action while `now ≤ deadline + grace`, and the DO arms its
@@ -72,7 +73,7 @@ constant.
 
 Because the alarm is a durable, per-game, platform-retried timer, the periodic
 scan for overdue turns that a database-backed engine needs simply evaporates.
-The database has no per-row timer, but the DO alarm *is* that timer.
+The database has no per-row timer, but the DO alarm _is_ that timer.
 
 `reconcileAlarm` is the **only** code that writes the DO's alarm. A stray
 `setAlarm` elsewhere would silently disarm a turn deadline.

@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 6
 title: Timing
 description: Two server touchpoints and a display-only client. Deciding what a timeout costs, widening one action's window, and rendering a clock that cannot disagree with the server's alarm.
@@ -29,7 +30,7 @@ if (type === "timeout") {
 }
 ```
 
-**The envelope's `turnSeconds`** widens the deadline for *one* action only, a
+**The envelope's `turnSeconds`** widens the deadline for _one_ action only, a
 longer window for a special phase, without touching any player's bank. Omit it
 to use the game's configured timing.
 
@@ -77,10 +78,10 @@ Two headless builders sit underneath, for a game that needs custom placement:
 chess clocks beside captured pieces, or an N-player game showing only the active
 seat:
 
-| Builder | What it owns |
-|---|---|
-| `TurnTimerBuilder` | A 1 s ticker toward a deadline, self-cancelling at zero. Hands `Duration remaining` to a `builder`. Pass `isPaused` to freeze the display without losing wall-clock position. |
-| `PlayerTimerBuilder` | One seat's bank: live drain for the acting seat, static for the rest. Hands `(int remainingMs, bool isActive)` to a `builder`. |
+| Builder              | What it owns                                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TurnTimerBuilder`   | A 1 s ticker toward a deadline, self-cancelling at zero. Hands `Duration remaining` to a `builder`. Pass `isPaused` to freeze the display without losing wall-clock position. |
+| `PlayerTimerBuilder` | One seat's bank: live drain for the acting seat, static for the rest. Hands `(int remainingMs, bool isActive)` to a `builder`.                                                |
 
 :::note[Bots imply a timed game]
 

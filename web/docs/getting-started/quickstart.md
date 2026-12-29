@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 2
 title: Quickstart
 description: Scaffold a turn-based multiplayer game, run both halves locally (the Cloudflare Worker and the Flutter app), and make your first rules change.
@@ -208,7 +209,7 @@ bound what a player may add per turn:
 
 ```ts
 const actionSchema = z.object({ amount: z.int().min(1).max(3) }).meta({
-  id: "ExampleGameV1Action",
+	id: "ExampleGameV1Action",
 });
 ```
 

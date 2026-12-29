@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 9
 title: Bots
 description: Three bot types, the seating gates, and the derived-key HMAC that authenticates external bots in both directions.
@@ -8,7 +9,7 @@ description: Three bot types, the seating gates, and the derived-key HMAC that a
 
 A bot is a registry row whose `type` selects how its moves are produced:
 
-- **`engine`**: the brain ships *in the game module*, as
+- **`engine`**: the brain ships _in the game module_, as
   `GameRules.botActions[username]`. When a seated engine bot's turn starts, the
   DO resolves its row → username → move function, runs it **in-process
   post-commit**, and self-applies the returned move as that seat's action. The
@@ -60,7 +61,7 @@ derivedKey = HMAC-SHA256(BOT_SIGNING_SECRET, botId)
 signature  = "v1," + base64(HMAC-SHA256(derivedKey, "<domain>:<message>"))
 ```
 
-The `domain` tag (`wake` vs `action`) is *inside* the signed bytes, so a
+The `domain` tag (`wake` vs `action`) is _inside_ the signed bytes, so a
 signature captured in one direction can never verify in the other, so there is no
 reflection. The signature travels in the `Eigen-Signature` header both ways.
 Registering a bot needs no new secret and no redeploy. **Onboarding an external
@@ -86,7 +87,7 @@ echo -n "<botId>" | openssl dgst -sha256 -hmac "<BOT_SIGNING_SECRET>" -binary | 
 That key is a **credential**: it authenticates that bot to the engine for as
 long as it is registered. Because every key is derived from the one master
 secret, rotating a single bot's key means rotating the master, which rotates
-*every* bot's key. Issue a key only to an owner you would be willing to re-issue
+_every_ bot's key. Issue a key only to an owner you would be willing to re-issue
 all of them for.
 
 :::

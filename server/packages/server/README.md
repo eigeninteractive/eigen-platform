@@ -17,15 +17,17 @@ import { BaseGameDO, createEngine } from "@eigeninteractive/server";
 import gameModule from "./module/index.js";
 
 export class GameDO extends BaseGameDO<Env> {
-  protected readonly gameModule = gameModule;
-  protected d1(env: Env) { return env.MY_D1; }
+	protected readonly gameModule = gameModule;
+	protected d1(env: Env) {
+		return env.MY_D1;
+	}
 }
 
 export default createEngine({
-  gameModule,
-  appName: "My Game",
-  d1: (env: Env) => env.MY_D1,
-  gameDO: (env: Env) => env.GAME_DO,
+	gameModule,
+	appName: "My Game",
+	d1: (env: Env) => env.MY_D1,
+	gameDO: (env: Env) => env.GAME_DO,
 });
 ```
 

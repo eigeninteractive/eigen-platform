@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 2
 title: Deploy the web app
 description: Build Flutter into the game Worker so the SPA, API, app links, legal pages, and native download page share one canonical origin.
@@ -9,14 +10,14 @@ description: Build Flutter into the game Worker so the SPA, API, app links, lega
 The scaffolded Flutter app is an Android **and web** app. The default production
 deployment uses **one canonical origin** such as `https://rps.example.com`:
 
-| Path | Served by |
-|---|---|
-| `/`, `/home`, and other app routes | Flutter web through Workers Static Assets |
-| `/join/:code`, `/game/:id` | Worker-enriched Flutter shell with dynamic share metadata |
-| `/api/*`, `/health`, `/avatars/*` | Worker |
-| `/.well-known/*` | Worker-generated native app-link verification |
-| `/terms`, `/privacy`, `/delete-account` | Worker-generated legal pages |
-| `/download` | Server-rendered native app download page |
+| Path                                    | Served by                                                 |
+| --------------------------------------- | --------------------------------------------------------- |
+| `/`, `/home`, and other app routes      | Flutter web through Workers Static Assets                 |
+| `/join/:code`, `/game/:id`              | Worker-enriched Flutter shell with dynamic share metadata |
+| `/api/*`, `/health`, `/avatars/*`       | Worker                                                    |
+| `/.well-known/*`                        | Worker-generated native app-link verification             |
+| `/terms`, `/privacy`, `/delete-account` | Worker-generated legal pages                              |
+| `/download`                             | Server-rendered native app download page                  |
 
 `eigeninteractive.com` remains the engine documentation/company site; it does
 not host an implementor's game. A custom game may use any domain.
@@ -167,10 +168,10 @@ shared by Android and web:
 
 ```json
 {
-  "API_BASE_URL": "https://rps.example.com",
-  "APP_HOST": "rps.example.com",
-  "GOOGLE_WEB_CLIENT_ID": "…apps.googleusercontent.com",
-  "FIREBASE_VAPID_KEY": "…"
+	"API_BASE_URL": "https://rps.example.com",
+	"APP_HOST": "rps.example.com",
+	"GOOGLE_WEB_CLIENT_ID": "…apps.googleusercontent.com",
+	"FIREBASE_VAPID_KEY": "…"
 }
 ```
 
@@ -249,10 +250,10 @@ Google flow is used there instead.
 If you do want your own name on that screen, it is two independent changes and
 either works without the other:
 
-| To change | Where | Needs a domain |
-|---|---|---|
-| The product name and logo | Google Cloud Console → APIs & Services → OAuth consent screen | No |
-| The hostname in the sentence | `AUTH_DOMAIN` in `app-config.json` | Yes |
+| To change                    | Where                                                         | Needs a domain |
+| ---------------------------- | ------------------------------------------------------------- | -------------- |
+| The product name and logo    | Google Cloud Console → APIs & Services → OAuth consent screen | No             |
+| The hostname in the sentence | `AUTH_DOMAIN` in `app-config.json`                            | Yes            |
 
 The consent-screen half is the cheaper win and needs no configuration at all.
 
@@ -265,8 +266,8 @@ set it:
 
 ```json
 {
-  "APP_HOST": "rps.example.com",
-  "AUTH_DOMAIN": "auth.rps.example.com"
+	"APP_HOST": "rps.example.com",
+	"AUTH_DOMAIN": "auth.rps.example.com"
 }
 ```
 

@@ -1,4 +1,5 @@
 ---
+
 name: building-a-game
 description: Write or review a game on the EigenInteractive engine, covering the GameRules/GameModule contract, the seven hooks, hidden information and the same-view rule, twin fixtures, and wiring a Worker. Use when implementing game rules against @eigeninteractive/rules, adding a schema version, writing an engine bot brain, debugging a rejected move (illegalMove, stateUpdated), or reviewing a game module for determinism and observation-projection mistakes.
 ---
@@ -87,17 +88,17 @@ A `GameRules` unit is schemas + seven hooks (+ optional bot brains):
 
 ```ts
 interface GameRules<TState, TObservation, TAction, TConfig> {
-  schemas: { state; observation; action; config };
+	schemas: { state; observation; action; config };
 
-  initialState(args): Envelope<TState>;
-  applyAction(args): Envelope<TState>;
-  applyLifecycle(args): Envelope<TState>;      // timeout / forfeit / autoForfeit
-  computeObservation(args): ObservationSlice;  // per-seat projection
-  playerLimits(args): PlayerLimits;            // seats these rules can play
-  ratingPool(args): string | null;
-  botSeatable(args): boolean;
+	initialState(args): Envelope<TState>;
+	applyAction(args): Envelope<TState>;
+	applyLifecycle(args): Envelope<TState>; // timeout / forfeit / autoForfeit
+	computeObservation(args): ObservationSlice; // per-seat projection
+	playerLimits(args): PlayerLimits; // seats these rules can play
+	ratingPool(args): string | null;
+	botSeatable(args): boolean;
 
-  botActions?: Record<string, BotAction<TAction, TConfig>>;
+	botActions?: Record<string, BotAction<TAction, TConfig>>;
 }
 ```
 
@@ -109,18 +110,18 @@ over), optional `outcome` (only on the ending transition), optional
 
 **Do not re-validate what the engine already enforced.** Before `applyAction`
 runs, the engine has confirmed it is this seat's turn, at the expected version,
-within the deadline, by a player who holds that seat. Validate *move legality*
+within the deadline, by a player who holds that seat. Validate _move legality_
 only.
 
 **Throw precisely.** `throw new IllegalMoveError("…")` is the caller's error
-(400 `illegalMove`) and an expected outcome. Any *other* throw is treated as a
+(400 `illegalMove`) and an expected outcome. Any _other_ throw is treated as a
 game bug and surfaces as a 500. Never use exceptions for control flow.
 
 **`computeObservation` silently sets the simultaneous-move policy.** A
 stale-version action is accepted **iff** the acting seat's projected observation
 is byte-identical between the version it expected and the current version. So:
 
-- Hiding an opponent's commit *and masking their pending status* is what lets
+- Hiding an opponent's commit _and masking their pending status_ is what lets
   two simultaneous submissions land in either order.
 - A projection must stay truthful about the seat itself, which the engine enforces.
 - Perfect-information games use `passthroughObservation` and get the strict
@@ -129,7 +130,7 @@ is byte-identical between the version it expected and the current version. So:
 **Schemas:** derive types with `z.infer` and `type` aliases, never `interface`
 (the engine's `JsonObject` constraint needs the implicit index signature).
 Transform-free and synchronous. **Name payload keys in `camelCase`**, the house
-convention. Your Zod keys *are* the wire keys, and the generated Dart payload
+convention. Your Zod keys _are_ the wire keys, and the generated Dart payload
 types preserve them one-to-one with no rename layer to get wrong.
 (Engine-owned structures like the rating `outcome` carry their own keys; the
 convention is about the payloads you define.)
@@ -146,7 +147,10 @@ JSON, run by both runners:
 
 ```ts
 import { twinFixtureTests } from "@eigeninteractive/testkit";
-twinFixtureTests(gameModule, new URL("../src/module/fixtures/", import.meta.url));
+twinFixtureTests(
+	gameModule,
+	new URL("../src/module/fixtures/", import.meta.url),
+);
 ```
 
 Fixtures use the **wire shape**: the JSON keys as serialized, not Dart field
@@ -169,22 +173,24 @@ on both sides.
 
 ```ts
 export class GameDO extends BaseGameDO<Env> {
-  protected readonly gameModule = gameModule;
-  protected d1(env: Env) { return env.MY_D1; }
+	protected readonly gameModule = gameModule;
+	protected d1(env: Env) {
+		return env.MY_D1;
+	}
 }
 
 export default createEngine({
-  gameModule,
-  appName: "My Game",
-  d1:     (env: Env) => env.MY_D1,
-  gameDO: (env: Env) => env.GAME_DO,
-  // optional: deepLink, avatars, site, lifecycle
+	gameModule,
+	appName: "My Game",
+	d1: (env: Env) => env.MY_D1,
+	gameDO: (env: Env) => env.GAME_DO,
+	// optional: deepLink, avatars, site, lifecycle
 });
 ```
 
 Accessors, never binding names. Optional blocks absent ⇒ those routes aren't
 mounted. You never author D1 migrations; the engine ships them, and app-specific
-tables go in a *separate* D1 database.
+tables go in a _separate_ D1 database.
 
 ## Review checklist
 

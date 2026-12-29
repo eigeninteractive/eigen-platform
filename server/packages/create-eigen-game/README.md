@@ -16,13 +16,13 @@ prefix (`MyGame`) from `my-game`; there is no separate name or prefix input.
 Everything else is asked. Each question has exactly one flag that answers it,
 so passing the flag skips the question:
 
-| Question | Flag |
-| --- | --- |
-| The Android/iOS organization, which prefixes the permanent `applicationId` | `--org <reverse-domain>` |
-| Which Firebase project to configure against, or whether to skip it | `--firebase-project <id>`, `--no-firebase` |
-| Initialise a repository and commit the scaffold | `--git`, `--no-git` |
-| Emit the GitHub Actions workflows | `--workflows`, `--no-workflows` |
-| Which package manager the generated scripts use | `--package-manager npm\|pnpm` |
+| Question                                                                   | Flag                                       |
+| -------------------------------------------------------------------------- | ------------------------------------------ |
+| The Android/iOS organization, which prefixes the permanent `applicationId` | `--org <reverse-domain>`                   |
+| Which Firebase project to configure against, or whether to skip it         | `--firebase-project <id>`, `--no-firebase` |
+| Initialise a repository and commit the scaffold                            | `--git`, `--no-git`                        |
+| Emit the GitHub Actions workflows                                          | `--workflows`, `--no-workflows`            |
+| Which package manager the generated scripts use                            | `--package-manager npm\|pnpm`              |
 
 The package manager is only asked when nothing else can say. `npm create` and
 `pnpm create` both announce themselves. The Firebase question only appears when

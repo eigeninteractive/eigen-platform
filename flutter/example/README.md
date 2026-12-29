@@ -8,20 +8,20 @@ and the two halves are checked against each other by the shared fixtures in
 `fixtures/`.
 
 RPS is small but not easy: both players commit at the same time and neither may
-see the other's throw. That makes it the *hardest* case for a client (hidden
+see the other's throw. That makes it the _hardest_ case for a client (hidden
 information, simultaneous turns, and nothing worth predicting) so what it does
 and does not do is worth reading before you write your own.
 
 ## What's here
 
-| File | What it is |
-|---|---|
-| `lib/main.dart` | The whole app: which game, what it's called, where the server is |
-| `lib/src/rps_module.dart` | The version registry, the create dialog, the rules page |
-| `lib/src/v1/models.dart` | Generated payload types and handwritten helpers, the Dart mirror of the TypeScript schemas |
-| `lib/src/v1/rules.dart` | The `GameRules` unit: legality, optimism, and what to render |
-| `lib/src/v1/board.dart` | The board |
-| `fixtures/v1/rps.json` | Behaviour recorded once, run by both languages |
+| File                      | What it is                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `lib/main.dart`           | The whole app: which game, what it's called, where the server is                           |
+| `lib/src/rps_module.dart` | The version registry, the create dialog, the rules page                                    |
+| `lib/src/v1/models.dart`  | Generated payload types and handwritten helpers, the Dart mirror of the TypeScript schemas |
+| `lib/src/v1/rules.dart`   | The `GameRules` unit: legality, optimism, and what to render                               |
+| `lib/src/v1/board.dart`   | The board                                                                                  |
+| `fixtures/v1/rps.json`    | Behaviour recorded once, run by both languages                                             |
 
 Everything else a player touches (sign-in, home, lobby, friends, profile,
 settings, history, replay, push, deep links) is `eigen_flutter`, and no code
@@ -41,14 +41,14 @@ transcriptions of each other, and drifting apart is a bug the fixtures catch.
 ## Two things RPS teaches that a simpler game would not
 
 **The observation is not the state.** `computeObservation` projects a different
-payload per seat, and for RPS it emits two different *shapes*: live play carries
+payload per seat, and for RPS it emits two different _shapes_: live play carries
 `yourMove` and simply omits the opponent's commit, while replay carries
 `commits` for both seats because the match is over. The opponent's throw is not
 hidden by the UI; it is not in the bytes. `RpsV1Observation.fromJson` handles
 both shapes, and that is the entire cost of hidden information on the client.
 
 **`previewAction` returns null, and that is the right answer.** The engine also
-masks the opponent's *pending* status, so after you throw you cannot tell
+masks the opponent's _pending_ status, so after you throw you cannot tell
 whether you are waiting or whether you just resolved the round. Predicting
 either would be wrong half the time. The board still feels instant, because it
 holds the tapped move in widget state and resolves it against the

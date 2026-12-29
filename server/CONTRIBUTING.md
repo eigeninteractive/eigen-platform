@@ -67,12 +67,12 @@ are recorded in
 Every pull request runs lint, build, typecheck, and tests, plus drift guards for
 committed generated artifacts:
 
-| Guard | Run locally |
-|---|---|
-| OpenAPI document | `pnpm openapi` |
-| Dart REST client | `pnpm dart-client` |
+| Guard                            | Run locally                                        |
+| -------------------------------- | -------------------------------------------------- |
+| OpenAPI document                 | `pnpm openapi`                                     |
+| Dart REST client                 | `pnpm dart-client`                                 |
 | D1 and Durable Object migrations | the `db:generate:*` command for the changed schema |
-| Worker binding types | `pnpm exec wrangler types` in the affected Worker |
+| Worker binding types             | `pnpm exec wrangler types` in the affected Worker  |
 
 If a drift guard fails, run the command it names and commit the result. Never
 hand-edit generated artifacts to make the check pass.
@@ -145,10 +145,10 @@ internal work that should not release a package.
 
 While packages are pre-1.0, choose:
 
-| Change | Changeset bump |
-|---|---|
-| Breaking | `minor` |
-| Additive or corrective | `patch` |
+| Change                 | Changeset bump |
+| ---------------------- | -------------- |
+| Breaking               | `minor`        |
+| Additive or corrective | `patch`        |
 
 Do not choose `major` before a deliberate 1.0 stability release. Changesets
 applies the requested bump literally; it does not translate SemVer rules for

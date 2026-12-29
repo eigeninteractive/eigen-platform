@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 9
 title: Monetization
 description: Add one-time products, subscriptions, cosmetics, shared variants, AI, analysis, or optional commercial limits without putting provider state in game rules.
@@ -27,10 +28,10 @@ entitlement, or a user account.
 
 Use each layer for one job:
 
-| Layer | Question it answers | Examples |
-|---|---|---|
-| Offer | What can the player buy? | Supporter, Pro monthly |
-| Entitlement | What durable benefit did they acquire? | `supporter`, `pro` |
+| Layer        | Question it answers                        | Examples                                      |
+| ------------ | ------------------------------------------ | --------------------------------------------- |
+| Offer        | What can the player buy?                   | Supporter, Pro monthly                        |
+| Entitlement  | What durable benefit did they acquire?     | `supporter`, `pro`                            |
 | Access grant | What may this account do or own right now? | private creation, a board theme, 100 analyses |
 
 Do not name an entitlement after a route and do not invent a game permission
@@ -45,7 +46,10 @@ play, a permanent cosmetic/variant product, and a subscription for analysis:
 
 ```ts
 import { createEngine } from "@eigeninteractive/server";
-import { googlePlayCommerceProvider, googlePlaySubscriptionReference } from "@eigeninteractive/server/commerce/google-play";
+import {
+	googlePlayCommerceProvider,
+	googlePlaySubscriptionReference,
+} from "@eigeninteractive/server/commerce/google-play";
 import { stripeCommerceProvider } from "@eigeninteractive/server/commerce/stripe";
 
 // A storefront is one factory and the secrets it reads. Import only the ones
@@ -53,94 +57,99 @@ import { stripeCommerceProvider } from "@eigeninteractive/server/commerce/stripe
 // point carries only itself into your Worker bundle. "Set up your
 // storefronts", below, says where each secret comes from.
 const play = googlePlayCommerceProvider<Env>({
-  packageName: () => "com.example.game",
-  serviceAccountEmail: (env) => env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL,
-  serviceAccountPrivateKey: (env) => env.GOOGLE_PLAY_PRIVATE_KEY,
-  purchaseTokenKey: (env) => env.GOOGLE_PLAY_PURCHASE_TOKEN_KEY,
+	packageName: () => "com.example.game",
+	serviceAccountEmail: (env) => env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL,
+	serviceAccountPrivateKey: (env) => env.GOOGLE_PLAY_PRIVATE_KEY,
+	purchaseTokenKey: (env) => env.GOOGLE_PLAY_PURCHASE_TOKEN_KEY,
 });
 const stripe = stripeCommerceProvider<Env>({
-  secretKey: (env) => env.STRIPE_SECRET_KEY,
-  webhookSecret: (env) => env.STRIPE_WEBHOOK_SECRET,
+	secretKey: (env) => env.STRIPE_SECRET_KEY,
+	webhookSecret: (env) => env.STRIPE_WEBHOOK_SECRET,
 });
 
 export default createEngine({
-  // The ordinary game, D1, Durable Object, and identity configuration.
-  gameModule,
-  d1: (env: Env) => env.DB,
-  gameDO: (env: Env) => env.GAME_DO,
+	// The ordinary game, D1, Durable Object, and identity configuration.
+	gameModule,
+	d1: (env: Env) => env.DB,
+	gameDO: (env: Env) => env.GAME_DO,
 
-  commerce: {
-    providers: [play, stripe],
-    catalog: {
-      free: {
-        permissions: [
-          { kind: "game.create", access: "public" },
-          { kind: "game.create", access: "friends" },
-          { kind: "game.create", access: "private" },
-          { kind: "game.join", access: "public" },
-          { kind: "game.join", access: "friends" },
-          { kind: "game.join", access: "private" },
-          { kind: "game.create.rated" },
-          { kind: "replay.read" },
-          { kind: "bot.use", tier: "standard" },
-        ],
-      },
-      entitlements: [
-        {
-          key: "supporter",
-          content: [
-            { collection: "board_theme", id: "supporter_gold" },
-            { collection: "chess_variant", id: "misere" },
-          ],
-        },
-        {
-          key: "pro",
-          permissions: [
-            { kind: "bot.use", tier: "advanced" },
-            { kind: "analysis.use" },
-          ],
-          limits: [{
-            metric: "analysis.run.success",
-            maximum: 100,
-            period: { kind: "subscriptionPeriod" },
-          }],
-        },
-      ],
-      offers: [
-        {
-          key: "supporter",
-          name: "Supporter",
-          description: "Permanent themes and variants.",
-          kind: "oneTime",
-          entitlements: ["supporter"],
-          providerReferences: { google_play: "supporter_once", stripe: "price_1SupporterOnce" },
-        },
-        {
-          key: "pro_monthly",
-          name: "Pro",
-          description: "AI and analysis services.",
-          kind: "subscription",
-          entitlements: ["pro"],
-          providerReferences: {
-            google_play: googlePlaySubscriptionReference("pro", "monthly"),
-            stripe: "price_1ProMonthly",
-          },
-        },
-      ],
-      content: {
-        board_theme: {
-          supporter_gold: { classification: "cosmetic" },
-        },
-        chess_variant: {
-          misere: { classification: "sharedRuleset" },
-        },
-      },
-      botTiers: {
-        // Use the stable id of the registered bot, not its display name.
-        "bot-stockfish": "advanced",
-      },
-    },
-  },
+	commerce: {
+		providers: [play, stripe],
+		catalog: {
+			free: {
+				permissions: [
+					{ kind: "game.create", access: "public" },
+					{ kind: "game.create", access: "friends" },
+					{ kind: "game.create", access: "private" },
+					{ kind: "game.join", access: "public" },
+					{ kind: "game.join", access: "friends" },
+					{ kind: "game.join", access: "private" },
+					{ kind: "game.create.rated" },
+					{ kind: "replay.read" },
+					{ kind: "bot.use", tier: "standard" },
+				],
+			},
+			entitlements: [
+				{
+					key: "supporter",
+					content: [
+						{ collection: "board_theme", id: "supporter_gold" },
+						{ collection: "chess_variant", id: "misere" },
+					],
+				},
+				{
+					key: "pro",
+					permissions: [
+						{ kind: "bot.use", tier: "advanced" },
+						{ kind: "analysis.use" },
+					],
+					limits: [
+						{
+							metric: "analysis.run.success",
+							maximum: 100,
+							period: { kind: "subscriptionPeriod" },
+						},
+					],
+				},
+			],
+			offers: [
+				{
+					key: "supporter",
+					name: "Supporter",
+					description: "Permanent themes and variants.",
+					kind: "oneTime",
+					entitlements: ["supporter"],
+					providerReferences: {
+						google_play: "supporter_once",
+						stripe: "price_1SupporterOnce",
+					},
+				},
+				{
+					key: "pro_monthly",
+					name: "Pro",
+					description: "AI and analysis services.",
+					kind: "subscription",
+					entitlements: ["pro"],
+					providerReferences: {
+						google_play: googlePlaySubscriptionReference("pro", "monthly"),
+						stripe: "price_1ProMonthly",
+					},
+				},
+			],
+			content: {
+				board_theme: {
+					supporter_gold: { classification: "cosmetic" },
+				},
+				chess_variant: {
+					misere: { classification: "sharedRuleset" },
+				},
+			},
+			botTiers: {
+				// Use the stable id of the registered bot, not its display name.
+				"bot-stockfish": "advanced",
+			},
+		},
+	},
 });
 ```
 
@@ -210,14 +219,14 @@ The initial engine-owned capabilities are:
 
 ```ts
 type EngineAccessCapability =
-  | { kind: "app.access" }
-  | { kind: "game.create"; access: "public" | "friends" | "private" }
-  | { kind: "game.join"; access: "public" | "friends" | "private" }
-  | { kind: "game.create.rated" }
-  | { kind: "bot.use"; tier: string }
-  | { kind: "content.use"; collection: string; id: string }
-  | { kind: "replay.read" }
-  | { kind: "analysis.use"; analysisType?: string };
+	| { kind: "app.access" }
+	| { kind: "game.create"; access: "public" | "friends" | "private" }
+	| { kind: "game.join"; access: "public" | "friends" | "private" }
+	| { kind: "game.create.rated" }
+	| { kind: "bot.use"; tier: string }
+	| { kind: "content.use"; collection: string; id: string }
+	| { kind: "replay.read" }
+	| { kind: "analysis.use"; analysisType?: string };
 ```
 
 The structured create and join capabilities are deliberately explicit. A grant
@@ -342,12 +351,12 @@ period; it is valid only on an entitlement sold by a subscription offer.
 
 The supported metrics are:
 
-| Metric | Meaning | Compatible period |
-|---|---|---|
-| `game.create.success` | Successfully created online games across all access modes | calendar month, subscription period, lifetime |
-| `games.openCreated` | Online games this account created that remain waiting, ready, or active | concurrent |
-| `bot.game.success` | Successfully created online games containing bots | calendar month, subscription period, lifetime |
-| `analysis.run.success` | Successfully completed analysis operations | calendar month, subscription period, lifetime |
+| Metric                 | Meaning                                                                 | Compatible period                             |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
+| `game.create.success`  | Successfully created online games across all access modes               | calendar month, subscription period, lifetime |
+| `games.openCreated`    | Online games this account created that remain waiting, ready, or active | concurrent                                    |
+| `bot.game.success`     | Successfully created online games containing bots                       | calendar month, subscription period, lifetime |
+| `analysis.run.success` | Successfully completed analysis operations                              | calendar month, subscription period, lifetime |
 
 Every metric counts online play. A game played offline is outside commerce
 entirely; see [Offline play is not priced](#offline-play-is-not-priced).
@@ -413,11 +422,11 @@ Each storefront is an entry point of its own rather than part of the barrel,
 because it needs a merchant account, credentials and product identifiers the
 engine has no business holding. Three ship today:
 
-| Entry point | Storefront | Reference is | Checkout |
-| --- | --- | --- | --- |
+| Entry point                                                                                               | Storefront          | Reference is                                               | Checkout                                      |
+| --------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------- | --------------------------------------------- |
 | [`@eigeninteractive/server/commerce/google-play`](../reference/typescript/server-commerce-google-play.md) | Google Play Billing | the product id; for a subscription, `productId:basePlanId` | launched on the device by the Billing library |
-| [`@eigeninteractive/server/commerce/stripe`](../reference/typescript/server-commerce-stripe.md) | Stripe | a Price id (`price_...`) | hosted Checkout Session |
-| [`@eigeninteractive/server/commerce/razorpay`](../reference/typescript/server-commerce-razorpay.md) | Razorpay | a Plan id, or your own key for a one-time sale | hosted Payment Link |
+| [`@eigeninteractive/server/commerce/stripe`](../reference/typescript/server-commerce-stripe.md)           | Stripe              | a Price id (`price_...`)                                   | hosted Checkout Session                       |
+| [`@eigeninteractive/server/commerce/razorpay`](../reference/typescript/server-commerce-razorpay.md)       | Razorpay            | a Plan id, or your own key for a one-time sale             | hosted Payment Link                           |
 
 Every storefront posts notifications to the Worker at
 `/api/commerce/<storefront>/webhook`, so the URLs below are your Worker's origin
@@ -431,7 +440,7 @@ Play needs two things from Google Cloud, both done once per game:
 - a **service account** — a login for your Worker, not a person — which the
   adapter uses to ask Play whether a purchase is real and to acknowledge it;
 - a **Pub/Sub topic**, where Play publishes [Real-time developer
-  notifications](https://developer.android.com/google/play/billing/rtdn-reference):
+notifications](https://developer.android.com/google/play/billing/rtdn-reference):
   renewals, cancellations, refunds, and purchases made in the Play Store
   rather than in your game. A push subscription forwards each one to your
   Worker, signed as that same service account.
@@ -495,12 +504,12 @@ node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("b
 Then, in the [Play Console](https://play.google.com/console/):
 
 1. **Users and permissions → Invite new users.** Enter the service account's
-   email, and for your app grant *View financial data, orders, and
-   cancellation survey responses* and *Manage orders and subscriptions*.
-2. Open your app, then **Monetize → Monetization setup**. Under *Real-time
-   developer notifications*, check *Enable real-time notifications*, enter the
+   email, and for your app grant _View financial data, orders, and
+   cancellation survey responses_ and _Manage orders and subscriptions_.
+2. Open your app, then **Monetize → Monetization setup**. Under _Real-time
+   developer notifications_, check _Enable real-time notifications_, enter the
    topic name `projects/your-cloud-project-id/topics/play-notifications`, and
-   choose *Get all notifications for subscriptions and one-time products*.
+   choose _Get all notifications for subscriptions and one-time products_.
    One-time notifications are how a refunded unlock is taken back.
 3. Save, then **Send test message**. Your Worker answers it with 204 and
    records nothing. Anything else is in the Worker's log: a refused token
@@ -569,11 +578,11 @@ sold through a Plan, created under **Subscriptions → Plans**, and the
 import { razorpayCommerceProvider } from "@eigeninteractive/server/commerce/razorpay";
 
 const razorpay = razorpayCommerceProvider<Env>({
-  keyId: (env) => env.RAZORPAY_KEY_ID,
-  keySecret: (env) => env.RAZORPAY_KEY_SECRET,
-  webhookSecret: (env) => env.RAZORPAY_WEBHOOK_SECRET,
-  // In the minor unit: ₹199.00.
-  amounts: { supporter_once: { amount: 19900, currency: "INR" } },
+	keyId: (env) => env.RAZORPAY_KEY_ID,
+	keySecret: (env) => env.RAZORPAY_KEY_SECRET,
+	webhookSecret: (env) => env.RAZORPAY_WEBHOOK_SECRET,
+	// In the minor unit: ₹199.00.
+	amounts: { supporter_once: { amount: 19900, currency: "INR" } },
 });
 ```
 
@@ -652,37 +661,37 @@ actually do:
 
 ```ts
 const provider: CommerceProvider<Env> = {
-  key: "my_store",
+	key: "my_store",
 
-  async products(env, providerReferences) {
-    // Ask the storefront for localized display prices.
-    return loadProducts(env, providerReferences);
-  },
+	async products(env, providerReferences) {
+		// Ask the storefront for localized display prices.
+		return loadProducts(env, providerReferences);
+	},
 
-  async verifyClaim(env, input) {
-    // Verify input.evidence with the provider. Return provider truth only.
-    return verifyPurchase(env, input);
-  },
+	async verifyClaim(env, input) {
+		// Verify input.evidence with the provider. Return provider truth only.
+		return verifyPurchase(env, input);
+	},
 
-  async verifyWebhook(env, request) {
-    // Authenticate the raw request, then resolve current provider state,
-    // with the provider's own event id as providerEventId. Resolve null for
-    // an authentic notification about no purchase.
-    return verifyNotification(env, request);
-  },
+	async verifyWebhook(env, request) {
+		// Authenticate the raw request, then resolve current provider state,
+		// with the provider's own event id as providerEventId. Resolve null for
+		// an authentic notification about no purchase.
+		return verifyNotification(env, request);
+	},
 
-  validateReference(providerReference, kind) {
-    // Throw at startup for a reference this storefront could never sell.
-  },
+	validateReference(providerReference, kind) {
+		// Throw at startup for a reference this storefront could never sell.
+	},
 
-  async reconcile(env, transactions) {
-    // Refresh the bounded set of nonterminal provider transactions.
-    return refreshTransactions(env, transactions);
-  },
+	async reconcile(env, transactions) {
+		// Refresh the bounded set of nonterminal provider transactions.
+		return refreshTransactions(env, transactions);
+	},
 
-  // Omit `createCheckout` and `management` entirely when the storefront has
-  // no such page. The engine answers plainly for a provider that cannot open
-  // one, which is better than a stub returning somewhere that does not exist.
+	// Omit `createCheckout` and `management` entirely when the storefront has
+	// no such page. The engine answers plainly for a provider that cannot open
+	// one, which is better than a stub returning somewhere that does not exist.
 };
 ```
 
@@ -796,11 +805,11 @@ shell calls it itself.
 Implementations ship where their dependencies belong, which is the same rule
 the Worker's storefront entry points follow:
 
-| | Where | Why there |
-| --- | --- | --- |
-| `StripeHostedStorefront`, `RazorpayHostedStorefront` | `eigen_flutter` | Pure URL construction. No dependency, so nothing is saved by keeping them out. |
-| `UrlLauncherCheckout` | `eigen_shell` | Needs `url_launcher`, which the shell already has. |
-| `PlayPurchaseGateway` | `eigen_shell` | Links Google Play Billing, native Android code no game should carry unless it ships the shell. |
+|                                                      | Where           | Why there                                                                                      |
+| ---------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
+| `StripeHostedStorefront`, `RazorpayHostedStorefront` | `eigen_flutter` | Pure URL construction. No dependency, so nothing is saved by keeping them out.                 |
+| `UrlLauncherCheckout`                                | `eigen_shell`   | Needs `url_launcher`, which the shell already has.                                             |
+| `PlayPurchaseGateway`                                | `eigen_shell`   | Links Google Play Billing, native Android code no game should carry unless it ships the shell. |
 
 `CheckoutLauncher` is the seam between the two halves: `eigen_flutter` asks for
 one rather than depending on a platform plugin every game would then link
@@ -826,7 +835,7 @@ build. Play Billing is Android-only, and so is this.
 - Test pending, duplicate, restore, renewal, expiry, refund, revocation, plan
   change, and another account's transaction—not just the successful checkout.
 - Finish each storefront's setup under [Set up your
-  storefronts](#set-up-your-storefronts), in test mode and again in live mode,
+storefronts](#set-up-your-storefronts), in test mode and again in live mode,
   and send Play's test message.
 - On Play, tag the offers the store may launch.
 - Keep every subscription's provider reference in the catalog until nobody is

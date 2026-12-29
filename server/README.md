@@ -37,11 +37,11 @@ for both approaches.
 
 ## Packages
 
-| Package | Use it to |
-|---|---|
-| `@eigeninteractive/rules` | Define the game module, payload schemas, hooks, observations, ratings, and bots |
-| `@eigeninteractive/server` | Compose and deploy the Cloudflare Worker |
-| `@eigeninteractive/testkit` | Test rules, emit `game-contract.json`, and validate twin fixtures |
+| Package                     | Use it to                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `@eigeninteractive/rules`   | Define the game module, payload schemas, hooks, observations, ratings, and bots |
+| `@eigeninteractive/server`  | Compose and deploy the Cloudflare Worker                                        |
+| `@eigeninteractive/testkit` | Test rules, emit `game-contract.json`, and validate twin fixtures               |
 
 `@eigeninteractive/kernel` is the public, platform-free decision core. Most
 games need only rules, server, and testkit; import the kernel directly when its
@@ -56,7 +56,7 @@ import type { GameModule } from "@eigeninteractive/rules";
 import { rulesV1 } from "./v1/rules";
 
 export default {
-  versions: { 1: rulesV1 },
+	versions: { 1: rulesV1 },
 } satisfies GameModule;
 ```
 

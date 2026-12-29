@@ -206,11 +206,11 @@ https://eigeninteractive.com/docs/ship-it/store-release.
 Only five things are genuinely secret, so only five repository secrets are
 required:
 
-| Secret | Used for |
-|---|---|
-| `KEYSTORE_BASE64` | The upload keystore, base64-encoded (`base64 -i upload-keystore.jks`) |
-| `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Signing `android/key.properties` |
-| `GOOGLE_PLAY_JSON_KEY` | A Play service account JSON with the *Release* permission, for `fastlane`'s `upload_to_play_store` |
+| Secret                                           | Used for                                                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `KEYSTORE_BASE64`                                | The upload keystore, base64-encoded (`base64 -i upload-keystore.jks`)                              |
+| `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Signing `android/key.properties`                                                                   |
+| `GOOGLE_PLAY_JSON_KEY`                           | A Play service account JSON with the _Release_ permission, for `fastlane`'s `upload_to_play_store` |
 
 Per-app one-time setup: create an upload keystore, add the four signing
 secrets above, create the Google Play service account and add its JSON, and
@@ -228,11 +228,11 @@ time so the
 app looks finished from the first run, but shipping them to a store would put
 the engine's mark on your listing. Replace them before a first release:
 
-| Asset | What it is |
-|---|---|
-| `assets/icon/icon.png` | 1024×1024 launcher icon, full bleed |
-| `assets/icon/icon_foreground.png` | 1024×1024 Android adaptive foreground, transparent, artwork inside the centre 66% |
-| `assets/icon/splash.png` / `splash_dark.png` | Splash artwork for light and dark |
+| Asset                                        | What it is                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `assets/icon/icon.png`                       | 1024×1024 launcher icon, full bleed                                               |
+| `assets/icon/icon_foreground.png`            | 1024×1024 Android adaptive foreground, transparent, artwork inside the centre 66% |
+| `assets/icon/splash.png` / `splash_dark.png` | Splash artwork for light and dark                                                 |
 
 The notification icon is the exception: `eigen_firebase` ships a default
 `ic_notification` drawable, so nothing is missing and nothing breaks if you

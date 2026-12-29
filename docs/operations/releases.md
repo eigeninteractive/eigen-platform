@@ -6,20 +6,20 @@ directly; no npm or pub.dev publishing credential is stored in GitHub.
 
 ## What is published
 
-| Artifact | Source | Registry | Versioning |
-| --- | --- | --- | --- |
-| `@eigeninteractive/rules` | `server/packages/rules` | npm | fixed engine group |
-| `@eigeninteractive/kernel` | `server/packages/kernel` | npm | fixed engine group |
-| `@eigeninteractive/server` | `server/packages/server` | npm | fixed engine group |
-| `@eigeninteractive/testkit` | `server/packages/testkit` | npm | fixed engine group |
-| `create-eigen-game` | `server/packages/create-eigen-game` | npm | independent |
-| `eigen_api` | `server/clients/dart` | pub.dev | follows the engine group |
-| `eigen_client` | `dart/eigen_client` | pub.dev | independent |
-| `eigen_codegen` | `dart/eigen_codegen` | pub.dev | independent |
-| `eigen_flutter` | `flutter` | pub.dev | independent |
-| `eigen_shell` | `shell` | pub.dev | independent first-party app |
-| `eigen_firebase` | `firebase` | pub.dev | independent optional adapter |
-| Implementor documentation | `web` | Cloudflare | continuous from `main` |
+| Artifact                    | Source                              | Registry   | Versioning                   |
+| --------------------------- | ----------------------------------- | ---------- | ---------------------------- |
+| `@eigeninteractive/rules`   | `server/packages/rules`             | npm        | fixed engine group           |
+| `@eigeninteractive/kernel`  | `server/packages/kernel`            | npm        | fixed engine group           |
+| `@eigeninteractive/server`  | `server/packages/server`            | npm        | fixed engine group           |
+| `@eigeninteractive/testkit` | `server/packages/testkit`           | npm        | fixed engine group           |
+| `create-eigen-game`         | `server/packages/create-eigen-game` | npm        | independent                  |
+| `eigen_api`                 | `server/clients/dart`               | pub.dev    | follows the engine group     |
+| `eigen_client`              | `dart/eigen_client`                 | pub.dev    | independent                  |
+| `eigen_codegen`             | `dart/eigen_codegen`                | pub.dev    | independent                  |
+| `eigen_flutter`             | `flutter`                           | pub.dev    | independent                  |
+| `eigen_shell`               | `shell`                             | pub.dev    | independent first-party app  |
+| `eigen_firebase`            | `firebase`                          | pub.dev    | independent optional adapter |
+| Implementor documentation   | `web`                               | Cloudflare | continuous from `main`       |
 
 The four engine npm packages move together because their public types and
 runtime are tightly coupled. `eigen_api` carries the same version as the engine
@@ -80,12 +80,12 @@ packages move only when their own user-visible contents change.
 The repository must remain public for npm provenance. Configure these values at
 the organization or repository level:
 
-| Kind | Name | Purpose |
-| --- | --- | --- |
-| Actions variable | `RELEASE_APP_CLIENT_ID` | Client ID of the Eigen Release GitHub App |
-| Actions secret | `RELEASE_APP_PRIVATE_KEY` | PEM private key for that App |
-| Environment | `npm` | npm trusted-publishing identity boundary |
-| Environment | `pub.dev` | pub.dev trusted-publishing identity boundary |
+| Kind             | Name                      | Purpose                                      |
+| ---------------- | ------------------------- | -------------------------------------------- |
+| Actions variable | `RELEASE_APP_CLIENT_ID`   | Client ID of the Eigen Release GitHub App    |
+| Actions secret   | `RELEASE_APP_PRIVATE_KEY` | PEM private key for that App                 |
+| Environment      | `npm`                     | npm trusted-publishing identity boundary     |
+| Environment      | `pub.dev`                 | pub.dev trusted-publishing identity boundary |
 
 The App needs **Contents: read and write** and **Pull requests: read and
 write** on `eigen-platform`. Use the client ID, not the numeric App ID. It needs
@@ -279,13 +279,13 @@ The choices are Melos's own release types, passed straight through. Below 1.0
 Melos shifts each name down one position, which is the pub convention rather
 than strict semver:
 
-| Choice | On `0.2.0` | On `1.2.0` |
-| --- | --- | --- |
-| `patch` | `0.2.1` | `1.2.1` |
-| `minor` | `0.2.1` | `1.3.0` |
-| `major` | `0.3.0` | `2.0.0` |
+| Choice  | On `0.2.0` | On `1.2.0` |
+| ------- | ---------- | ---------- |
+| `patch` | `0.2.1`    | `1.2.1`    |
+| `minor` | `0.2.1`    | `1.3.0`    |
+| `major` | `0.3.0`    | `2.0.0`    |
 
-So **`major` is the breaking release pre-1.0**, because the minor slot *is* the
+So **`major` is the breaking release pre-1.0**, because the minor slot _is_ the
 breaking slot -- that is what `^0.2.0` resolving to `>=0.2.0 <0.3.0` means --
 and `minor` is indistinguishable from `patch` until 1.0. The three separate at
 1.0 without this page or the workflow changing.

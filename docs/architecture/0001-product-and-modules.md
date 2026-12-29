@@ -42,19 +42,19 @@ game Worker
 
 The target logical modules are:
 
-| Module | Owns | Must not depend on |
-| --- | --- | --- |
-| Protocol | envelopes, errors, capabilities, command identity, canonical JSON | Cloudflare, Flutter, Firebase, a game |
-| TypeScript rules | schemas, transitions, projection, creation policy | server storage/transport |
-| Kernel | pure commit model, time, randomness, effects | Cloudflare bindings |
-| Server host | HTTP/socket/auth interfaces and persistence ports | a concrete game UI |
-| Cloudflare adapter | Worker, Durable Object, D1, R2-if-ever-needed | Flutter |
-| Generated Dart protocol | wire DTOs/codecs/validators | Flutter, Riverpod, Firebase |
-| Pure Dart client | transport ports, coordinator, cache model | Flutter, Riverpod, Firebase |
-| Flutter adapter | Riverpod/widgets/navigation integration points | Firebase unless using its adapter |
-| Firebase adapter | Firebase auth, messaging, analytics implementations | game rules |
-| Optional shell | opinionated product screens and flows | authoritative business rules |
-| Generator/testkit | contracts, fixtures, scaffolding and conformance | production credentials |
+| Module                  | Owns                                                              | Must not depend on                    |
+| ----------------------- | ----------------------------------------------------------------- | ------------------------------------- |
+| Protocol                | envelopes, errors, capabilities, command identity, canonical JSON | Cloudflare, Flutter, Firebase, a game |
+| TypeScript rules        | schemas, transitions, projection, creation policy                 | server storage/transport              |
+| Kernel                  | pure commit model, time, randomness, effects                      | Cloudflare bindings                   |
+| Server host             | HTTP/socket/auth interfaces and persistence ports                 | a concrete game UI                    |
+| Cloudflare adapter      | Worker, Durable Object, D1, R2-if-ever-needed                     | Flutter                               |
+| Generated Dart protocol | wire DTOs/codecs/validators                                       | Flutter, Riverpod, Firebase           |
+| Pure Dart client        | transport ports, coordinator, cache model                         | Flutter, Riverpod, Firebase           |
+| Flutter adapter         | Riverpod/widgets/navigation integration points                    | Firebase unless using its adapter     |
+| Firebase adapter        | Firebase auth, messaging, analytics implementations               | game rules                            |
+| Optional shell          | opinionated product screens and flows                             | authoritative business rules          |
+| Generator/testkit       | contracts, fixtures, scaffolding and conformance                  | production credentials                |
 
 Logical separation precedes package proliferation. Modules MAY publish together
 until an independent consumer requires a stable package boundary, but forbidden

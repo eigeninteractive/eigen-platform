@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 7
 title: Bots
 description: Writing an engine bot brain, a move function that ships inside your game module.
@@ -8,7 +9,7 @@ description: Writing an engine bot brain, a move function that ships inside your
 
 A bot is a registry row (an operator inserts it) whose `type` decides how it
 moves. The one you write in your game module is the **`engine`** bot: a brain
-that runs *inside* the engine, no external service:
+that runs _inside_ the engine, no external service:
 
 ```ts
 readonly botActions: Record<string, BotAction<Action, Config>> = {
@@ -33,7 +34,7 @@ Notes:
   usernames at the same function and differ by their per-row `botConfig`
   (difficulty, style). Distinct behaviour is a distinct entry.
 - **`rng` is deterministic** per (game, version, seat) for reproducible tests,
-  but replay uses the *recorded* move, so the brain needn't be pure.
+  but replay uses the _recorded_ move, so the brain needn't be pure.
 - **External and local bots** are not written in the game module: `external`
   bots are hosted elsewhere and woken over a signed webhook; `local` bots run
   entirely on the device, from a Dart brain declared on the version's
@@ -54,11 +55,11 @@ on-device bots, and their brains are real Dart code you write, keyed by
 username exactly like the map above. See
 [Offline play](./offline-play.md#opt-in-the-local-unit).
 
-| `type` | Brain runs | You write it |
-|---|---|---|
-| `engine` | In this module's `botActions`, dispatched by the server | ✅ here, TypeScript |
-| `local` | In the version's `LocalGameRules.botActions`, on the device | ✅ see [Offline play](./offline-play.md), Dart |
-| `external` | On a service you host, woken over a signed webhook | ❌ not in the game module |
+| `type`     | Brain runs                                                  | You write it                                   |
+| ---------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| `engine`   | In this module's `botActions`, dispatched by the server     | ✅ here, TypeScript                            |
+| `local`    | In the version's `LocalGameRules.botActions`, on the device | ✅ see [Offline play](./offline-play.md), Dart |
+| `external` | On a service you host, woken over a signed webhook          | ❌ not in the game module                      |
 
 The Dart `botSeatable` twin filters the bot picker locally with no network
 call, for both server and local seating. It is display-only; the server

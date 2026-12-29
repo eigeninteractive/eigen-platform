@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 13
 title: The client transport
 description: Auth, the generated API client, the error model, how seat identity is resolved before render, and how one WebSocket per game reconciles without ever guessing.
@@ -40,7 +41,7 @@ None of it is game code; a game never opens a socket or resolves an identity.
 - **Errors** are `{ error, code? }`, and `code` is a **generated enum**
   (`ErrorCode`), so `humanize` switches over it exhaustively, and adding a code
   server-side fails the client build until copy exists. `engineCall` converts a
-  server-reported failure into `EngineException`; a failure with *no* response
+  server-reported failure into `EngineException`; a failure with _no_ response
   propagates as the underlying `DioException`, because "the server said no" and
   "the outcome is unknown" mean different things to a state-changing command.
 - **Engine wire enums are forward-readable.** Generated enums map a member an
@@ -127,7 +128,7 @@ means the client missed transitions it would rather show than skip. It fetches
 exactly the missing span with **`GET /games/{id}/frames?from=&to=`** and plays it
 through first, one emission per version, **each carrying the previous envelope**.
 Only the real snapshot may move `status`, `players` and `seq`, so a client that
-missed a finish animates the moves and *then* shows the outcome, rather than
+missed a finish animates the moves and _then_ shows the outcome, rather than
 displaying a finished game while mid-game moves play.
 
 A cold open does not animate: with no predecessor rendered there is nothing to
@@ -161,7 +162,7 @@ Four reasons, none of which is "a socket cannot do it":
   hops. What a socket send saves is one token verification and one Worker
   invocation, at a cadence of one move every few seconds.
 - **Bots have no socket.** An external bot posts to `/bot/action` with an HMAC
-  signature, and the Worker mints the *same* command a human's move mints, with
+  signature, and the Worker mints the _same_ command a human's move mints, with
   the same `expectedVersion` and the same seat verification. That is why there is
   one action path rather than two.
 - **Some commands precede any socket.** `createGame` runs before the Durable
@@ -195,7 +196,7 @@ game code gets non-nullable identity, with no null checks and no loading states.
   identity** ("Deleted User", `player_{index}`) and sets `GamePlayer.isDeleted`.
   **`isDeleted` is the guard**. Never inspect the synthetic `Player.id`, which
   exists only to give the seat a distinct widget key and is not a real user id.
-- **Game identity vs social identity.** Seat identity covers humans *and* bots and
+- **Game identity vs social identity.** Seat identity covers humans _and_ bots and
   is the right tool in game screens and lobby cards. Social features (friend
   search, requests) are human-only and never surface bots. Don't branch on player
   type to decide whether to show identity. Show it uniformly; use the seat's
@@ -210,10 +211,10 @@ game code gets non-nullable identity, with no null checks and no loading states.
 **Shared identity widgets** (`lib/shared/widgets/`, exported from the barrel where
 a game needs them):
 
-| Widget | Use |
-|---|---|
-| `PlayerAvatar` | One seat's avatar: cached network image, initials/person fallback, optional active border, relative-URL resolution. `onTap` optional; leave it unset inside a `ListTile` (the tile's own ink covers the row). |
-| `OverlappingAvatars` | The overlapped row used on game/lobby cards. |
-| `PlayerProfileSheet` | Modal profile: identity, ratings across pools, friendship actions (humans only). Guard with `isDeleted` before opening. |
-| `EmptyStateView` | The illustrated empty state shared by all list screens (home, lobby, history, friends, requests). |
-| `StatusBanner` | The slim full-width banner primitive behind the offline / reconnecting banners. |
+| Widget               | Use                                                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PlayerAvatar`       | One seat's avatar: cached network image, initials/person fallback, optional active border, relative-URL resolution. `onTap` optional; leave it unset inside a `ListTile` (the tile's own ink covers the row). |
+| `OverlappingAvatars` | The overlapped row used on game/lobby cards.                                                                                                                                                                  |
+| `PlayerProfileSheet` | Modal profile: identity, ratings across pools, friendship actions (humans only). Guard with `isDeleted` before opening.                                                                                       |
+| `EmptyStateView`     | The illustrated empty state shared by all list screens (home, lobby, history, friends, requests).                                                                                                             |
+| `StatusBanner`       | The slim full-width banner primitive behind the offline / reconnecting banners.                                                                                                                               |

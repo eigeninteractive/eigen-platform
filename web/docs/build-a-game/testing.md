@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 10
 title: Testing
 description: One fixture file, two language runners, plus the widget and integration layers and the CI that keeps them aligned.
@@ -19,26 +20,46 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 
 ```json
 {
-  "schemaVersion": 1,
-  "cases": [
-    {
-      "kind": "action",
-      "name": "first commit of a round is recorded and hidden",
-      "config": { "targetWins": 1 },
-      "state":  { "round": 1, "wins": [0,0], "commits": [null,null], "lastRound": null },
-      "obs":    { "round": 1, "wins": [0,0], "lastRound": null, "yourMove": null },
-      "pending": [0, 1],
-      "playerIndex": 0,
-      "action": { "move": "rock" },
-      "expected": {
-        "valid": true,
-        "state": { "round": 1, "wins": [0,0], "commits": ["rock",null], "lastRound": null },
-        "pending": [1],
-        "outcome": null,
-        "observation": { "round": 1, "wins": [0,0], "lastRound": null, "yourMove": "rock" }
-      }
-    }
-  ]
+	"schemaVersion": 1,
+	"cases": [
+		{
+			"kind": "action",
+			"name": "first commit of a round is recorded and hidden",
+			"config": { "targetWins": 1 },
+			"state": {
+				"round": 1,
+				"wins": [0, 0],
+				"commits": [null, null],
+				"lastRound": null
+			},
+			"obs": {
+				"round": 1,
+				"wins": [0, 0],
+				"lastRound": null,
+				"yourMove": null
+			},
+			"pending": [0, 1],
+			"playerIndex": 0,
+			"action": { "move": "rock" },
+			"expected": {
+				"valid": true,
+				"state": {
+					"round": 1,
+					"wins": [0, 0],
+					"commits": ["rock", null],
+					"lastRound": null
+				},
+				"pending": [1],
+				"outcome": null,
+				"observation": {
+					"round": 1,
+					"wins": [0, 0],
+					"lastRound": null,
+					"yourMove": "rock"
+				}
+			}
+		}
+	]
 }
 ```
 
@@ -46,14 +67,14 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 `lifecycle`, `transcript`, or `rng`. The two runners read the same file and
 check different things:
 
-| Field | TypeScript runner | Dart runner |
-|---|---|---|
-| `state` | input to `applyAction` | n/a |
-| **`obs`** | ignored | input to `isValidAction` / `previewAction` |
-| `action` | parsed by `schemas.action` | parsed and serialized by the generated rules base |
-| `expected.valid` | `applyAction` throws or not | `isValidAction` |
-| `expected.state` / `pending` / `outcome` | the returned envelope | n/a |
-| `expected.observation` | `computeObservation` output | `previewAction` output, **when non-null** |
+| Field                                    | TypeScript runner           | Dart runner                                       |
+| ---------------------------------------- | --------------------------- | ------------------------------------------------- |
+| `state`                                  | input to `applyAction`      | n/a                                               |
+| **`obs`**                                | ignored                     | input to `isValidAction` / `previewAction`        |
+| `action`                                 | parsed by `schemas.action`  | parsed and serialized by the generated rules base |
+| `expected.valid`                         | `applyAction` throws or not | `isValidAction`                                   |
+| `expected.state` / `pending` / `outcome` | the returned envelope       | n/a                                               |
+| `expected.observation`                   | `computeObservation` output | `previewAction` output, **when non-null**         |
 
 ### `obs` is the field hidden-information games need
 
@@ -65,7 +86,7 @@ produce, and the failure looks like a codec bug rather than a missing field.
 ### `expected.observation` is the shared anchor
 
 Both sides are compared through one recorded value: the TypeScript side must
-*project* to it, and a Dart `previewAction` that returns non-null must *predict*
+_project_ to it, and a Dart `previewAction` that returns non-null must _predict_
 it. A `previewAction` returning null skips the check; that is a correct answer,
 not a gap, so a game like RPS simply has no preview coverage here.
 
@@ -80,22 +101,27 @@ TypeScript runner always checks all four, the same as any other kind, because
 the TypeScript hooks are unconditionally authoritative. The **Dart** runner's
 behavior differs by kind:
 
-| kind | Dart runner |
-|---|---|
+| kind                                      | Dart runner                                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `initialState`, `lifecycle`, `transcript` | Run against the version's `LocalGameRules` **only when it ships one**; a version with no local unit has nothing to check and the case is skipped there |
-| `rng` | Runs **unconditionally**, against `EigenRng` directly — it has no rules unit to call, so it applies even to a version with no local play |
+| `rng`                                     | Runs **unconditionally**, against `EigenRng` directly — it has no rules unit to call, so it applies even to a version with no local play               |
 
 ```jsonc
 {
-  "kind": "initialState",
-  "name": "a best-of-one opens with both seats pending",
-  "config": { "targetWins": 1 },
-  "playerCount": 2,
-  "expected": {
-    "state": { "round": 1, "wins": [0,0], "commits": [null,null], "lastRound": null },
-    "pending": [0, 1],
-    "outcome": null
-  }
+	"kind": "initialState",
+	"name": "a best-of-one opens with both seats pending",
+	"config": { "targetWins": 1 },
+	"playerCount": 2,
+	"expected": {
+		"state": {
+			"round": 1,
+			"wins": [0, 0],
+			"commits": [null, null],
+			"lastRound": null
+		},
+		"pending": [0, 1],
+		"outcome": null
+	}
 }
 ```
 
@@ -108,20 +134,30 @@ idea for `applyLifecycle`, given the engine-built payload (`{"type":
 
 ```jsonc
 {
-  "kind": "lifecycle",
-  "name": "the seat that did commit takes a one-sided timeout",
-  "config": { "targetWins": 1 },
-  "state": { "round": 1, "wins": [0,0], "commits": ["rock",null], "lastRound": null },
-  "pending": [1],
-  "type": "timeout",
-  "expected": {
-    "state": { "round": 1, "wins": [0,0], "commits": ["rock",null], "lastRound": null },
-    "pending": [],
-    "outcome": [
-      { "playerIndex": 0, "result": "win", "placement": 1, "teamIndex": 0 },
-      { "playerIndex": 1, "result": "loss", "placement": 2, "teamIndex": 1 }
-    ]
-  }
+	"kind": "lifecycle",
+	"name": "the seat that did commit takes a one-sided timeout",
+	"config": { "targetWins": 1 },
+	"state": {
+		"round": 1,
+		"wins": [0, 0],
+		"commits": ["rock", null],
+		"lastRound": null
+	},
+	"pending": [1],
+	"type": "timeout",
+	"expected": {
+		"state": {
+			"round": 1,
+			"wins": [0, 0],
+			"commits": ["rock", null],
+			"lastRound": null
+		},
+		"pending": [],
+		"outcome": [
+			{ "playerIndex": 0, "result": "win", "placement": 1, "teamIndex": 0 },
+			{ "playerIndex": 1, "result": "loss", "placement": 2, "teamIndex": 1 }
+		]
+	}
 }
 ```
 
@@ -142,24 +178,24 @@ contract with the Dart runner:
 
 ```jsonc
 {
-  "kind": "transcript",
-  "name": "a best-of-one played to its finish",
-  "config": { "targetWins": 1 },
-  "playerCount": 2,
-  "seed": "rps-twin-transcript",
-  "transitions": [
-    { "kind": "game", "playerIndex": 0, "data": { "move": "rock" } },
-    { "kind": "game", "playerIndex": 1, "data": { "move": "scissors" } }
-  ],
-  "expected": {
-    "version": 2,
-    "status": "finished",
-    "pending": [],
-    "outcome": [
-      { "playerIndex": 0, "result": "win", "placement": 1, "teamIndex": 0 },
-      { "playerIndex": 1, "result": "loss", "placement": 2, "teamIndex": 1 }
-    ]
-  }
+	"kind": "transcript",
+	"name": "a best-of-one played to its finish",
+	"config": { "targetWins": 1 },
+	"playerCount": 2,
+	"seed": "rps-twin-transcript",
+	"transitions": [
+		{ "kind": "game", "playerIndex": 0, "data": { "move": "rock" } },
+		{ "kind": "game", "playerIndex": 1, "data": { "move": "scissors" } }
+	],
+	"expected": {
+		"version": 2,
+		"status": "finished",
+		"pending": [],
+		"outcome": [
+			{ "playerIndex": 0, "result": "win", "placement": 1, "teamIndex": 0 },
+			{ "playerIndex": 1, "result": "loss", "placement": 2, "teamIndex": 1 }
+		]
+	}
 }
 ```
 
@@ -189,8 +225,19 @@ TypeScript kernel's own, so they can only come from running it:
 import { rngFixtureCase, writeRngFixture } from "@eigeninteractive/testkit";
 
 writeRngFixture("src/module/fixtures/v1/rng.json", [
-  rngFixtureCase({ name: "version 0", seed: "twin-fixtures", version: 0, count: 16 }),
-  rngFixtureCase({ name: "seat 1's bot stream", seed: "twin-fixtures", version: 3, seat: 1, count: 16 }),
+	rngFixtureCase({
+		name: "version 0",
+		seed: "twin-fixtures",
+		version: 0,
+		count: 16,
+	}),
+	rngFixtureCase({
+		name: "seat 1's bot stream",
+		seed: "twin-fixtures",
+		version: 3,
+		seat: 1,
+		count: 16,
+	}),
 ]);
 ```
 
@@ -207,7 +254,10 @@ every test run.
 import { twinFixtureTests } from "@eigeninteractive/testkit";
 import gameModule from "../../src/module/index.js";
 
-twinFixtureTests(gameModule, new URL("../../src/module/fixtures/", import.meta.url));
+twinFixtureTests(
+	gameModule,
+	new URL("../../src/module/fixtures/", import.meta.url),
+);
 ```
 
 **Dart**, rides `flutter test`:
@@ -242,7 +292,7 @@ and `computeObservation` masking, because those are exactly where the two halves
 drift. At minimum: one legal move with its expected observation, one illegal
 move, one game-ending move, and one case per `playerLimits` / `ratingPool` /
 `botSeatable` branch. `playerLimits` is worth a case even in a fixed-size game:
-it is the only twin the server *enforces*, so drift there fails creation rather
+it is the only twin the server _enforces_, so drift there fails creation rather
 than a pixel. Grow the suite with the rules.
 
 ## The other layers
@@ -254,8 +304,8 @@ auth. See [Rendering](./rendering.md#testing-the-screen).
 **Integration tests against the real runtime.** Drive the actual Worker (routes +
 Durable Object + D1) with `@cloudflare/vitest-plugin`, using
 `@eigeninteractive/server/testing` to mint local tokens. The engine's own suites cover the
-plumbing (lobby, sockets, timing, finish, ratings, purge) so your job is *your
-game* end to end: a full match, a timeout resolution, a bot game. To see what
+plumbing (lobby, sockets, timing, finish, ratings, purge) so your job is _your
+game_ end to end: a full match, a timeout resolution, a bot game. To see what
 those tests reach, add `@vitest/coverage-v8` and run `vitest run --coverage`;
 V8 coverage is collected inside `workerd` too, so it covers your Durable Object
 code, not only the plain-Node suites.

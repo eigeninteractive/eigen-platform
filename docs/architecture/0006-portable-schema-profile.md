@@ -15,16 +15,16 @@ generator never silently weakens a constraint.
 
 ## Allowed profile
 
-| Area | Allowed |
-| --- | --- |
-| Scalars | `type`, `const`, `enum`; explicit `null` in a type union |
-| Numbers | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
-| Strings | `minLength`, `maxLength`, ECMA-262-compatible `pattern` |
-| Arrays | `items`, `minItems`, `maxItems`, `uniqueItems` |
-| Objects | `properties`, `required`, `additionalProperties: false`, `minProperties`, `maxProperties` |
+| Area        | Allowed                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| Scalars     | `type`, `const`, `enum`; explicit `null` in a type union                                    |
+| Numbers     | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`                  |
+| Strings     | `minLength`, `maxLength`, ECMA-262-compatible `pattern`                                     |
+| Arrays      | `items`, `minItems`, `maxItems`, `uniqueItems`                                              |
+| Objects     | `properties`, `required`, `additionalProperties: false`, `minProperties`, `maxProperties`   |
 | Composition | `oneOf` only for a required string discriminator whose branches use distinct `const` values |
-| Reuse | local `#/$defs/...` references and `$defs` |
-| Annotation | `title`, `description`, `deprecated`, `examples` |
+| Reuse       | local `#/$defs/...` references and `$defs`                                                  |
+| Annotation  | `title`, `description`, `deprecated`, `examples`                                            |
 
 Every object schema MUST explicitly use `additionalProperties: false`. Numbers
 mapped to Dart `int` MUST be integers within the interoperable safe integer
@@ -112,7 +112,7 @@ output requirement 3 above ("validation that enforces every accepted profile
 keyword") is not met. The generator enforces types, enums, `required`, and
 nullability; it ignores `minItems`, `maxItems`, `minimum`, `maximum`, `pattern`,
 `minLength`, `multipleOf`, and `uniqueItems`. So a fixed-length array is now
-*described* correctly and still not *checked* client-side. That is a strictly
+_described_ correctly and still not _checked_ client-side. That is a strictly
 smaller hole than before — the server remains authoritative and rejects the
 payload — but it is the next piece of this RFC to build, together with the
 below/equal/above boundary tests this record already specifies.

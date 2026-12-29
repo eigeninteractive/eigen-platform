@@ -3,12 +3,12 @@
 The reference documentation for the engine lives at **https://eigeninteractive.com**
 and is the source of truth. Retrieve it rather than relying on memory:
 
-| What | Where |
-|---|---|
-| Index of every page | `https://eigeninteractive.com/llms.txt` |
-| Everything in one file | `https://eigeninteractive.com/llms-full.txt` |
-| Any page as Markdown | append `.md` to its URL |
-| HTTP contract (OpenAPI 3.1) | `https://eigeninteractive.com/openapi.json` |
+| What                        | Where                                        |
+| --------------------------- | -------------------------------------------- |
+| Index of every page         | `https://eigeninteractive.com/llms.txt`      |
+| Everything in one file      | `https://eigeninteractive.com/llms-full.txt` |
+| Any page as Markdown        | append `.md` to its URL                      |
+| HTTP contract (OpenAPI 3.1) | `https://eigeninteractive.com/openapi.json`  |
 
 The docs are task-first, and each page covers **both halves** of a task, the
 TypeScript rules and the Dart client, because they are one change.
@@ -38,11 +38,11 @@ For all limits and quotas, retrieve from the product's `/platform/limits/` page.
 
 ## Commands
 
-| Command | Purpose |
-|---------|---------|
-| `npx wrangler dev` | Local development |
-| `npx wrangler deploy` | Deploy to Cloudflare |
-| `npx wrangler types` | Generate TypeScript types |
+| Command               | Purpose                   |
+| --------------------- | ------------------------- |
+| `npx wrangler dev`    | Local development         |
+| `npx wrangler deploy` | Deploy to Cloudflare      |
+| `npx wrangler types`  | Generate TypeScript types |
 
 Run `wrangler types` after changing bindings in wrangler.jsonc.
 

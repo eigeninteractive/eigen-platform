@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 2
 title: Shape of the system
 description: Four packages split by trust and purity, one Worker with three request spaces, and the path a single move takes through them.
@@ -95,4 +96,4 @@ The critical discipline: between reading storage and writing it, the DO does
 **no non-storage `await`**. The read → pure-kernel-decision → single
 synchronous SQLite transaction runs entirely under the input gate, so no other
 command can interleave. Every network effect (socket fan-out, D1 writes, bot
-wakes) happens *after* the commit, where interleaving is harmless.
+wakes) happens _after_ the commit, where interleaving is harmless.

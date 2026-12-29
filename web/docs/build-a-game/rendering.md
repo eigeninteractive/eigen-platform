@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 5
 title: Rendering the game
 description: buildContent and everything it receives, the frame model that makes animation sound, and how to hide latency without lying, plus the server-side cues that feed it.
@@ -26,17 +27,17 @@ stays explicit.
 One object rather than a long parameter list, so adding engine data later never
 breaks every game's signature. All JSON parsing is already done.
 
-| Member | Meaning |
-|---|---|
-| `config` | The parsed config, immutable for the whole game. Cast to your type. |
-| `frame` | The per-event snapshot: `observation`, `pendingPlayers`, `version`, `timing`. |
-| `transition` | The step into `frame` (`from`, `to`), or **null when there is nothing to animate**. |
-| `gameStatus`, `outcomes` | Lifecycle status; per-seat results (empty until finished). |
-| `actionPending` | True while a submit awaits its confirming frame; disable input on it. |
-| `onAction(json)` | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error. |
-| `onInvalidAction()` | Call when `isValidAction` rejects a tap. **The engine owns the haptic**, so never import `flutter/services.dart` to pick one yourself. |
-| `playersContext` | Resolved identities, keyed by seat; `mySeat` delegates to it. |
-| `isReplay` | True when stepping a finished game frame by frame. |
+| Member                   | Meaning                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `config`                 | The parsed config, immutable for the whole game. Cast to your type.                                                                    |
+| `frame`                  | The per-event snapshot: `observation`, `pendingPlayers`, `version`, `timing`.                                                          |
+| `transition`             | The step into `frame` (`from`, `to`), or **null when there is nothing to animate**.                                                    |
+| `gameStatus`, `outcomes` | Lifecycle status; per-seat results (empty until finished).                                                                             |
+| `actionPending`          | True while a submit awaits its confirming frame; disable input on it.                                                                  |
+| `onAction(json)`         | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error.                 |
+| `onInvalidAction()`      | Call when `isValidAction` rejects a tap. **The engine owns the haptic**, so never import `flutter/services.dart` to pick one yourself. |
+| `playersContext`         | Resolved identities, keyed by seat; `mySeat` delegates to it.                                                                          |
+| `isReplay`               | True when stepping a finished game frame by frame.                                                                                     |
 
 Identity is resolved **before** the screen renders, so `playersContext[seat]` is
 non-nullable: no loading states, no null checks. A participant whose account was
@@ -45,7 +46,7 @@ never on the synthetic id.
 
 During replay `gameStatus` is `finished` for every frame and `outcomes` is
 populated only on the final one, so a win banner appears at the end rather than
-part-way through. A game never *needs* `isReplay` to stay correct, since the
+part-way through. A game never _needs_ `isReplay` to stay correct, since the
 frame is a real observation and `onAction` is inert. It exists for replay-only
 presentation.
 
@@ -56,7 +57,7 @@ that sound:
 
 1. **You see every frame, in order.** Every move (yours, an opponent's, a bot's,
    a timeout resolution) arrives as its own frame, so "animate the change
-   between the previous frame and this one" holds for *all* transitions. The one
+   between the previous frame and this one" holds for _all_ transitions. The one
    exception is a cold load, where the stream starts at the latest frame with no
    predecessor.
 2. **The observation tells you what happened, so do not diff frames.** Diffing
@@ -89,7 +90,7 @@ state when a newer frame lands.
 
 One version can hold more than one visual event: a round resolving may reveal
 both commits, score them, and deal again. The frame is the atomic unit of
-*truth*, but it is the **script** for several animation steps, so embed an
+_truth_, but it is the **script** for several animation steps, so embed an
 ordered `events` list in the observation and sequence it locally.
 
 The rule that keeps this honest: **the list is presentation order, never a second
@@ -104,7 +105,7 @@ Because diffing cannot recover causality, `computeObservation` receives a
 (`{ kind: "game", data, playerIndex }`, a lifecycle event, or `null` for the
 opening frame).
 
-Embed whatever cues a seat is *permitted* to see into that seat's `data`: a
+Embed whatever cues a seat is _permitted_ to see into that seat's `data`: a
 `lastMove` field, an `events` list, RPS's `lastRound` reveal. Because the
 embedding happens inside the projection, **visibility stays game-controlled**,
 and replay frames carry the same cues, so one animation pipeline serves live play
@@ -122,7 +123,7 @@ Needs no bookkeeping at all. Lift the piece on tap, slide it, play the sound,
 show the throw you chose, all in local widget state, resolved when the server
 frame lands. `actionPending` already marks the in-flight window.
 
-This is what RPS does, because it is all RPS *can* do:
+This is what RPS does, because it is all RPS _can_ do:
 
 ```dart
 setState(() => _submitting = move);
@@ -141,11 +142,11 @@ Pairs the Dart twin's `previewAction` with the `ActionSubmitResult` that
 `onAction` returns. Compute the predicted observation locally, render it while
 the request is in flight, and let the result tell you what the stream will do:
 
-| Result | What it guarantees | What to do |
-|---|---|---|
-| `committed` | The confirming frame is the **next** frame this seat receives; versions are serial, so nothing commits in between. | Clear the prediction when it arrives. |
-| `rejected` | The move did not commit and **no frame is coming**. | Revert. The engine has already surfaced the error. |
-| `unconfirmed` | The request failed in transit; the server may or may not have committed it. | Revert. If it did commit, its frame arrives over the socket and re-applies. |
+| Result        | What it guarantees                                                                                                 | What to do                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `committed`   | The confirming frame is the **next** frame this seat receives; versions are serial, so nothing commits in between. | Clear the prediction when it arrives.                                       |
+| `rejected`    | The move did not commit and **no frame is coming**.                                                                | Revert. The engine has already surfaced the error.                          |
+| `unconfirmed` | The request failed in transit; the server may or may not have committed it.                                        | Revert. If it did commit, its frame arrives over the socket and re-applies. |
 
 Predict only the actor's own moves; opponents' moves always arrive as server
 frames. And `previewAction` returning null is always correct: see

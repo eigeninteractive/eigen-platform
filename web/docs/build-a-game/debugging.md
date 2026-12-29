@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 11
 title: Debugging a live game
 description: How to look inside a running game's two stores, the D1 index and its own Durable Object, with eigen-inspect, Wrangler's local explorer, raw SQLite and Drizzle Studio.
@@ -65,15 +66,15 @@ Diagnosis     ready and not started: 2/2 seats filled. Nothing happens until the
 
 Reading that top to bottom:
 
-| Line | What it tells you |
-|---|---|
-| `D1 index` | What discovery and history will show. Absent means the create never landed. |
-| `Durable Object` | Whether a session exists at all. A created-but-untouched lobby has none: the DO is created lazily by the first command or socket. |
-| `DO meta` | The authoritative status. An unset `rngSeed` proves no start has committed, whatever D1 says. |
-| `alarm` | The armed turn deadline. `none armed` is correct for an untimed game and a bug for a timed one mid-turn. |
-| `Timeline` | Every committed version with its cause, state, pending seats and which seats hold a stored frame. `(compacted)` frames are normal on a finished game, which re-projects for replay. |
-| `Diagnosis` | The next event the game is waiting for. |
-| `Mirror drift` | Present only when the two stores disagree, naming the DO as authoritative. |
+| Line             | What it tells you                                                                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `D1 index`       | What discovery and history will show. Absent means the create never landed.                                                                                                         |
+| `Durable Object` | Whether a session exists at all. A created-but-untouched lobby has none: the DO is created lazily by the first command or socket.                                                   |
+| `DO meta`        | The authoritative status. An unset `rngSeed` proves no start has committed, whatever D1 says.                                                                                       |
+| `alarm`          | The armed turn deadline. `none armed` is correct for an untimed game and a bug for a timed one mid-turn.                                                                            |
+| `Timeline`       | Every committed version with its cause, state, pending seats and which seats hold a stored frame. `(compacted)` frames are normal on a finished game, which re-projects for replay. |
+| `Diagnosis`      | The next event the game is waiting for.                                                                                                                                             |
+| `Mirror drift`   | Present only when the two stores disagree, naming the DO as authoritative.                                                                                                          |
 
 Two lines are worth recognising on sight. **`Mirror drift`** means a mirror
 write was lost: the game is fine, the lists are stale.
@@ -104,12 +105,12 @@ import { LocalStore } from "@eigeninteractive/testkit/local-state";
 
 const store = LocalStore.open();
 try {
-  const game = store.game(gameId);
-  expect(game?.meta?.status).toBe("active");
-  expect(game?.transitions.at(-1)?.pending).toEqual([1]);
-  expect(game?.diagnosis.mirrorDrift).toEqual([]);
+	const game = store.game(gameId);
+	expect(game?.meta?.status).toBe("active");
+	expect(game?.transitions.at(-1)?.pending).toEqual([1]);
+	expect(game?.diagnosis.mirrorDrift).toEqual([]);
 } finally {
-  store.close();
+	store.close();
 }
 ```
 
@@ -179,10 +180,12 @@ config away. Point `schema` at the store you want and `url` at the file:
 import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
-  dialect: "sqlite",
-  // For one game's session, use .../server/src/do/schema.ts and a DO file.
-  schema: "node_modules/@eigeninteractive/server/src/d1/schema.ts",
-  dbCredentials: { url: "file:.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite" },
+	dialect: "sqlite",
+	// For one game's session, use .../server/src/do/schema.ts and a DO file.
+	schema: "node_modules/@eigeninteractive/server/src/d1/schema.ts",
+	dbCredentials: {
+		url: "file:.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite",
+	},
 });
 ```
 
@@ -206,11 +209,11 @@ your `.wrangler` state. Nothing about your game needs to change.
 
 ## What to check when
 
-| Symptom | Where to look |
-|---|---|
-| A game will not start | `pnpm inspect game <id>`: read `DO meta` status and `Diagnosis`. A start is explicit and creator-only. |
-| A game vanished from a list | The index. A private game is never in the public lobby; check `access` and `status`, then look for `Mirror drift`. |
-| A turn never times out | `alarm`. No alarm beside a non-null `deadline` on the newest transition is the bug, though any command on the game re-derives and re-arms it; an untimed game arms nothing by design. |
-| A finished game shows no ratings | `outbox`. Surviving rows mean the D1 apply has not landed. |
-| A move was refused | `commands`, one receipt per committed command: its `principal_id`, the `command_id` from the caller's `Idempotency-Key`, the canonical `request` it was committed with, and the `response` a matching retry replays. |
-| Seats look wrong | Compare `roster` (authoritative) against `participants` (mirror). |
+| Symptom                          | Where to look                                                                                                                                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A game will not start            | `pnpm inspect game <id>`: read `DO meta` status and `Diagnosis`. A start is explicit and creator-only.                                                                                                               |
+| A game vanished from a list      | The index. A private game is never in the public lobby; check `access` and `status`, then look for `Mirror drift`.                                                                                                   |
+| A turn never times out           | `alarm`. No alarm beside a non-null `deadline` on the newest transition is the bug, though any command on the game re-derives and re-arms it; an untimed game arms nothing by design.                                |
+| A finished game shows no ratings | `outbox`. Surviving rows mean the D1 apply has not landed.                                                                                                                                                           |
+| A move was refused               | `commands`, one receipt per committed command: its `principal_id`, the `command_id` from the caller's `Idempotency-Key`, the canonical `request` it was committed with, and the `response` a matching retry replays. |
+| Seats look wrong                 | Compare `roster` (authoritative) against `participants` (mirror).                                                                                                                                                    |

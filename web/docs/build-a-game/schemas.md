@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 2
 title: Payload types
 description: Declare state, observation, action, and config once and generate immutable Dart payloads from the game contract.
@@ -8,12 +9,12 @@ description: Declare state, observation, action, and config once and generate im
 
 One TypeScript declaration is authoritative for all four game payloads:
 
-| Payload | Worker uses it for | Flutter uses it for |
-|---|---|---|
-| `state` | persisted authoritative state | never received |
-| `observation` | the seat/public projection | rendering and preview |
-| `action` | validating submitted moves | constructing/submitting moves |
-| `config` | validating creation settings | creation and rendering |
+| Payload       | Worker uses it for            | Flutter uses it for           |
+| ------------- | ----------------------------- | ----------------------------- |
+| `state`       | persisted authoritative state | never received                |
+| `observation` | the seat/public projection    | rendering and preview         |
+| `action`      | validating submitted moves    | constructing/submitting moves |
+| `config`      | validating creation settings  | creation and rendering        |
 
 The schemas must implement both Standard Schema validation and Standard JSON
 Schema emission. Zod 4 does:
@@ -22,18 +23,28 @@ Schema emission. Zod 4 does:
 import { z } from "zod";
 
 const moveSchema = z.enum(["rock", "paper", "scissors"]).meta({ id: "Move" });
-const stateSchema = z.object({ round: z.int(), commits: z.array(moveSchema.nullable()) })
-  .meta({ id: "State" });
-const observationSchema = z.object({
-  round: z.int(),
-  yourMove: moveSchema.nullable().optional(),
-}).meta({ id: "Observation" });
+const stateSchema = z
+	.object({ round: z.int(), commits: z.array(moveSchema.nullable()) })
+	.meta({ id: "State" });
+const observationSchema = z
+	.object({
+		round: z.int(),
+		yourMove: moveSchema.nullable().optional(),
+	})
+	.meta({ id: "Observation" });
 const actionSchema = z.object({ move: moveSchema }).meta({ id: "Action" });
-const configSchema = z.object({ targetWins: z.int().min(1) }).meta({ id: "Config" });
+const configSchema = z
+	.object({ targetWins: z.int().min(1) })
+	.meta({ id: "Config" });
 
 export const rules: GameRules<State, Observation, Action, Config> = {
-  schemas: { state: stateSchema, observation: observationSchema, action: actionSchema, config: configSchema },
-  // hooks…
+	schemas: {
+		state: stateSchema,
+		observation: observationSchema,
+		action: actionSchema,
+		config: configSchema,
+	},
+	// hooks…
 };
 ```
 
@@ -53,9 +64,9 @@ schema means the app accepts moves the server rejects.
 
 Two idioms need the portable spelling rather than the obvious one:
 
-| Want | Use | Not |
-|---|---|---|
-| a fixed-length array | `z.array(x).length(2)` | `z.tuple([x, x])` |
+| Want                   | Use                                            | Not                                     |
+| ---------------------- | ---------------------------------------------- | --------------------------------------- |
+| a fixed-length array   | `z.array(x).length(2)`                         | `z.tuple([x, x])`                       |
 | a small set of numbers | `z.int().min(0).max(1)` or `z.literal([0, 1])` | `z.union([z.literal(0), z.literal(1)])` |
 
 `z.tuple` emits `prefixItems`, which constrains only the listed positions and
@@ -88,8 +99,8 @@ The Worker owns the deterministic artifact. Default-export its module from
 
 ```json
 {
-  "eigen": { "game": "Rps" },
-  "scripts": { "contract": "eigen-contract" }
+	"eigen": { "game": "Rps" },
+	"scripts": { "contract": "eigen-contract" }
 }
 ```
 

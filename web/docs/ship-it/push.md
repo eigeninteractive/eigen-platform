@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 5
 title: Push notifications (FCM)
 description: Native notification channels, FID registration, safe category fallback, and the browser service worker and VAPID path.
@@ -11,13 +12,13 @@ Push is infra-owned; game code never registers anything. On startup the service:
 1. Creates the Android notification channels, so users get per-category
    system-level control:
 
-   | Channel | Importance | iOS level | Sent for |
-   |---|---|---|---|
-   | `your_turn` | High | `timeSensitive` | A seat newly becomes pending |
-   | `game_updates` | Default | `active` | A game becomes ready or finishes |
-   | `game_invites` | Default | `active` | A friends-access game is created |
-   | `social_notifications` | Low | `active` | Friend request / accepted |
-   | `general` | Default | `active` | Unknown or uncategorized messages |
+   | Channel                | Importance | iOS level       | Sent for                          |
+   | ---------------------- | ---------- | --------------- | --------------------------------- |
+   | `your_turn`            | High       | `timeSensitive` | A seat newly becomes pending      |
+   | `game_updates`         | Default    | `active`        | A game becomes ready or finishes  |
+   | `game_invites`         | Default    | `active`        | A friends-access game is created  |
+   | `social_notifications` | Low        | `active`        | Friend request / accepted         |
+   | `general`              | Default    | `active`        | Unknown or uncategorized messages |
 
    `your_turn` is also the manifest default channel, so a system-delivered
    background notification with no explicit channel lands somewhere sensible.
@@ -115,6 +116,6 @@ the engine names the resource, so the engine provides it.
 To use your own silhouette, add
 `android/app/src/main/res/drawable/ic_notification.xml` to the app. Android
 resolves resources in the application module's favour over a library's, so
-declaring that name *is* the override, with nothing to delete and no `tools:replace`.
+declaring that name _is_ the override, with nothing to delete and no `tools:replace`.
 It is a `<vector>`, so no per-density variants are needed, and
 `flutter_launcher_icons` does **not** generate it.

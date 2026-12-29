@@ -1,4 +1,5 @@
 ---
+
 title: Privacy Policy
 description: How eigeninteractive.com handles data when you visit.
 ---

@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 12
 title: The app shell
 description: Package layout, startup order, local persistence, offline UX, navigation, analytics, guests and haptics, all infra-owned.
@@ -35,7 +36,7 @@ import and app-shell dependency from `eigen_flutter`.
 `shell/test/architecture_test.dart` proves the full product consumes only the
 supported lower-layer barrel and does not reach into `eigen_api` or Firebase.
 `firebase/test/architecture_test.dart` separately proves the optional adapter
-does not depend on the shell. Generated *models* remain domain vocabulary; the
+does not depend on the shell. Generated _models_ remain domain vocabulary; the
 capability to make a request stays inside `eigen_client`.
 
 A consuming app is a standard Flutter app with the game under `lib/game/`:
@@ -86,7 +87,7 @@ in step with the shell when players adjust their text size.
 initial event is missed:
 
 1. Listen to auth state (`listenManual`, before anything can emit).
-2. **Register the notification navigation listener *before* calling
+2. **Register the notification navigation listener _before_ calling
    `initialize()`**. The terminated-state tap arrives on a broadcast stream, so
    a listener attached after init misses it.
 3. Keep the native splash up until auth resolves; if authenticated, also await
@@ -101,7 +102,7 @@ initial event is missed:
 On **sign-in** the same handler identifies the user to analytics, tags the
 account as guest or registered, and registers this install for push, all
 fire-and-forget so none of them delays first paint. Registration is driven by
-*auth state* rather than by the notification service's one-time init, because
+_auth state_ rather than by the notification service's one-time init, because
 the row maps a **user** to a device, and an in-session sign-in or account switch
 must re-register. Nothing is pre-warmed: the screens read the replica, and
 signing in is itself a sync trigger.
@@ -180,9 +181,9 @@ Two disciplines make this safe:
   why deleting an account deletes it deliberately rather than as cleanup, and
   why a browser is offered the chance to keep it (below).
 - **Replays are the one bounded thing.** The 200 most recently opened ended
-online games keep their frames; beyond that a replay is fetched again when it is
-opened. Games still in play, and games played on this device, keep every frame.
-An app that wants a different number sets it:
+  online games keep their frames; beyond that a replay is fetched again when it is
+  opened. Games still in play, and games played on this device, keep every frame.
+  An app that wants a different number sets it:
 
 ```dart
 AppConfig(
@@ -196,8 +197,8 @@ In a browser that stores the replica in IndexedDB, the whole replica is held in
 memory while the app is open, which is the reason to keep fewer there.
 
 **A schema change ships a migration.** The tables are versioned and their
-  schema is dumped into `dart/eigen_client/drift_schemas/`, which CI checks;
-  there is no "drop it and refetch" path, because some of it cannot be refetched.
+schema is dumped into `dart/eigen_client/drift_schemas/`, which CI checks;
+there is no "drop it and refetch" path, because some of it cannot be refetched.
 
 Theme choice, notification reconciliation markers and the in-app review counter
 are small preferences rather than replicated data, and stay in
@@ -238,7 +239,7 @@ branches on it, because no screen reads the network.
   being offline changes where data comes from, not whether the app works.
 - A **game played on the server**, offline, shows the board as the replica last
   saw it, says so, and holds its controls still through the same `actionPending`
-  state a move in flight uses. A socket failing while the device *does* report a
+  state a move in flight uses. A socket failing while the device _does_ report a
   network (a blip, or a network with no internet) is the **reconnecting**
   banner instead.
 - A **game played on this device** shows neither. Nothing about it needs a
@@ -361,7 +362,7 @@ Two implementation rules that keep these honest:
 
 - **Side effects use `listenManual` in `initState`, never `ref.listen` in
   `build`**, so they don't re-fire on widget rebuilds.
-- **Fire only on a *witnessed* transition.** `game_started` requires a previous
+- **Fire only on a _witnessed_ transition.** `game_started` requires a previous
   status of `waiting`/`ready`, so opening an already-active game doesn't
   re-count. `game_finished` requires a previous **empty** outcomes list, which
   covers both re-fire paths: reopening a finished game from History (previous is
@@ -378,7 +379,7 @@ can play immediately. Guest capability is deliberately narrowed **server-side**,
 and the client's job is only to not offer what will be refused:
 
 - Guests **may** play, including solo vs bots (which comes out unrated). Solo is
-  a guest's first-run experience and is *not* gated.
+  a guest's first-run experience and is _not_ gated.
 - Guests **may not** create friends-access games, join rated games, or use social
   features at all.
 - The Social drawer destination stays **visible but disabled** rather than hidden,
@@ -412,10 +413,10 @@ outcome, and `selectionClick` via the `onInvalidAction` callback the game calls
 when `isValidAction` rejects a tap. Centralising the choice is what makes
 intensity a single future setting rather than a scattered one.
 
-**In-app updates (Android)** run on resume via Play Core. If an *immediate*
+**In-app updates (Android)** run on resume via Play Core. If an _immediate_
 update is allowed and no game is active, the full-screen update runs; if a game is
 active it is **skipped and retried next resume**, never silently downgraded to a
-flexible update, and never interrupting a game. A *flexible* update downloads in
+flexible update, and never interrupting a game. A _flexible_ update downloads in
 the background and surfaces a "new version ready, Restart" snackbar. The
 mid-game gate reads the current route (`/game/` sits outside the shell navigator,
 so a prefix check is reliable). The notifier exposes state rather than showing the

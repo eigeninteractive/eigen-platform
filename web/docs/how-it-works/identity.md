@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 8
 title: Identity & the social graph
 description: Firebase ID tokens verified in-worker, guest accounts, usernames, and the friends/blocking model.
@@ -60,13 +61,13 @@ recovered from `initiated_by`.
 - **Requests.** `POST /friends/requests {targetUserId}` inserts a `pending`
   row, unless the target already has a pending request out to the caller, in
   which case it **auto-accepts** (sending back is accepting). `accept`
-  transitions the request the *other* party initiated. `DELETE /friends/{id}`
+  transitions the request the _other_ party initiated. `DELETE /friends/{id}`
   is the single idempotent unfriend / withdraw / decline. All writes require a
   **registered** caller, and a friend target must be registered too (a guest is a
   throwaway identity).
 - **Blocking.** `POST /friends/{id}/block` overwrites any pending/accepted row
   (or creates one) as `blocked`, recording the blocker in `initiated_by`. A block
-  in *either* direction refuses new requests; only the blocker can `unblock`.
+  in _either_ direction refuses new requests; only the blocker can `unblock`.
 - **Search.** `GET /users/search?q=` is a case-insensitive substring match on
   username or display name, excluding the caller, guests, and anyone in a blocked
   relationship with the caller, ranked exact → prefix → substring. `LIKE` today,

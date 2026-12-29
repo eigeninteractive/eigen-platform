@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 6
 title: Store release
 description: Android release hardening, the app's CI pipeline and its secrets, and the fastlane lanes that upload a binary and deliberately nothing else.
@@ -73,15 +74,15 @@ The four app declarations are public. Commit the production
 when environments differ. Do not place these values in a secret store merely
 because they are injected at build time.
 
-| CI input | Used for |
-|---|---|
-| `API_BASE_URL`, `GOOGLE_WEB_CLIENT_ID`, `APP_HOST`, `FIREBASE_VAPID_KEY` | `app-config.json` |
-| `FIREBASE_OPTIONS_DART_BASE64` | `lib/firebase_options.dart` |
-| `FIREBASE_WEB_CONFIG_JS_BASE64` | `web/firebase-config.js` |
-| `GOOGLE_SERVICES_JSON_BASE64` | `android/app/google-services.json` (build only) |
-| `GOOGLE_SERVICE_INFO_PLIST_BASE64` | the iOS equivalent, when iOS CI is added |
-| `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | signing |
-| `GOOGLE_PLAY_JSON_KEY` | fastlane `upload_to_play_store` |
+| CI input                                                                 | Used for                                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------- |
+| `API_BASE_URL`, `GOOGLE_WEB_CLIENT_ID`, `APP_HOST`, `FIREBASE_VAPID_KEY` | `app-config.json`                               |
+| `FIREBASE_OPTIONS_DART_BASE64`                                           | `lib/firebase_options.dart`                     |
+| `FIREBASE_WEB_CONFIG_JS_BASE64`                                          | `web/firebase-config.js`                        |
+| `GOOGLE_SERVICES_JSON_BASE64`                                            | `android/app/google-services.json` (build only) |
+| `GOOGLE_SERVICE_INFO_PLIST_BASE64`                                       | the iOS equivalent, when iOS CI is added        |
+| `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`      | signing                                         |
+| `GOOGLE_PLAY_JSON_KEY`                                                   | fastlane `upload_to_play_store`                 |
 
 `firebase_options.dart`, `firebase-config.js`, `google-services.json`, and
 `firebase.json` contain client identifiers, not service-account credentials.
@@ -97,7 +98,7 @@ credentials remain secrets. Encode files for CI with
   lanes (`upload_to_play_store` with the built AAB), an `Appfile` with the
   `package_name`, and a `Gemfile` pinning the fastlane gem.
 - **Per-app setup**: create an upload keystore and add the four signing secrets;
-  create a Google Play service account with the *Release* permission and add its
+  create a Google Play service account with the _Release_ permission and add its
   JSON as `GOOGLE_PLAY_JSON_KEY`; set `applicationId` and bundle id as the app's
   own store identity.
 - **The first upload must be done by hand in the Play Console** to create the

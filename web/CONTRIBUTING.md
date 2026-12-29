@@ -25,21 +25,21 @@ The documentation is **task-first**, and this is the rule that matters most:
 
 A game is a TypeScript module and a Dart module, and changing one almost always
 means changing the other. Splitting the docs by repository, a "server" section
-and a "client" section, put a single task like *handle hidden information* on
+and a "client" section, put a single task like _handle hidden information_ on
 two pages that never referenced each other's code, and made the server look like
 the product and the client like an appendix. Do not reintroduce that split.
 
-| Directory | What it is |
-|---|---|
-| `docs/getting-started/` | Run both halves, then read both halves |
-| `docs/build-a-game/` | One page per task, TypeScript **and** Dart on each |
-| `docs/ship-it/` | Getting it in front of players: deploy, configure, links, branding, push, store |
-| `docs/how-it-works/` | Explanation only; a game can be built without reading any of it |
-| `docs/reference/` | Lookup, mostly generated |
+| Directory               | What it is                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `docs/getting-started/` | Run both halves, then read both halves                                          |
+| `docs/build-a-game/`    | One page per task, TypeScript **and** Dart on each                              |
+| `docs/ship-it/`         | Getting it in front of players: deploy, configure, links, branding, push, store |
+| `docs/how-it-works/`    | Explanation only; a game can be built without reading any of it                 |
+| `docs/reference/`       | Lookup, mostly generated                                                        |
 
 When a page needs only one language, say so explicitly rather than leaving the
 reader to wonder whether the other half was forgotten. The hooks page ends each
-hook with *what reaches the client*; the bots page states outright that
+hook with _what reaches the client_; the bots page states outright that
 client-side bots do not exist.
 
 Two things this repo is deliberately **not** for: the release process of the
@@ -58,9 +58,9 @@ sibling categories that share a label.
 compatibility shims. Two of them are things people type from habit, and neither
 is a build error; the page just renders wrong:
 
-| Write | Not |
-|---|---|
-| `:::tip[A title]` | `:::tip A title` |
+| Write               | Not                  |
+| ------------------- | -------------------- |
+| `:::tip[A title]`   | `:::tip A title`     |
 | `{/* a comment */}` | `<!-- a comment -->` |
 
 The admonition form is the one that bites. Without the shim the unbracketed
@@ -251,16 +251,16 @@ Cloudflare's asset server answers every request and no Worker script runs.
 
 Cloudflare build settings:
 
-| Setting | Value |
-|---|---|
-| Root directory | `web` |
-| Build command | `pnpm build` |
-| Deploy command | `pnpm exec wrangler deploy` |
-| Production branch | `main` |
-| Non-production branch builds | off |
-| Build watch paths | include `web/*` |
-| Build cache | off |
-| Build variables | none |
+| Setting                      | Value                       |
+| ---------------------------- | --------------------------- |
+| Root directory               | `web`                       |
+| Build command                | `pnpm build`                |
+| Deploy command               | `pnpm exec wrangler deploy` |
+| Production branch            | `main`                      |
+| Non-production branch builds | off                         |
+| Build watch paths            | include `web/*`             |
+| Build cache                  | off                         |
+| Build variables              | none                        |
 
 Only changes under `web/` trigger a build, so a change elsewhere (including the
 root `docs/`) does not redeploy the site.

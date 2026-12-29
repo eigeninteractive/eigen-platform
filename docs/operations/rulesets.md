@@ -8,16 +8,16 @@ configuration.
 
 The `main` ruleset targets `~DEFAULT_BRANCH` and has no bypass actors.
 
-| Rule | Setting |
-| --- | --- |
-| Changes must use a pull request | Required |
-| Required approvals | 0 |
-| Allowed merge method | Squash |
-| Review threads | Must be resolved |
-| Required status check | `check`, strict/up to date |
-| Linear history | Required |
-| Force pushes | Blocked |
-| Branch deletion | Blocked |
+| Rule                            | Setting                    |
+| ------------------------------- | -------------------------- |
+| Changes must use a pull request | Required                   |
+| Required approvals              | 0                          |
+| Allowed merge method            | Squash                     |
+| Review threads                  | Must be resolved           |
+| Required status check           | `check`, strict/up to date |
+| Linear history                  | Required                   |
+| Force pushes                    | Blocked                    |
+| Branch deletion                 | Blocked                    |
 
 Zero approvals is deliberate for a solo-maintained, early-stage project. A pull
 request still provides a reviewable diff, runs the gate before merge, and keeps

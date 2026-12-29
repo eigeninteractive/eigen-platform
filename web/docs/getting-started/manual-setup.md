@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 4
 title: Set up without the scaffolder
 description: Create the Worker and Flutter halves by hand, in one repository or two, using only the published EigenInteractive packages and game-contract.json.
@@ -56,9 +57,12 @@ would otherwise ignore a fixture-only edit:
 import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
-  test: {
-    forceRerunTriggers: [...configDefaults.forceRerunTriggers, "**/src/module/fixtures/**/*.json"],
-  },
+	test: {
+		forceRerunTriggers: [
+			...configDefaults.forceRerunTriggers,
+			"**/src/module/fixtures/**/*.json",
+		],
+	},
 });
 ```
 
@@ -96,16 +100,16 @@ Add the game name and contract commands to `package.json`:
 
 ```json
 {
-  "type": "module",
-  "eigen": { "game": "My Game" },
-  "scripts": {
-    "contract": "eigen-contract",
-    "contract:check": "eigen-contract --check",
-    "dev": "wrangler dev",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "wrangler types && tsc --noEmit"
-  }
+	"type": "module",
+	"eigen": { "game": "My Game" },
+	"scripts": {
+		"contract": "eigen-contract",
+		"contract:check": "eigen-contract --check",
+		"dev": "wrangler dev",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"typecheck": "wrangler types && tsc --noEmit"
+	}
 }
 ```
 

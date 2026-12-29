@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 2
 title: Configuration
 description: Both halves of a deployment's runtime config. The Worker's bindings and secrets, the app's AppConfig, and the Firebase project they share.
@@ -31,19 +32,19 @@ product IDs are public configuration; verification credentials and webhook
 secrets remain Worker secrets. See [Monetization](../build-a-game/monetization.md)
 for the complete setup.
 
-| Kind | Name | Required | What it enables |
-|---|---|---|---|
-| Durable Object | `GameDO` (SQLite storage, via the `exports` field) | **yes** | The per-game session + history |
-| D1 database | any binding | **yes** | Identity, social, bots, ratings, summaries. Uses the engine's migration directory and pattern below |
-| Cron trigger | daily | **yes** in practice | The guest purge, abandoned-game reap, and read-model reconciliation. Without it those three backstops never run |
-| Assets | `ASSETS` → `./public` | **yes for web** | Flutter bundle, served directly unless a path is in `run_worker_first` |
-| R2 bucket | any binding | optional | Avatar uploads (`avatars` config block) |
-| Var | `FIREBASE_PROJECT_ID` | **yes** | Token verification, and the only thing it needs. Written by scaffolding from the configured project; empty ⇒ every authed request 500s |
-| Var | `WEB_APP_ORIGIN` | **yes for web** | Canonical Flutter origin used for absolute notification click links and automatically trusted for cross-origin browser REST and WebSocket requests |
-| Secret | `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY` | **yes** | Push (FCM) **and** the Identity-Toolkit admin delete used by account deletion |
-| Secret | `SOCKET_TICKET_SECRET` | **yes** | Signs the 60-second game-scoped credentials used by WebSocket upgrades; at least 32 characters |
-| Secret | `BOT_SIGNING_SECRET` | optional | External bots (the per-bot HMAC is derived from it) |
-| Secret | `OPS_TOKEN` | optional | The operator surface (`/api/ops`). Unset ⇒ every route there answers 404 |
+| Kind           | Name                                               | Required            | What it enables                                                                                                                                    |
+| -------------- | -------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durable Object | `GameDO` (SQLite storage, via the `exports` field) | **yes**             | The per-game session + history                                                                                                                     |
+| D1 database    | any binding                                        | **yes**             | Identity, social, bots, ratings, summaries. Uses the engine's migration directory and pattern below                                                |
+| Cron trigger   | daily                                              | **yes** in practice | The guest purge, abandoned-game reap, and read-model reconciliation. Without it those three backstops never run                                    |
+| Assets         | `ASSETS` → `./public`                              | **yes for web**     | Flutter bundle, served directly unless a path is in `run_worker_first`                                                                             |
+| R2 bucket      | any binding                                        | optional            | Avatar uploads (`avatars` config block)                                                                                                            |
+| Var            | `FIREBASE_PROJECT_ID`                              | **yes**             | Token verification, and the only thing it needs. Written by scaffolding from the configured project; empty ⇒ every authed request 500s             |
+| Var            | `WEB_APP_ORIGIN`                                   | **yes for web**     | Canonical Flutter origin used for absolute notification click links and automatically trusted for cross-origin browser REST and WebSocket requests |
+| Secret         | `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`   | **yes**             | Push (FCM) **and** the Identity-Toolkit admin delete used by account deletion                                                                      |
+| Secret         | `SOCKET_TICKET_SECRET`                             | **yes**             | Signs the 60-second game-scoped credentials used by WebSocket upgrades; at least 32 characters                                                     |
+| Secret         | `BOT_SIGNING_SECRET`                               | optional            | External bots (the per-bot HMAC is derived from it)                                                                                                |
+| Secret         | `OPS_TOKEN`                                        | optional            | The operator surface (`/api/ops`). Unset ⇒ every route there answers 404                                                                           |
 
 Set both fields on the engine's D1 binding in `wrangler.jsonc`. Wrangler reads
 Drizzle Kit's nested migration folders directly:
@@ -130,13 +131,13 @@ flutter build appbundle --release \
   --dart-define-from-file=app-config.json
 ```
 
-| Var | Required | Purpose |
-|---|---|---|
-| `API_BASE_URL` | **yes** | Origin of the Worker: scheme + host only, **no path, no trailing slash**. Routes carry their own `/api/engine` prefix; the socket is this origin with `ws`/`wss`. |
-| `GOOGLE_WEB_CLIENT_ID` | yes | Google Sign-In. Both platforms use the *web* client, so an Android-only app still needs it. |
-| `APP_HOST` | optional | This game's hostname, without scheme. In the default deployment it is the host part of `API_BASE_URL`; it enables invite/replay sharing and legal links. `/download` is the native install page. |
-| `AUTH_DOMAIN` | optional | Firebase Auth's own domain, without scheme, overriding the project default. Cosmetic and web-only: it is the hostname Google's account chooser names during sign-in. **Not `APP_HOST`**; it must be a Firebase Hosting domain. See [Deploy the web app](./deploy-the-web-app.md#the-hostname-players-see-when-they-sign-in). |
-| `FIREBASE_VAPID_KEY` | **yes for web** | Public FCM Web Push key from the same Firebase project. An empty key is a web startup configuration error. Android does not consume it. |
+| Var                    | Required        | Purpose                                                                                                                                                                                                                                                                                                                      |
+| ---------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_BASE_URL`         | **yes**         | Origin of the Worker: scheme + host only, **no path, no trailing slash**. Routes carry their own `/api/engine` prefix; the socket is this origin with `ws`/`wss`.                                                                                                                                                            |
+| `GOOGLE_WEB_CLIENT_ID` | yes             | Google Sign-In. Both platforms use the _web_ client, so an Android-only app still needs it.                                                                                                                                                                                                                                  |
+| `APP_HOST`             | optional        | This game's hostname, without scheme. In the default deployment it is the host part of `API_BASE_URL`; it enables invite/replay sharing and legal links. `/download` is the native install page.                                                                                                                             |
+| `AUTH_DOMAIN`          | optional        | Firebase Auth's own domain, without scheme, overriding the project default. Cosmetic and web-only: it is the hostname Google's account chooser names during sign-in. **Not `APP_HOST`**; it must be a Firebase Hosting domain. See [Deploy the web app](./deploy-the-web-app.md#the-hostname-players-see-when-they-sign-in). |
+| `FIREBASE_VAPID_KEY`   | **yes for web** | Public FCM Web Push key from the same Firebase project. An empty key is a web startup configuration error. Android does not consume it.                                                                                                                                                                                      |
 
 These values are embedded in the Android binary or downloaded web bundle and
 must never be treated as secrets. `EigenFlutterScope` validates the server values;
@@ -149,13 +150,13 @@ in Worker secrets.
 Scaffolding fills in what it can, so a fresh project does not start from four
 empty strings. What it leaves is what no CLI can produce.
 
-| Var | In a fresh scaffold | Where to get it |
-|---|---|---|
-| `API_BASE_URL` | `http://localhost:8787` | Already correct for local development. At deploy time it becomes the custom domain the Worker is attached to. |
-| `GOOGLE_WEB_CLIENT_ID` | filled in after `firebase:configure`, when there is one to copy | Firebase Console → Authentication → Sign-in method → Google → **Web SDK configuration**. It is also the `"client_type": 3` entry of `app/android/app/google-services.json`. |
-| `FIREBASE_VAPID_KEY` | empty | Firebase Console → Project settings → **Cloud Messaging** → Web configuration, **Generate key pair** if the list is empty. Web Push certificates are not served by the Firebase CLI, so this is always a manual copy. |
-| `APP_HOST` | empty | Your hostname once you have one. Leave it empty locally; sharing links are simply off. |
-| `AUTH_DOMAIN` | empty | Nothing to get, and most games never set it. Empty means sign-in uses the Firebase project's own domain, which works everywhere. |
+| Var                    | In a fresh scaffold                                             | Where to get it                                                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_BASE_URL`         | `http://localhost:8787`                                         | Already correct for local development. At deploy time it becomes the custom domain the Worker is attached to.                                                                                                         |
+| `GOOGLE_WEB_CLIENT_ID` | filled in after `firebase:configure`, when there is one to copy | Firebase Console → Authentication → Sign-in method → Google → **Web SDK configuration**. It is also the `"client_type": 3` entry of `app/android/app/google-services.json`.                                           |
+| `FIREBASE_VAPID_KEY`   | empty                                                           | Firebase Console → Project settings → **Cloud Messaging** → Web configuration, **Generate key pair** if the list is empty. Web Push certificates are not served by the Firebase CLI, so this is always a manual copy. |
+| `APP_HOST`             | empty                                                           | Your hostname once you have one. Leave it empty locally; sharing links are simply off.                                                                                                                                |
+| `AUTH_DOMAIN`          | empty                                                           | Nothing to get, and most games never set it. Empty means sign-in uses the Firebase project's own domain, which works everywhere.                                                                                      |
 
 An empty `GOOGLE_WEB_CLIENT_ID` after a successful `firebase:configure` means
 one thing: **the Google sign-in provider was never enabled**. Firebase creates
@@ -198,7 +199,7 @@ and connect different adapters through `package:eigen_flutter/adapters.dart`.
 1. **Create the project**, either at console.firebase.google.com or by letting
    step 2 do it: the first run offers to. The two differ in one respect. Only
    the console's create flow links a Google Analytics account, so a project
-   created through the CLI reports *"Google Analytics not enabled for Project"*
+   created through the CLI reports _"Google Analytics not enabled for Project"_
    and Firebase Analytics events have nowhere to land. Link one afterwards
    under Settings → Integrations → Google Analytics. Telemetry collection is
    disabled unless the app explicitly passes an enabling
@@ -228,7 +229,7 @@ and connect different adapters through `package:eigen_flutter/adapters.dart`.
    ```
 
    Scaffolding runs this step already, so on a project created with the two
-   CLIs installed and signed in this is the command for *changing* the
+   CLIs installed and signed in this is the command for _changing_ the
    configuration rather than establishing it. Only `create-eigen-game
    --no-firebase`, or answering yes when it asked whether to scaffold without
    the tooling, leaves it for here.
@@ -263,7 +264,7 @@ and connect different adapters through `package:eigen_flutter/adapters.dart`.
    all public app identifiers, none of them are git-ignored, and Android and
    web builds fail without them. The Firebase secrets are the Worker's
    service-account email and private key, which never appear in `app/`.
-3. **Add SHA fingerprints** to the Android app. `flutterfire` does *not* do this,
+3. **Add SHA fingerprints** to the Android app. `flutterfire` does _not_ do this,
    and Google Sign-In validates the calling app's certificate at runtime:
    - **Now:** the debug key, so Sign-In works in dev builds.
 
@@ -274,7 +275,7 @@ and connect different adapters through `package:eigen_flutter/adapters.dart`.
 
    - **After the first Play upload:** the **Play App Signing** certificate
      (Play Console → Release → Setup → App signing). Play re-signs your bundle
-     with *their* key, so the app on users' devices is not signed with yours.
+     with _their_ key, so the app on users' devices is not signed with yours.
      **omitting this is why Sign-In "works in dev and fails in production."**
 4. Enable **Crashlytics** for Android and verify **Cloud Messaging** is on.
    Crashlytics has no Flutter web implementation; use your hosting/browser
@@ -309,12 +310,12 @@ These are instance-specific Firebase configuration files. They contain public
 app identifiers, not service-account secrets; either commit the correct
 environment's files or reconstruct them in CI:
 
-| File | Platform |
-|---|---|
-| `lib/firebase_options.dart` | Dart, all platforms |
-| `android/app/google-services.json` | Android native |
-| `web/firebase-config.js` | Generated public Web config for the messaging worker |
-| `firebase.json` | FlutterFire CLI metadata and selected Firebase app IDs |
+| File                               | Platform                                               |
+| ---------------------------------- | ------------------------------------------------------ |
+| `lib/firebase_options.dart`        | Dart, all platforms                                    |
+| `android/app/google-services.json` | Android native                                         |
+| `web/firebase-config.js`           | Generated public Web config for the messaging worker   |
+| `firebase.json`                    | FlutterFire CLI metadata and selected Firebase app IDs |
 
 Web Push also requires the app-owned
 `web/firebase-messaging-sw.js`. A service worker runs outside Dart and cannot
@@ -438,7 +439,7 @@ VALUES (lower(hex(randomblob(16))), 'practice_ai', 'Practice AI', 'local', 1, 0,
 server owns, so the offline picker lists registry rows whose username this build
 ships a brain for, and an app with none simply offers no on-device play. The row
 above is the narrow case; the useful one is an `engine` row whose username has a
-brain on *both* sides, which is then one bot playable on the server and on the
+brain on _both_ sides, which is then one bot playable on the server and on the
 device. See [Offline play](../build-a-game/offline-play.md).
 
 `type` is CHECK-enforced against the transport it implies: an `external` bot

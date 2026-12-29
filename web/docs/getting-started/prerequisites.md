@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 1
 title: Prerequisites
 description: The system-level tools an EigenInteractive game needs (Node, a package manager, Flutter, the Android and web toolchains, and the Cloudflare and Firebase accounts), with one command block that verifies the lot.
@@ -25,12 +26,12 @@ page.
 This much is enough to scaffold a project, write rules in both languages, and
 run every test. No account, no device, no Android SDK.
 
-| Tool | Version | Why |
-| --- | --- | --- |
-| [Node.js](https://nodejs.org/en/download) | 22 or newer | Runs the scaffolder, `wrangler`, and the Worker's tests |
-| [pnpm](https://pnpm.io/installation) *or* npm | any current release | pnpm is the default the scaffolder assumes; npm works identically |
-| [Flutter](https://docs.flutter.dev/get-started/install) | 3.50 or newer, bringing Dart 3.14 or newer | The app half, the Dart rules twin, and the payload generator |
-| [Git](https://git-scm.com/downloads) | any | Flutter uses it internally, and it is your project's history |
+| Tool                                                    | Version                                    | Why                                                               |
+| ------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| [Node.js](https://nodejs.org/en/download)               | 22 or newer                                | Runs the scaffolder, `wrangler`, and the Worker's tests           |
+| [pnpm](https://pnpm.io/installation) _or_ npm           | any current release                        | pnpm is the default the scaffolder assumes; npm works identically |
+| [Flutter](https://docs.flutter.dev/get-started/install) | 3.50 or newer, bringing Dart 3.14 or newer | The app half, the Dart rules twin, and the payload generator      |
+| [Git](https://git-scm.com/downloads)                    | any                                        | Flutter uses it internally, and it is your project's history      |
 
 Dart is not a separate install. It ships inside Flutter, and
 `flutter --version` prints both.
@@ -110,11 +111,11 @@ chrome` drives directly. It is the fastest loop and the one to start with.
 
 **Android** needs the full mobile toolchain:
 
-| Tool | Version | Notes |
-| --- | --- | --- |
-| [Android Studio](https://developer.android.com/studio) | current | The simplest way to get the SDK, platform tools and an emulator. The command-line tools alone also work |
-| Android SDK | API 36 to compile | The app's `minSdk` is 24, so it runs on Android 7.0 and later |
-| [JDK](https://adoptium.net/temurin/releases/) | 17 or newer | Gradle compiles against Java 17. Android Studio bundles one |
+| Tool                                                   | Version           | Notes                                                                                                   |
+| ------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| [Android Studio](https://developer.android.com/studio) | current           | The simplest way to get the SDK, platform tools and an emulator. The command-line tools alone also work |
+| Android SDK                                            | API 36 to compile | The app's `minSdk` is 24, so it runs on Android 7.0 and later                                           |
+| [JDK](https://adoptium.net/temurin/releases/)          | 17 or newer       | Gradle compiles against Java 17. Android Studio bundles one                                             |
 
 Do not install these by hand and hope. `flutter doctor` inspects all of it and
 tells you exactly what is missing. See below.
@@ -129,7 +130,7 @@ platform yourself later; it simply is not set up for you.
 
 **A [Cloudflare account](https://dash.cloudflare.com/sign-up)** for the Worker,
 its D1 database and its Durable Objects. Free to start, and the one thing on
-this page genuinely not needed until you deploy. You do *not* install `wrangler`
+this page genuinely not needed until you deploy. You do _not_ install `wrangler`
 globally: a scaffolded project depends on it directly, and `wrangler login`
 authenticates through your browser on first use.
 

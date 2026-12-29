@@ -1,4 +1,5 @@
 ---
+
 sidebar_position: 3
 title: Your first game
 description: Rock–Paper–Scissors in both languages. The rules that decide, the screen that draws, and the fixture file that keeps them agreeing.
@@ -7,7 +8,7 @@ description: Rock–Paper–Scissors in both languages. The rules that decide, t
 # Your first game
 
 Rock–Paper–Scissors is the reference implementation, and it is deliberately the
-*hardest* small case: both players commit at the same time, and neither may see
+_hardest_ small case: both players commit at the same time, and neither may see
 the other's throw. Simultaneous turns, hidden information, and, as it turns out,
 nothing worth predicting.
 
@@ -79,7 +80,7 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
 }
 ```
 
-Everything that makes RPS *RPS* is in `computeObservation`, and it is entirely
+Everything that makes RPS _RPS_ is in `computeObservation`, and it is entirely
 about what it leaves out.
 
 ## The screen that draws
@@ -134,7 +135,7 @@ throw is not hidden by the UI; **it is not in the bytes that reach the device**.
 The cost of that on the client is one nullable field, because
 `computeObservation` emits a second shape for replay. That is the entire cost.
 
-### Hiding *pending* is what makes simultaneous play correct
+### Hiding _pending_ is what makes simultaneous play correct
 
 `pendingPlayers: pending.filter((s) => s === seat)` looks like a detail. It is
 the mechanism.
@@ -142,7 +143,7 @@ the mechanism.
 Because a hidden commit does not change your projected view, the engine's
 same-view rule accepts your in-flight submission even though it was computed
 against an older version, so both players can commit in either order and both
-land. When the *second* commit resolves the round, the reveal changes every
+land. When the _second_ commit resolves the round, the reveal changes every
 seat's view, so a stale submission is correctly rejected.
 
 No lock, no "both players ready" check, no retry. You chose what each seat sees,
@@ -158,8 +159,8 @@ reveal with a new score. Predicting either would be wrong half the time.
 
 The board still feels instant: it holds the tapped move in widget state and
 resolves it against the `ActionSubmitResult` the submit returns. That is optimism
-about *your own action*, which you can always know, rather than about *the
-resulting position*, which here you cannot.
+about _your own action_, which you can always know, rather than about _the
+resulting position_, which here you cannot.
 
 ## The file that keeps them agreeing
 
@@ -167,21 +168,36 @@ Both repos carry a byte-identical `fixtures/v1/rps.json`, and both run it:
 
 ```json
 {
-  "kind": "action",
-  "name": "first commit of a round is recorded and hidden",
-  "config": { "targetWins": 1 },
-  "state":  { "round": 1, "wins": [0,0], "commits": [null,null], "lastRound": null },
-  "obs":    { "round": 1, "wins": [0,0], "lastRound": null, "yourMove": null },
-  "pending": [0, 1],
-  "playerIndex": 0,
-  "action": { "move": "rock" },
-  "expected": {
-    "valid": true,
-    "state": { "round": 1, "wins": [0,0], "commits": ["rock",null], "lastRound": null },
-    "pending": [1],
-    "outcome": null,
-    "observation": { "round": 1, "wins": [0,0], "lastRound": null, "yourMove": "rock" }
-  }
+	"kind": "action",
+	"name": "first commit of a round is recorded and hidden",
+	"config": { "targetWins": 1 },
+	"state": {
+		"round": 1,
+		"wins": [0, 0],
+		"commits": [null, null],
+		"lastRound": null
+	},
+	"obs": { "round": 1, "wins": [0, 0], "lastRound": null, "yourMove": null },
+	"pending": [0, 1],
+	"playerIndex": 0,
+	"action": { "move": "rock" },
+	"expected": {
+		"valid": true,
+		"state": {
+			"round": 1,
+			"wins": [0, 0],
+			"commits": ["rock", null],
+			"lastRound": null
+		},
+		"pending": [1],
+		"outcome": null,
+		"observation": {
+			"round": 1,
+			"wins": [0, 0],
+			"lastRound": null,
+			"yourMove": "rock"
+		}
+	}
 }
 ```
 
@@ -196,4 +212,4 @@ contract/generator checks that carry the authored server fixtures into the app.
 ## Next
 
 Read [The contract](../build-a-game/the-contract.md) for what you write and what
-the engine owns, then work down the *Build a game* section in order.
+the engine owns, then work down the _Build a game_ section in order.
