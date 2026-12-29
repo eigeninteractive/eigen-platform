@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -118,13 +118,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       }
 
       final picker = ImagePicker();
-      final file = await picker.pickImage(source: source, maxWidth: 1024);
+      final file = await picker.pickImage(source: source);
       if (file == null || !mounted) return;
 
       final cropped = await _cropImage(file.path);
       if (cropped == null || !mounted) return;
 
       final bytes = await cropped.readAsBytes();
+      if (!mounted) return;
       await ref.read(profileEditorProvider.notifier).uploadAvatar(bytes);
 
       if (mounted) {
@@ -147,6 +148,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     return ImageCropper().cropImage(
       sourcePath: sourcePath,
+      // Bound the finished square on every platform. Keep the source detail
+      // available while the player zooms in, then encode for uploadAvatar.
+      maxWidth: 1024,
+      maxHeight: 1024,
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 90,
       aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
       uiSettings: [
         AndroidUiSettings(

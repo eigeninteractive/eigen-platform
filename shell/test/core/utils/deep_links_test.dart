@@ -16,7 +16,7 @@ void main() {
     });
 
     test('returns null when appHost is null', () {
-      check(gameInviteLink('ABC123', appHost: null)).isNull();
+      check(gameInviteLink('ABC123', appHost: null)).isNull;
     });
   });
 
@@ -32,7 +32,7 @@ void main() {
     });
 
     test('returns null when appHost is null', () {
-      check(legalPageUrl('/privacy', appHost: null)).isNull();
+      check(legalPageUrl('/privacy', appHost: null)).isNull;
     });
   });
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
@@ -179,81 +179,127 @@ class _LobbyTabContent extends ConsumerStatefulWidget {
 
 class _LobbyTabContentState extends ConsumerState<_LobbyTabContent>
     with AutomaticKeepAliveClientMixin {
-  late final PagingController<String, GameSummary> _pagingController;
-
-  /// The cursor for the page after the one most recently fetched, or null once
-  /// the server has said the list is exhausted. The empty string is "no cursor
-  /// yet", i.e. the first page; it cannot be null, because null is how this API
-  /// says there are no more pages.
-  String? _nextKey = '';
-
-  /// Reload from the top.
-  ///
-  /// The cursor lives beside the controller rather than inside it, so the two
-  /// have to be reset together - refreshing without clearing the cursor would
-  /// refetch page one and then continue paging from wherever the last scroll
-  /// had reached. This screen has five refresh affordances (the toolbar button,
-  /// pull-to-refresh, the error retry, and a game being joined or cancelled),
-  /// which is exactly why this is a method rather than five copies of two
-  /// lines.
-  void _refresh() {
-    _nextKey = '';
-    _pagingController.refresh();
-  }
+  PagingState<String?, GameSummary> _pages = const PagingState.initial();
+  String? _nextCursor;
 
   @override
   bool get wantKeepAlive => true;
 
-  @override
-  void initState() {
-    super.initState();
-    _pagingController = PagingController<String, GameSummary>(
-      getNextPageKey: (state) => _nextKey,
-      fetchPage: (key) async {
-        final cursor = key.isEmpty ? null : key;
-        final page = widget.mode == _LobbyMode.public
-            ? await ref.read(gameRepositoryProvider).getLobby(cursor: cursor)
-            : await ref
-                  .read(socialRepositoryProvider)
-                  .getFriendsGames(cursor: cursor);
-        _nextKey = page.nextCursor;
-        return page.games;
-      },
-    );
-    _pagingController.addListener(_onPagingError);
-  }
+  Future<void> _refresh() => _fetchPage(refresh: true);
 
-  void _onPagingError() {
+  Future<void> _fetchPage({bool refresh = false}) async {
     if (!mounted) return;
-    if (_pagingController.value.status == PagingStatus.subsequentPageError) {
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              humanize(_pagingController.value.error ?? 'Unknown error'),
-            ),
-            action: SnackBarAction(
-              label: 'Retry',
-              onPressed: _pagingController.fetchNextPage,
-            ),
-          ),
-        );
+    if (refresh) {
+      _pages = const PagingState.initial();
+      _nextCursor = null;
     }
-  }
+    if (_pages.isLoading || !_pages.hasNextPage) return;
 
-  @override
-  void dispose() {
-    _pagingController
-      ..removeListener(_onPagingError)
-      ..dispose();
-    super.dispose();
+    // The server returns the next cursor alongside the rows. Commit both
+    // together, only if a refresh hasn't replaced this request in the meantime.
+    final cursor = _nextCursor;
+    final loading = _pages.copyWith(isLoading: true, error: null);
+    setState(() => _pages = loading);
+    try {
+      final page = widget.mode == _LobbyMode.public
+          ? await ref.read(gameRepositoryProvider).getLobby(cursor: cursor)
+          : await ref
+                .read(socialRepositoryProvider)
+                .getFriendsGames(cursor: cursor);
+      if (!mounted || !identical(_pages, loading)) return;
+      setState(() {
+        _nextCursor = page.nextCursor;
+        _pages = loading.copyWith(
+          keys: [...loading.keys, cursor],
+          pages: [...loading.pages, page.games],
+          hasNextPage: page.nextCursor != null,
+          isLoading: false,
+        );
+      });
+    } on Exception catch (error) {
+      if (!mounted || !identical(_pages, loading)) return;
+      setState(() => _pages = loading.copyWith(isLoading: false, error: error));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final colorScheme = Theme.of(context).colorScheme;
+
+    Widget buildPages(BoxConstraints constraints, AppWindowClass windowClass) {
+      final builderDelegate = PagedChildBuilderDelegate<GameSummary>(
+        animateTransitions: true,
+        itemBuilder: (context, item, index) => _GameCard(
+          key: ValueKey(item.id),
+          game: item,
+          onCancelled: _refresh,
+          onJoined: _refresh,
+        ),
+        noItemsFoundIndicatorBuilder: (_) => EmptyStateView(
+          icon: Icons.sports_esports_outlined,
+          title: 'No open games right now',
+          message: switch (widget.mode) {
+            _LobbyMode.friends => 'None of your friends have an open game.',
+            _LobbyMode.public => 'Be the first to start one.',
+          },
+          cta: 'Create Game',
+          onCta: () => showDialog(
+            context: context,
+            useSafeArea: true,
+            builder: (_) => const NewGameDialog(),
+          ),
+        ),
+        newPageErrorIndicatorBuilder: (_, error) => Center(
+          child: TextButton(
+            onPressed: _fetchPage,
+            child: Text('${humanize(error)} — Retry'),
+          ),
+        ),
+        firstPageErrorIndicatorBuilder: (_, error) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 48, color: colorScheme.error),
+              const SizedBox(height: 16),
+              Text(humanize(error)),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _refresh, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      );
+      final useGrid = shouldUseCardGrid(
+        windowClass: windowClass,
+        textScaler: MediaQuery.textScalerOf(context),
+      );
+      if (!useGrid) {
+        return ConstrainedContentPane(
+          maxWidth: 720,
+          child: PagedListView<String?, GameSummary>.separated(
+            state: _pages,
+            fetchNextPage: _fetchPage,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            builderDelegate: builderDelegate,
+          ),
+        );
+      }
+      return PagedGridView<String?, GameSummary>(
+        state: _pages,
+        fetchNextPage: _fetchPage,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        gridDelegate: responsiveCardGridDelegate(
+          availableWidth: constraints.maxWidth - 32,
+          maxCrossAxisExtent: 580,
+          mainAxisExtent: 140,
+          twoColumnWidth: 1000,
+        ),
+        builderDelegate: builderDelegate,
+      );
+    }
 
     return AdaptiveLayoutBuilder(
       builder: (context, constraints, windowClass) => Column(
@@ -271,86 +317,8 @@ class _LobbyTabContentState extends ConsumerState<_LobbyTabContent>
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () async => _refresh(),
-              child: PagingListener(
-                controller: _pagingController,
-                builder: (context, state, fetchNextPage) {
-                  final builderDelegate =
-                      PagedChildBuilderDelegate<GameSummary>(
-                        animateTransitions: true,
-                        itemBuilder: (context, item, index) => _GameCard(
-                          key: ValueKey(item.id),
-                          game: item,
-                          onCancelled: _refresh,
-                          onJoined: _refresh,
-                        ),
-                        noItemsFoundIndicatorBuilder: (_) => EmptyStateView(
-                          icon: Icons.sports_esports_outlined,
-                          title: 'No open games right now',
-                          message: switch (widget.mode) {
-                            _LobbyMode.friends =>
-                              'None of your friends have an open game.',
-                            _LobbyMode.public => 'Be the first to start one.',
-                          },
-                          cta: 'Create Game',
-                          onCta: () => showDialog(
-                            context: context,
-                            useSafeArea: true,
-                            builder: (_) => const NewGameDialog(),
-                          ),
-                        ),
-                        firstPageErrorIndicatorBuilder: (_) => Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.error_outline,
-                                size: 48,
-                                color: colorScheme.error,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(humanize(state.error ?? 'Unknown error')),
-                              const SizedBox(height: 16),
-                              FilledButton(
-                                onPressed: _refresh,
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                  final useGrid = shouldUseCardGrid(
-                    windowClass: windowClass,
-                    textScaler: MediaQuery.textScalerOf(context),
-                  );
-                  if (!useGrid) {
-                    return ConstrainedContentPane(
-                      maxWidth: 720,
-                      child: PagedListView<String, GameSummary>.separated(
-                        state: state,
-                        fetchNextPage: fetchNextPage,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        builderDelegate: builderDelegate,
-                      ),
-                    );
-                  }
-                  return PagedGridView<String, GameSummary>(
-                    state: state,
-                    fetchNextPage: fetchNextPage,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    gridDelegate: responsiveCardGridDelegate(
-                      availableWidth: constraints.maxWidth - 32,
-                      maxCrossAxisExtent: 580,
-                      mainAxisExtent: 140,
-                      twoColumnWidth: 1000,
-                    ),
-                    builderDelegate: builderDelegate,
-                  );
-                },
-              ),
+              onRefresh: _refresh,
+              child: buildPages(constraints, windowClass),
             ),
           ),
         ],

@@ -90,7 +90,7 @@ void main() {
             check(frame).isNotNull();
             check(frame!.version).equals(1);
             check(frame.observation).equals(const ExampleObservation(1));
-            check(frame.timing.deadline).isNull();
+            check(frame.timing.deadline).isNull;
           });
     });
 
@@ -112,7 +112,7 @@ void main() {
             final frame = container.read(
               replayFrameAtProvider(gameId: 'g1', index: 9),
             );
-            check(frame).isNull();
+            check(frame).isNull;
           });
     });
   });
