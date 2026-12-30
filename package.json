@@ -7,7 +7,6 @@
     "check:server": "./tool/check.sh server",
     "check:flutter": "./tool/check.sh flutter",
     "check:web": "./tool/check.sh web",
-    "contracts:check": "node tool/check-contracts.mjs",
     "dart-releases:check": "node tool/check-dart-releases.mjs"
   },
   "devDependencies": {

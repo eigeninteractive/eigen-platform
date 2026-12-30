@@ -52,7 +52,7 @@ The target logical modules are:
 | Generated Dart protocol | wire DTOs/codecs/validators                                       | Flutter, Riverpod, Firebase           |
 | Pure Dart client        | transport ports, coordinator, cache model                         | Flutter, Riverpod, Firebase           |
 | Flutter adapter         | Riverpod/widgets/navigation integration points                    | Firebase unless using its adapter     |
-| Firebase adapter        | Firebase auth, messaging, analytics implementations               | game rules                            |
+| Firebase adapter        | Optional messaging and telemetry                                  | game rules                            |
 | Optional shell          | opinionated product screens and flows                             | authoritative business rules          |
 | Generator/testkit       | contracts, fixtures, scaffolding and conformance                  | production credentials                |
 

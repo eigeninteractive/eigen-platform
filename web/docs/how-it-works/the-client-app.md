@@ -26,7 +26,7 @@ shell/lib/
 └── shared/                  # shell-only presentation
 firebase/lib/
 ├── eigen_firebase.dart      # initializeEigenFirebase(...)
-└── src/                     # Auth, telemetry, push, and configuration CLI
+└── src/                     # Telemetry, push, and configuration CLI
 ```
 
 The layering rule is enforced by a test, not convention:
@@ -47,20 +47,20 @@ my_app/
 ├── app-config.json          # public Android + web build-time values
 ├── lib/
 │   ├── main.dart            # ~30-line composition root
-│   ├── firebase_options.dart
+│   ├── optional_services.dart  # empty initializer until push is enabled
 │   └── game/
-│       ├── game_module.dart # versions map + creation/about UI
+│       ├── module.dart      # versions map + creation/about UI
 │       └── v1/              # one folder per schemaVersion
 ├── test/game/twin_fixtures_test.dart
 ├── web/
-│   ├── firebase-config.js  # generated for the messaging service worker
+│   ├── firebase-config.js  # populated only for messaging
 │   └── firebase-messaging-sw.js
-├── android/ ios/ …
+├── android/
 ├── assets/icon/             # icon.png + icon_foreground.png
 └── fastlane/                # Fastfile + Appfile
 ```
 
-`dart run eigen_firebase:configure_firebase` generates FlutterFire's platform
+Optional `npm run firebase:configure` generates FlutterFire's platform
 files and `web/firebase-config.js` from the same selected Firebase app. The
 service worker remains app-owned because it runs outside the Dart isolate, but
 its identifiers are not hand-maintained.
@@ -83,57 +83,27 @@ in step with the shell when players adjust their text size.
 
 ## App startup
 
-`AppStartup` wires the singletons the shell depends on, in a fixed order so no
-initial event is missed:
+1. `runEigenShell` validates the public [build configuration](../ship-it/configure.md#the-app),
+   initializes Flutter, preserves the splash and installs the auth and HTTP
+   providers. Optional messaging and telemetry initialize here.
+2. `runApp` starts routing. The router and `AppStartup` share one session
+   restoration. Sign-in buttons come from the build. A fresh Android install
+   makes no authentication request until a player chooses a method.
+3. A browser checks its HttpOnly cookie with `GET /api/auth/session`. Without
+   a cached player this runs in the background while the login screen is usable.
+   A stored Android credential or a cached browser player is checked before
+   opening that player's data.
+4. After restoration the splash waits up to two seconds for a signed-in
+   player's profile. Sign-in starts sync and resumes any pending deep link.
+   Optional push registration never asks for permission at startup.
 
-1. Listen to auth state (`listenManual`, before anything can emit).
-2. **Register the notification navigation listener _before_ calling
-   `initialize()`**. The terminated-state tap arrives on a broadcast stream, so
-   a listener attached after init misses it.
-3. Keep the native splash up until auth resolves; if authenticated, also await
-   the profile, **capped at 2 s**. The replica answers immediately once the
-   account has synced on this device; a device that has never synced waits for
-   the cap, and `FlutterNativeSplash.remove()` still runs in `finally` so the
-   home screen opens with a loading profile.
-4. An `AppLifecycleListener` reconciles OS/browser notification permission,
-   FCM registration and the server's installation row, and polls for an Android
-   in-app update on every resume.
+A transport failure can reopen a cached [device replica](#the-device-replica)
+offline. An expired session or an HTTP error leaves the player signed out.
+Creating a guest or signing in requires a reachable Worker.
 
-On **sign-in** the same handler identifies the user to analytics, tags the
-account as guest or registered, and registers this install for push, all
-fire-and-forget so none of them delays first paint. Registration is driven by
-_auth state_ rather than by the notification service's one-time init, because
-the row maps a **user** to a device, and an in-session sign-in or account switch
-must re-register. Nothing is pre-warmed: the screens read the replica, and
-signing in is itself a sync trigger.
-
-Notification initialization **never requests permission**. The first time a
-player is successfully seated in a multiplayer waiting room, the shell explains
-the concrete value (game ready, turn and result alerts) and exposes an explicit
-**Enable notifications** action. That action owns the system/browser prompt.
-Choosing **Not now** is respected: future waiting rooms use a quiet inline
-action, while Settings remains a secondary fallback. Failed joins, spectators
-and solo games never trigger the education sheet. The shell resolves four
-permission states:
-
-- **unavailable**: Web Push is unsupported in this browser;
-- **promptable**: the player has not made a decision;
-- **enabled**: permission and FCM registration can be reconciled;
-- **blocked**: open Android system settings, or explain how to use browser site
-  settings.
-
-This extra state is necessary on Android 13+, where Firebase reports `denied`
-both before the first request and after a denial. One install-local marker
-records only a user-initiated system request, so a fresh install still gets an
-**Enable** button; another ensures the explanatory modal appears only once.
-Blocked native users get an explicit system-Settings action and blocked web
-users get browser site-settings guidance. Granted permission calls Firebase's
-FID-based `register()` flow and then upserts the installation. FID rotation,
-sign-in and app resume all retry that reconciliation; revoking permission
-removes the stale server installation row without deleting the Firebase
-installation itself.
-
-The splash is **infra-owned**: a game never calls `FlutterNativeSplash.remove()`.
+See [identity](./identity.md) for session storage, explicit guest upgrades
+and account switching. On resume the shell reconciles sync, notification
+permissions, purchases and update checks.
 
 ## The device replica
 
@@ -327,9 +297,9 @@ See [Deep links & domain configuration](../ship-it/deep-links.md).
 
 ## Analytics & crash reporting
 
-Both are **adapter-owned**: game rules and widgets never import a Firebase
-package or fire provider-specific events. The standard app chooses
-`eigen_firebase`; an embedded app can omit it and receives no-op analytics.
+Both are **adapter-owned**: the shell defaults to no-op analytics. Enable
+`eigen_firebase` separately for telemetry and messaging. Game rules and
+widgets use the same interfaces in either configuration.
 
 `AnalyticsService` is an abstract interface over primitives (`String`, `int`,
 `bool`) that never imports `features/` types; call sites convert enums to
@@ -337,8 +307,8 @@ strings. The Firebase implementation lives in `eigen_firebase` behind a
 keepAlive provider override. Call sites remain provider-neutral and the service
 is trivially faked in tests.
 
-When enabled, **Crashlytics** is wired before `runApp`, both arms, so no crash
-window exists at startup:
+When enabled, **Crashlytics** installs its error handlers after session
+discovery and before `runApp`.
 
 ```dart
 FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
@@ -374,35 +344,19 @@ Note Firebase Analytics rejects raw `bool` parameters; booleans go as `int` 0/1.
 
 ## Guests
 
-Anonymous sign-in gives a real uid and a real (ephemeral) account, so a visitor
-can play immediately. Guest capability is deliberately narrowed **server-side**,
-and the client's job is only to not offer what will be refused:
+Choosing **Play as guest** creates a temporary account. The Worker enforces
+its permissions and the shell uses them to decide which actions to show.
 
 - Guests **may** play, including solo vs bots (which comes out unrated). Solo is
   a guest's first-run experience and is _not_ gated.
 - Guests **may not** create friends-access games, join rated games, or use social
   features at all.
-- The Social drawer destination stays **visible but disabled** rather than hidden,
-  and `/social` is redirected home in the router as a deep-link backstop. Rated
-  lobby games show with a disabled join button. Visible-but-disabled teaches what
-  signing up buys; hiding teaches nothing.
-- Settings shows a "save your progress" upgrade card, because **inactive guests
-  are swept server-side** after a period of inactivity.
+- The router redirects guests away from `/social`. Settings offers **Save
+  your progress** when registration is enabled. Inactive guests are
+  [removed periodically](./account-lifecycle.md).
 
-**Upgrade preserves the uid.** Native uses `linkWithCredential`; web uses
-`linkWithPopup`. Both convert in place, so games, ratings and friendships carry
-over with no migration; the provider's display name and avatar overwrite the
-guest's while the stable username handle survives. If the chosen account already
-belongs to a registered user the link fails, and the app explains that guest
-progress cannot be transferred and asks before
-switching. Only explicit confirmation signs into the existing account; after
-that succeeds, the abandoned guest's disposable local cache is cleared and the
-auth-state handler registers the device installation for the destination
-account.
-
-A long-dormant guest may have been purged server-side. The client treats "valid
-token, empty data" as automatic re-provisioning (the server creates a fresh guest
-row on the next request), not an error.
+An upgrade keeps the player ID. Switching to an existing account requires
+[confirmation](./identity.md).
 
 ## Haptics, updates & review
 

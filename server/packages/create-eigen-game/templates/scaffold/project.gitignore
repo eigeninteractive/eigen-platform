@@ -9,6 +9,7 @@ server/public/*
 *.log
 
 app/pubspec_overrides.yaml
+app/android/.kotlin/
 
 # The root forwards scripts into server/ and app/, and holds Biome for linting
 # both halves' JavaScript and JSON. Its lockfile is committed like any other;

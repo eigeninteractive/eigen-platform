@@ -1,6 +1,6 @@
 /// Schema version 1 of Rock–Paper–Scissors on the client: the Dart twin of
 /// the same-named TypeScript unit in
-/// `eigen-server/examples/rps/src/module/v1.ts`.
+/// `server/examples/rps/src/module/v1.ts`.
 ///
 /// The two halves split by authority, not by feature. The TS unit owns
 /// everything that decides anything: `initialState`, `applyAction`,

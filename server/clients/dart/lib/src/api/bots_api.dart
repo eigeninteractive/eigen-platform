@@ -45,7 +45,13 @@ class BotsApi {
       headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'firebase'},
+          {'type': 'http', 'scheme': 'bearer', 'name': 'session'},
+          {
+            'type': 'apiKey',
+            'name': 'browser',
+            'keyName': '__Host-eigen_session',
+            'where': '',
+          },
         ],
         ...?extra,
       },

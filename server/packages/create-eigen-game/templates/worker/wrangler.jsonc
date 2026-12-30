@@ -21,6 +21,10 @@
   // uploaded with every deployment.
   "vars": {
     "FIREBASE_PROJECT_ID": "",
+    "BETTER_AUTH_URL": "",
+    "EMAIL_SENDER": "",
+    "EMAIL_FROM": "",
+    "GOOGLE_CLIENT_ID": "",
     // Trusted automatically for browser API/socket access and used for
     // absolute notification click links.
     "WEB_APP_ORIGIN": "http://localhost:7357"

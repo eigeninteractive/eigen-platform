@@ -122,14 +122,14 @@ Everything runs on Cloudflare's developer platform. The inventory is
 deliberately small, and the required day-0 path uses **only free-tier services
 with no payment method**.
 
-| Concern                    | Service                                             | Role                                                                                              |
-| -------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| API + web host             | **Workers** (hono + `@hono/zod-openapi`)            | Stateless request handling, auth, policy, routing; also serves the app-link files and share pages |
-| Authoritative game session | **Durable Objects** (SQLite-backed)                 | One per game, live and finished. The serialized state machine and the permanent per-game history  |
-| Global cross-game store    | **D1** (SQLite)                                     | Identity, social, bots, ratings, and game _summaries_: a read-model + registry, never an arbiter  |
-| Avatars (opt-in)           | **R2**                                              | User-uploaded avatar objects; developed under local simulation, a real bucket only at deploy      |
-| Auth                       | **Firebase Auth**, verified in-worker with **jose** | Google / Apple / Anonymous sign-in; the worker verifies ID tokens itself                          |
-| Push                       | **FCM HTTP v1**                                     | Turn / finish notifications; permission remains player-controlled                                 |
+| Concern                    | Service                                  | Role                                                                                              |
+| -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| API + web host             | **Workers** (hono + `@hono/zod-openapi`) | Stateless request handling, auth, policy, routing; also serves the app-link files and share pages |
+| Authoritative game session | **Durable Objects** (SQLite-backed)      | One per game, live and finished. The serialized state machine and the permanent per-game history  |
+| Deployment registry        | **D1** (SQLite)                          | Identity, social, bots, ratings, and game _summaries_: a read-model + registry, never an arbiter  |
+| Avatars (opt-in)           | **R2**                                   | User-uploaded avatar objects; developed under local simulation, a real bucket only at deploy      |
+| Auth                       | **Better Auth** in the game Worker       | Google, email OTP and explicit guest sign-in                                                      |
+| Push (opt-in)              | **FCM HTTP v1**                          | Turn / finish notifications; permission remains player-controlled                                 |
 
 Why these and not the obvious alternatives:
 
@@ -150,16 +150,12 @@ Why these and not the obvious alternatives:
 - **KV is intentionally absent.** Its design centre is edge-cached hot reads,
   the opposite of authoritative serialized writes (that's the DO) and
   write-once cold history (that's DO SQLite / R2).
-- **jose, not a Firebase SDK.** Verifying a Firebase ID token is ~40 lines of
-  standard JWT verification against Google's JWKS. jose is a maintained,
-  platform-native library; the engine keeps the whole auth surface in view.
+- **Better Auth** runs inside the game Worker. D1 stores sessions. The engine
+  owns the stable player ID and enforces game permissions.
 
 ## Cost & scaling posture
 
 The free-tier binder is DO SQLite + D1. The first ceiling is DO storage writes
 (~100k rows/day ≈ ~1,400 games/day). Crossing it is a one-click plan upgrade
 with **zero code change**, and no architecture in these documents assumes the paid
-tier. R2 remains an optional paid-service integration for avatars. FCM shares
-the Firebase project already required by Auth and is a no-cost Firebase product;
-the infrastructure is always configured even though players may decline
-notification permission.
+tier. R2 is optional for avatars. Add Firebase only for messaging or telemetry.

@@ -1,6 +1,6 @@
 /**
  * The worker ⇄ DO ⇄ client protocol types: commands
- * are self-contained, pre-authenticated values. The worker verifies the Firebase token
+ * are self-contained, pre-authenticated values. The worker verifies the session
  * and runs every policy check BEFORE minting a command; the DO enforces
  * integrity (seat occupancy, status, versions) under its input gate.
  */

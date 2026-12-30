@@ -2,14 +2,17 @@
 
 sidebar_position: 1
 title: The HTTP surface at a glance
-description: Every route grouped by the three request spaces, plus the error model and its stable codes.
+description: Every route grouped by request space, plus the error model and its stable codes.
 ---
 
 # The HTTP surface at a glance
 
-The full request surface, grouped by the [three request spaces](../how-it-works/system-shape.md).
-Every `/api/engine/*` route requires a Firebase bearer; `/api/bot/action` is
-HMAC-authenticated; the web routes are public.
+The Worker groups [routes by authentication method](../how-it-works/system-shape.md).
+Clients check their session at `GET /api/auth/session` and
+[authenticate](../how-it-works/identity.md) under `/api/auth/`. The engine
+requires a Better Auth session or a short-lived socket ticket. The bot webhook
+uses HMAC signatures. Public web routes, [operator tools](../ship-it/configure.md)
+and [payment webhooks](../build-a-game/monetization.md) have separate policies.
 
 This page is the map. For per-operation request/response schemas, see the
 generated [HTTP API reference](./http-api/eigeninteractive-engine-api.info.mdx), or read
@@ -53,12 +56,12 @@ the [`openapi.json`](pathname:///openapi.json) spec directly.
 
 **Profile / account / devices / social writes:**
 
-| Method + path                                                               | Purpose                                 |
-| --------------------------------------------------------------------------- | --------------------------------------- |
-| `PUT /me/username` · `PUT /me/avatar` · `DELETE /me`                        | Rename · upload avatar · delete account |
-| `PUT /me/devices` · `DELETE /me/devices/{fid}`                              | FCM device register / deregister        |
-| `POST /friends/requests` · `/requests/{id}/accept` · `DELETE /friends/{id}` | Friend request / accept / remove        |
-| `POST` + `DELETE /friends/{id}/block`                                       | Block / unblock                         |
+| Method + path                                                                 | Purpose                                 |
+| ----------------------------------------------------------------------------- | --------------------------------------- |
+| `PUT /me/username` · `PUT /me/display-name` · `PUT /me/avatar` · `DELETE /me` | Rename · upload avatar · delete account |
+| `PUT /me/devices` · `DELETE /me/devices/{fid}`                                | FCM device register / deregister        |
+| `POST /friends/requests` · `/requests/{id}/accept` · `DELETE /friends/{id}`   | Friend request / accept / remove        |
+| `POST` + `DELETE /friends/{id}/block`                                         | Block / unblock                         |
 
 ## Bot webhook: `/api/bot`
 

@@ -65,7 +65,21 @@ class ReplicaConfig {
 /// composition root.
 @immutable
 class EngineConfig {
-  const EngineConfig({required this.apiBaseUrl, this.appHost});
+  const EngineConfig({
+    required this.apiBaseUrl,
+    this.appHost,
+    this.googleClientId = '',
+    this.emailOtpEnabled = false,
+  });
+
+  /// Public Google web client ID. Leave empty to omit Google sign-in.
+  final String googleClientId;
+
+  /// Whether the app offers email codes. Delivery is configured on the Worker.
+  final bool emailOtpEnabled;
+
+  /// Guests can save their progress when a registered sign-in method is enabled.
+  bool get canRegister => emailOtpEnabled || googleClientId.isNotEmpty;
 
   /// Origin of the EigenInteractive server, with no trailing slash and no
   /// path, for example `https://api.example.com`.

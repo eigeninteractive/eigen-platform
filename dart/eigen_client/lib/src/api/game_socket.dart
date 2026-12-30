@@ -43,7 +43,7 @@ bool _canReconnect(Object error) => switch (error) {
 ///
 /// WebSocket browser APIs cannot attach an Authorization header to the HTTP
 /// upgrade, so a narrow, short-lived socket ticket is carried in the query
-/// string. Firebase credentials remain on the ordinary HTTPS request that
+/// string. Session credentials remain on the ordinary HTTPS request that
 /// obtains the ticket. Uri's query encoder protects tickets and game ids
 /// containing reserved characters.
 Uri buildGameSocketUri({

@@ -21,7 +21,7 @@
 
 import { and, eq, gte, inArray, isNull, lt, notExists, or } from "drizzle-orm";
 import { orm } from "../d1/orm.js";
-import { games, participants, users } from "../d1/schema.js";
+import { authRateLimit, authSession, authVerification, games, participants, users } from "../d1/schema.js";
 import { type EngineOps, purgeUser } from "./purge.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -82,6 +82,10 @@ export async function runScheduled(ops: EngineOps, options: LifecycleOptions = {
   const opts: Required<LifecycleOptions> = { ...LIFECYCLE_DEFAULTS, ...definedOnly(options) };
   const now = Date.now();
   // Isolate the two jobs: a failure in one must not skip the other.
+  const db = orm(ops.d1);
+  await db
+    .batch([db.delete(authRateLimit).where(lt(authRateLimit.lastRequest, now - 86400000)), db.delete(authVerification).where(lt(authVerification.expiresAt, new Date(now))), db.delete(authSession).where(lt(authSession.expiresAt, new Date(now)))])
+    .catch((error) => console.error("cron: authentication cleanup failed", error));
   await purgeStaleGuests(ops, now, opts).catch((error) => console.error("cron: stale-guest purge failed", error));
   await reapAbandonedGames(ops, now, opts).catch((error) => console.error("cron: abandoned-game reap failed", error));
   await reconcileDivergedGames(ops, now, opts).catch((error) => console.error("cron: read-model reconciliation failed", error));
@@ -110,9 +114,7 @@ async function purgeStaleGuests(ops: EngineOps, now: number, opts: Required<Life
     .all();
 
   for (const { id } of stale) {
-    // Single attempt: a failed Firebase delete leaves the guest fully
-    // intact (purgeUser throws before the D1 purge) to retry next run.
-    await purgeUser(ops, id).catch((error) => console.error(`cron: purging stale guest ${id} failed`, error));
+    await purgeUser(ops, id, true).catch((error) => console.error(`cron: purging stale guest ${id} failed`, error));
   }
   if (stale.length > 0) console.log(`cron: purged ${stale.length} stale guest(s)`);
 }

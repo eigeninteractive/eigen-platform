@@ -27,8 +27,7 @@ String? currentUserId(Ref ref) =>
 /// switch) so user-scoped providers watching this re-key per account.
 @riverpod
 AuthUser? currentUser(Ref ref) {
-  ref.watch(currentUserIdProvider);
-  return ref.watch(authServiceProvider).currentUser;
+  return ref.watch(authStateChangesProvider).value?.user;
 }
 
 /// Provider for authentication state stream

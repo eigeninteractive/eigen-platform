@@ -386,12 +386,18 @@ shell("flutter", ["pub", "get"], appRoot);
 // The server half. `contract` already ran during bootstrap; this is the part a
 // game author would run next, and it is what proves the emitted engine range
 // and the template sources agree.
+const bindings = resolve(serverRoot, "worker-configuration.d.ts");
+const initialTypes = readFileSync(bindings, "utf8");
+// A developer's local overrides must never change the committed Worker types.
+writeFileSync(resolve(serverRoot, ".dev.vars"), "PRIVATE_LOCAL_BINDING=test\n", { flag: "wx" });
 shell("pnpm", ["run", "typecheck"], serverRoot);
+if (readFileSync(bindings, "utf8") !== initialTypes) throw new Error("typecheck changed the scaffolded Worker bindings");
 shell("pnpm", ["run", "test"], serverRoot);
 
 // The app half, against this platform commit. Analysis and tests cover the Dart
 // contract; release builds also prove both supported platform integrations
 // compile without secrets.
+shell("dart", ["format", "--output=none", "--set-exit-if-changed", "."], appRoot);
 shell("flutter", ["analyze"], appRoot);
 shell("flutter", ["test"], appRoot);
 if (buildTarget === "all" || buildTarget === "android") {

@@ -3,9 +3,6 @@
  * delete-account route, the stale-guest purge and abandoned-game reap run by
  * the `scheduled` handler, and the applyFinish purge guard that keeps a
  * deleted identity from being re-rated by a later finish.
- *
- * FIREBASE_* is unset in the test worker; its explicit Firebase Admin fake
- * makes account deletion a no-op while every game and D1 purge path stays real.
  */
 
 import { env, exports } from "cloudflare:workers";

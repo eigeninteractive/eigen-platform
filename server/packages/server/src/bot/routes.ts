@@ -3,7 +3,7 @@
  * an externally-hosted bot submits the move it decided after a wake.
  *
  * It shares the `/api` prefix with the client engine group but **not its auth**
- * (see `buildApp`): the two are separate sub-apps, so the engine's Firebase
+ * (see `buildApp`): the two are separate sub-apps, so the engine's session
  * middleware, scoped to `/api/engine/*`, never runs here. A bot carries no
  * user token; it authenticates the request itself by signing the exact request
  * body (bound to the `action` domain) and sending the signature in the
@@ -14,7 +14,7 @@
  * named seat exactly as for a human).
  *
  * It is a real OpenAPI operation (so the one emitted spec documents it), but
- * declares the `botHmac` security scheme instead of `firebase`, so the header
+ * declares the `botHmac` security scheme instead of `session`, so the header
  * signature is a representable `apiKey`, which the in-body envelope was not.
  * That `apiKey` scheme is the header's documentation, so it is read directly
  * rather than re-declared as a request parameter.

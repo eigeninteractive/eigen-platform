@@ -1,0 +1,4 @@
+import 'package:eigen_shell/eigen_shell.dart';
+
+// Optional push and telemetry. Replaced by firebase:configure.
+const EigenAdapterInitializer? optionalServices = null;

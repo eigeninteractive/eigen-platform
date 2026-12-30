@@ -22,6 +22,10 @@ Method | HTTP request | Description
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getPlayersApi();
 final String playerId = playerId_example; // String | 
@@ -50,7 +54,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -67,6 +71,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getPlayersApi();
 final String playerId = playerId_example; // String | 
@@ -91,7 +99,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -108,6 +116,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getPlayersApi();
 final String ids = ids_example; // String | 
@@ -132,7 +144,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 

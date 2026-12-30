@@ -34,29 +34,16 @@ Do not assemble a project by hand. The scaffolder writes both halves, Worker
 and Flutter app, in one repository, wired together and already playable:
 
 ```sh
-npx create-eigen-game my-game --org dev.yourname.games --git --no-workflows --firebase-project my-firebase-project
+npx create-eigen-game my-game --org dev.yourname.games --git --no-workflows
+cd my-game
+npm run dev
 ```
 
-Every flag answers a question the CLI would otherwise ask, and **an agent
-session usually has no terminal to answer on**. Where it does not, an
-unanswered question is an error, not a default. So pass them all. Confirm
-`--org` with the implementor first: it becomes the Android `applicationId`,
-which Google Play makes permanent at first upload. Use `--no-firebase` when
-there is no Firebase project to name yet; `--package-manager npm|pnpm` is
-needed only when `npx` is not what invoked it.
-
-It installs an engine release and the `eigen_flutter` release tested against it,
-so the two halves start on a known-good pair, and commits the result. The
-workflows are **not** emitted by default, because `release.yml` needs an upload
-keystore and a Play service account and fails on every push until both exist;
-add them when shipping is the next step:
-
-```sh
-npx create-eigen-game add workflows
-```
-
-The result is a working game to edit into the intended one. Start from its
-rules, not from a blank file.
+Confirm `--org` with the implementor first. It prefixes the permanent Android
+`applicationId`. Supply the Git and workflow choices explicitly when running
+without a terminal. The example runs locally without cloud credentials.
+See the [quickstart](https://eigeninteractive.com/docs/getting-started/quickstart)
+for the first move and email sign-in.
 
 ## The four invariants
 

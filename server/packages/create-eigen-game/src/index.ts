@@ -112,10 +112,7 @@ export interface ScaffoldOptions {
    * client's `configure_firebase`. A string names the project to use; `true`
    * lets FlutterFire ask, which is also where a project can be created.
    *
-   * Explicit here, though the CLI turns it on by default: this is the one step
-   * that reaches outside the destination directory, and a library caller
-   * should say so rather than discover it. {@link firebaseReadiness} is how
-   * the CLI decides.
+   * Optional. Guest and email sign-in work locally without Firebase.
    */
   firebase?: boolean | string;
   /**
@@ -345,6 +342,7 @@ function render(contents: string, name: string, manager: PackageManager, package
   const replacements: ReadonlyArray<readonly [string, string]> = [
     ["@game/example-game-server", `@game/${name}-server`],
     ["{{PACKAGE_MANAGER}}", manager],
+    ["{{FIREBASE_VERSION}}", firebaseAdapterVersion],
     ["{{PACKAGE_ID}}", packageId],
     ["{{ENGINE_VERSION}}", engineVersion],
     ["ExampleGame", identifier(name)],
@@ -649,86 +647,6 @@ const probeCommand: Probe = (command, args) => {
   }
 };
 
-/** One thing standing between this machine and a configured Firebase project, and the single command that clears it. */
-export interface FirebaseProblem {
-  /** Said as a sentence fragment, so it reads after "Firebase is not set up here:". */
-  reason: string;
-  /** The one command that fixes this, and nothing else. */
-  fix: string;
-}
-
-export type FirebaseReadiness = { ready: true } | { ready: false; problems: FirebaseProblem[] };
-
-/**
- * Whether this machine can configure Firebase, asked *before* the scaffold
- * rather than after it.
- *
- * `configure_firebase` runs the same three checks and is the authority on
- * them; this one exists only to move the answer earlier. Learning that
- * `flutterfire` is missing costs nothing here and costs two minutes of Flutter
- * and pub at the far end, which is where the step actually runs.
- *
- * Every problem, not the first one. The checks are independent (two CLIs from
- * two ecosystems, plus a sign-in) so short-circuiting turns one setup into a
- * sequence of runs that each reveal the next missing piece. Reported in the
- * order they have to be fixed in: the CLI, then the sign-in it stores, then
- * the bridge that consumes both.
- *
- * The sign-in check fails open, for the same reason it does there: only an
- * answer that positively reports no accounts counts as "no", so a `firebase`
- * that errors or grows a different output shape is left to the command that
- * actually needs the credentials.
- */
-export function firebaseReadiness(probe: Probe = probeCommand): FirebaseReadiness {
-  const problems: FirebaseProblem[] = [];
-
-  if (probe("firebase", ["--version"]).ok) {
-    if (signedOut(probe)) problems.push({ reason: "no Google account is signed in to the Firebase CLI", fix: "firebase login" });
-  } else {
-    // Nothing to say about the sign-in: the CLI that would answer is the one
-    // that is missing, and `firebase login` is what installing leads to anyway.
-    // Google's own installer, which picks a standalone binary or npm to suit
-    // the machine. `npm install -g firebase-tools` also works and is what this
-    // used to print, but it needs a global npm prefix the reader may not have
-    // write access to, and it is not the install the Firebase docs lead with.
-    problems.push({ reason: "the `firebase` CLI is not installed", fix: "curl -sL https://firebase.tools | bash" });
-  }
-
-  if (!probe("flutterfire", ["--version"]).ok) {
-    problems.push({ reason: "the `flutterfire` CLI is not installed", fix: "dart pub global activate flutterfire_cli" });
-  }
-
-  return problems.length === 0 ? { ready: true } : { ready: false, problems };
-}
-
-/**
- * Whether the Firebase CLI holds no credentials.
- *
- * `login:list --json` prints the stored refresh and access tokens along with
- * the account list. Read the shape, count the entries, and never surface the
- * output: not in a warning, not in a captured stream, not on the failure
- * path. That is why this returns a boolean rather than the response.
- */
-function signedOut(probe: Probe): boolean {
-  const accounts = probe("firebase", ["login:list", "--json"]);
-  if (!accounts.ok) return false;
-  try {
-    const { result } = JSON.parse(accounts.stdout) as { result?: unknown };
-    return Array.isArray(result) && result.length === 0;
-  } catch {
-    // Unparseable is not evidence of anything.
-    return false;
-  }
-}
-
-/**
- * Whether the scaffold would land inside a repository that already exists.
- *
- * Asked of the nearest ancestor that exists, because the destination does not
- * yet. The point is not to change what {@link scaffoldGame} does, which already
- * declines to nest a repository, but to stop the CLI asking a question whose
- * answer cannot matter.
- */
 /**
  * Why this destination cannot be scaffolded into, said as a whole message, or
  * `undefined` when there is nothing in the way.
@@ -790,41 +708,16 @@ export function insideWorkTree(directory: string, probe: Probe = probeCommand): 
  *
  * Not fatal. Every failure here (a missing `flutterfire`, no Google login, a
  * cancelled picker) leaves a complete and usable project that is exactly what
- * a scaffold without `--firebase` produces, so it warns with the command to
+ * a default scaffold produces, so it warns with the command to
  * re-run and lets the commit happen.
  */
 function configureFirebase(appRoot: string, project: boolean | string, run: Runner, reporter: Reporter): "configured" | "failed" {
-  // FlutterFire asks before overwriting `firebase_options.dart`, and the
-  // scaffold has just written one, a throwing placeholder whose entire
-  // purpose is to be replaced by this step. Answering that is a question with
-  // one right answer, so the placeholder is moved out of the way and the
-  // question never gets asked.
-  const placeholder = resolve(appRoot, "lib/firebase_options.dart");
-  const parked = `${placeholder}.placeholder`;
-  const parking = existsSync(placeholder);
-  if (parking) renameSync(placeholder, parked);
-
   try {
-    // `dart run` compiles the package executable on first use and says so.
-    // Doing it against `--help`, which returns immediately, moves that noise
-    // into a step whose output can be captured; the real run cannot be, since
-    // FlutterFire prompts through it.
-    reporter.step("Preparing the Firebase configurator", () => run("dart", ["run", "eigen_firebase:configure_firebase", "--help"], appRoot));
-    // `--worker` is what makes this fill in `FIREBASE_PROJECT_ID` as well as
-    // the app's own values. An app-only repository omits it and gets the app
-    // half; a combined scaffold has the Worker one directory over.
+    reporter.step("Preparing the Firebase configurator", () => run("flutter", ["pub", "add", `eigen_firebase@${firebaseAdapterVersion}`, "firebase_core"], appRoot));
     reporter.handOver("Configuring Firebase", () => run("dart", ["run", "eigen_firebase:configure_firebase", "--worker", "../server", ...(typeof project === "string" ? ["--project", project] : [])], appRoot));
-    if (parking) rmSync(parked, { force: true });
+    run("node", ["../tool/enable-firebase.mjs"], appRoot);
     return "configured";
   } catch {
-    // Back only if nothing took its place. FlutterFire writes
-    // `firebase_options.dart` before the service worker configuration is
-    // derived from it, so a late failure leaves a real one that is worth more
-    // than the placeholder.
-    if (parking) {
-      if (existsSync(placeholder)) rmSync(parked, { force: true });
-      else renameSync(parked, placeholder);
-    }
     reporter.warn("Could not configure Firebase. The project is complete. Run `firebase:configure` yourself, then commit what it writes.");
     return "failed";
   }
@@ -925,7 +818,7 @@ export function scaffoldGame(options: ScaffoldOptions): ScaffoldResult {
     if (bootstrap) {
       reporter.step("Adding the Flutter packages", () => {
         configureLauncherIconsAndSplash(appRoot);
-        run("flutter", ["pub", "add", `eigen_flutter@${flutterClientVersion}`, `eigen_shell@${flutterShellVersion}`, `eigen_firebase@${firebaseAdapterVersion}`, "firebase_core", "material_ui@^1.14.0"], appRoot);
+        run("flutter", ["pub", "add", `eigen_flutter@${flutterClientVersion}`, `eigen_shell@${flutterShellVersion}`, "material_ui@^1.14.0"], appRoot);
         run("flutter", ["pub", "add", `dev:eigen_codegen@${dartCodegenVersion}`, "dev:flutter_launcher_icons", "dev:flutter_native_splash"], appRoot);
       });
       // Actually apply the icons rather than only configuring them. Both tools
@@ -958,6 +851,8 @@ export function scaffoldGame(options: ScaffoldOptions): ScaffoldResult {
       });
       const [contract, contractArgs] = packageCommand(manager, "contract");
       reporter.step("Generating the contract and payloads", () => {
+        // Substituting the game's name changes Dart's line wrapping.
+        run("dart", ["format", "."], appRoot);
         run(contract, contractArgs, serverRoot);
         run("dart", ["run", "eigen_codegen:generate_payloads", "--contract", "../server/game-contract.json", "--output", "lib/game/generated/payloads.dart", "--fixtures-output", "test/fixtures"], appRoot);
       });
@@ -974,11 +869,8 @@ export function scaffoldGame(options: ScaffoldOptions): ScaffoldResult {
   // be configured nor a repository that failed to initialise is a reason to
   // delete two minutes of Flutter and pub.
   //
-  // Firebase first, so what it writes (`firebase.json`,
-  // `android/app/google-services.json`, the real `firebase_options.dart` and
-  // `web/firebase-config.js` in place of the throwing placeholders, and
-  // FlutterFire's two Gradle edits) lands in the scaffold commit rather than
-  // arriving as the project's first diff.
+  // Include opt-in messaging configuration in the initial commit.
+
   const firebase = options.firebase ? configureFirebase(resolve(root, "app"), options.firebase, run, reporter) : "skipped";
   // What that step settled, so the summary can name what it did not.
   // `configure_firebase` does the writing, including into the Worker's

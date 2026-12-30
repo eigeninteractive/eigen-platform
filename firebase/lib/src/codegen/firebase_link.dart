@@ -1,19 +1,4 @@
-/// Copies the deployment values that exist only once a Firebase project does
-/// into the two files that read them.
-///
-/// Neither value is a decision. `GOOGLE_WEB_CLIENT_ID` is the OAuth client
-/// Firebase created for this project, and `FIREBASE_PROJECT_ID` is the project
-/// itself; both are sitting in files FlutterFire has just written. Asking
-/// someone to copy them by hand is how a first launch fails on a configuration
-/// error long after the tool said it was finished.
-///
-/// Both destinations already declare the key being filled, so this assigns into
-/// a slot rather than appending anything. They are edited by different methods
-/// for one reason: `app-config.json` is plain JSON and can be decoded, merged and
-/// re-encoded, while `wrangler.jsonc` carries comments its owner wrote, so only
-/// the single assignment is rewritten in place. See [setJsonString] for how that
-/// stays safe, and eigen-server's MAINTAINERS.md for the wider rule on editing
-/// files a generated project owns.
+/// Copies the Firebase project ID to the optional messaging configuration.
 library;
 
 import 'dart:convert';
@@ -23,38 +8,11 @@ import 'package:path/path.dart' as path;
 
 /// What was found and written, so the caller can report what is still missing.
 class FirebaseLink {
-  const FirebaseLink({this.projectId, this.googleWebClientId});
+  const FirebaseLink({this.projectId});
 
   /// The project written into the Worker's `wrangler.jsonc`, or null when there
   /// was no Worker to write to and no project recorded.
   final String? projectId;
-
-  /// The OAuth web client written into `app-config.json`, or null when Google
-  /// sign-in has not been enabled and there is therefore nothing to copy.
-  final String? googleWebClientId;
-}
-
-/// The OAuth web client id in an Android `google-services.json`.
-///
-/// `client_type: 3` is Google's own numbering for the web client, and it is the
-/// one both platforms sign in with, which is why an app with no web target
-/// still needs it.
-///
-/// Null is an ordinary outcome. Firebase creates this client when the Google
-/// sign-in provider is enabled, a console action no CLI performs, so a project
-/// that has never had it enabled has an empty `oauth_client` array.
-String? webClientIdFrom(String source) {
-  final decoded = _decodeObject(source);
-  if (decoded == null) return null;
-  for (final client in decoded['client'] as List<dynamic>? ?? const []) {
-    if (client is! Map<String, dynamic>) continue;
-    for (final oauth in client['oauth_client'] as List<dynamic>? ?? const []) {
-      if (oauth is! Map<String, dynamic>) continue;
-      final id = oauth['client_id'];
-      if (oauth['client_type'] == 3 && id is String && id.isNotEmpty) return id;
-    }
-  }
-  return null;
 }
 
 /// The project FlutterFire recorded for the Dart output this app reads.
@@ -132,20 +90,7 @@ FirebaseLink linkFirebaseProject({
     }
   }
 
-  final clientId = _read(
-    path.join(appRoot.path, 'android', 'app', 'google-services.json'),
-  )?.let(webClientIdFrom);
-  if (clientId != null) {
-    final config = File(path.join(appRoot.path, 'app-config.json'));
-    final decoded = _read(config.path)?.let(_decodeObject);
-    if (decoded != null) {
-      config.writeAsStringSync(
-        '${const JsonEncoder.withIndent('  ').convert({...decoded, 'GOOGLE_WEB_CLIENT_ID': clientId})}\n',
-      );
-    }
-  }
-
-  return FirebaseLink(projectId: projectId, googleWebClientId: clientId);
+  return FirebaseLink(projectId: projectId);
 }
 
 String? _read(String file) {

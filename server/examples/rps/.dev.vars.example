@@ -1,13 +1,7 @@
-# Copy to `.dev.vars` (git-ignored) for `wrangler dev`.
-#
-# Fill these from the same Firebase project used by the Flutter app. The email
-# and private key come from Project settings > Service accounts > Generate new
-# private key. Never commit the downloaded JSON or `.dev.vars`.
-#
-# Automated tests remain credential-free: the explicit server testing verifier
-# bypasses production Firebase configuration and never calls Google.
-
-FIREBASE_CLIENT_EMAIL=
-FIREBASE_PRIVATE_KEY=
+# Local development only. Use independent random secrets for deployments.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=local-rps-only-change-this-before-any-deployment
+EMAIL_SENDER=local
+LOCAL_INBOX_KEY=rps-dev-inbox
 SOCKET_TICKET_SECRET=dev-only-socket-ticket-secret-32-characters
 BOT_SIGNING_SECRET=dev-only-secret

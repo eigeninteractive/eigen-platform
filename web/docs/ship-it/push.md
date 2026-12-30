@@ -7,6 +7,17 @@ description: Native notification channels, FID registration, safe category fallb
 
 # Push notifications (FCM)
 
+Push and telemetry are optional. Install the Firebase and FlutterFire CLIs,
+sign in with `firebase login` and run `npm run firebase:configure` at the
+game root. The command installs the adapter and writes the optional
+initializer. Review the release telemetry policy before enabling collection.
+
+For browser push, put the public Web Push certificate key from Firebase
+Cloud Messaging settings in `app/app-config.json` as `FIREBASE_VAPID_KEY`.
+Check `FIREBASE_PROJECT_ID` in the Worker vars. Store the matching
+`FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` as Worker secrets.
+Keep service-account files out of source control.
+
 Push is infra-owned; game code never registers anything. On startup the service:
 
 1. Creates the Android notification channels, so users get per-category

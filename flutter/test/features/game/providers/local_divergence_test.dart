@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checks/checks.dart';
 import 'package:drift/native.dart';
 import 'package:eigen_client/eigen_client.dart';
@@ -124,17 +126,33 @@ void main() {
     return engine.game;
   }
 
-  ProviderContainer containerFor() => makeContainer(
+  ProviderContainer containerFor({Future<void>? catalogReady}) => makeContainer(
     overrides: [
       localGameStorageProvider.overrideWith((ref) async => storage),
       currentUserIdProvider.overrideWithValue('user-a'),
       currentGameModuleProvider.overrideWithValue(const _Module()),
-      botCatalogByIdProvider.overrideWith(
-        (ref) async => {'counter-bot': _bot()},
-      ),
+      botCatalogByIdProvider.overrideWith((ref) async {
+        await catalogReady;
+        return {'counter-bot': _bot()};
+      }),
       botRunnerProvider.overrideWithValue(const InlineBotRunner()),
     ],
   );
+
+  test('the first solo command survives a cold bot catalogue', () async {
+    final gate = Completer<void>();
+    final container = containerFor(catalogReady: gate.future);
+    final create = container.read(createLocalGameProvider);
+    final pending = create(
+      config: const {'target': 4},
+      botIds: const ['counter-bot'],
+    );
+    // Dispose the one-shot read before the catalogue returns.
+    await container.pump();
+    gate.complete();
+    final game = await storage.load(accountId: 'user-a', gameId: await pending);
+    check(game).isNotNull();
+  });
 
   test('an ordinary game gets an engine, so the device plays it', () async {
     final record = await seed();

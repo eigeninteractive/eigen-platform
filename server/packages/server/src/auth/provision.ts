@@ -5,7 +5,7 @@
  * username-edit route enforces), or a generated `player_NNNNN` handle for
  * guests.
  *
- * Guest conversion keeps the same row: `linkWithCredential` preserves the uid,
+ * Guest conversion keeps the same row: the authentication binding preserves the player ID,
  * so it is an UPDATE backfill. The provider's display name and avatar
  * OVERWRITE whatever the guest had, while the username stays the stable
  * handle.
@@ -14,7 +14,7 @@
 import { eq } from "drizzle-orm";
 import { orm } from "../d1/orm.js";
 import { users } from "../d1/schema.js";
-import type { AuthClaims } from "./firebase.js";
+import type { AuthClaims } from "./identity.js";
 
 export type UserRow = typeof users.$inferSelect;
 
@@ -77,7 +77,7 @@ export async function ensureUser(d1: D1Database, claims: AuthClaims, now: number
       id: claims.uid,
       username,
       email: claims.email,
-      displayName: claims.name ?? username,
+      displayName: claims.name?.trim() || username,
       avatarUrl: claims.picture,
       isAnonymous: claims.isAnonymous,
       createdAt: now,

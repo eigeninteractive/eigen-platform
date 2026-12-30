@@ -102,7 +102,7 @@ export async function askForOrg(game: string, registering: boolean, io: Io = {})
   // it also decides whether the run adopts an app the chosen Firebase project
   // already has or registers a new one.
   output.write(`${bar}  ${color.dim("Prefixes the Android applicationId, which Google Play makes permanent at first upload.")}\n`);
-  if (registering) output.write(`${bar}  ${color.dim("Also the Android app registered in the Firebase project you pick next.")}\n`);
+  if (registering) output.write(`${bar}  ${color.dim("Also the Android app registered in the selected Firebase project.")}\n`);
 
   const answer = await prompt.prompt();
   if (isCancel(answer)) return null;
@@ -146,16 +146,6 @@ async function ask(message: string, initialValue: boolean, hint: string, io: Io)
   output.write(`${bar}\n${bar}  ${color.dim(hint)}\n`);
   const answer = await confirm({ message, initialValue, input, output });
   return booleanAnswer(answer);
-}
-
-/**
- * Asked only when {@link firebaseReadiness} found something missing, and
- * defaulted to "no" because the honest answer usually is: the tools are two
- * commands away, and the alternative is an app that throws at launch until
- * they are installed anyway.
- */
-export function askToScaffoldWithoutFirebase(io: Io = {}): Promise<boolean | null> {
-  return ask("Scaffold anyway, and connect Firebase yourself later?", false, "Everything except the app's sign-in still works, and `firebase:configure` finishes the job.", io);
 }
 
 /** Defaulted to yes: the scaffold is a few hundred generated files, and a commit is what makes the first `git diff` the first game change rather than all of them. */

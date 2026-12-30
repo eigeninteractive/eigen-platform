@@ -15,12 +15,11 @@ import 'package:eigen_flutter/eigen_flutter.dart';
 
 **[Open the latest `eigen_flutter` API reference on pub.dev →](https://pub.dev/documentation/eigen_flutter/latest/)**
 
-The standard app composition root imports the complete shell and optional
-Firebase adapter:
+The generated app starts with the shell. The optional services file imports
+`eigen_firebase` only after you [enable push](../ship-it/push.md).
 
 ```dart
 import 'package:eigen_shell/eigen_shell.dart';
-import 'package:eigen_firebase/eigen_firebase.dart';
 ```
 
 **[Open the latest `eigen_shell` API reference on pub.dev →](https://pub.dev/documentation/eigen_shell/latest/)**

@@ -1,4 +1,3 @@
-import { deleteFirebaseAccount } from "../auth/admin.js";
 import { readServiceAccount, type ServiceAccount } from "../google/oauth.js";
 import type { NotificationMessage } from "../notify/fcm.js";
 import { pushToUser } from "../notify/push.js";
@@ -15,15 +14,12 @@ export class FirebaseAdminConfigurationError extends Error {
 export interface FirebaseAdminEffects {
   /** Send one notification through the engine's registered-device store. */
   notifyUser(d1: D1Database, userId: string, message: NotificationMessage): Promise<void>;
-  /** Permanently delete one Firebase Authentication account. */
-  deleteAccount(userId: string): Promise<void>;
 }
 
 /** Bind Firebase Admin effects to a validated service account. */
 export function createFirebaseAdminEffects(serviceAccount: ServiceAccount, webAppOrigin?: string): FirebaseAdminEffects {
   return {
     notifyUser: (d1, userId, message) => pushToUser(d1, serviceAccount, userId, message, webAppOrigin),
-    deleteAccount: (userId) => deleteFirebaseAccount(serviceAccount, userId),
   };
 }
 
@@ -36,9 +32,12 @@ function webNotificationOrigin(env: unknown): string | undefined {
   return url.protocol === "https:" ? url.origin : undefined;
 }
 
-/** Resolve the required Firebase Admin effects from a Worker environment. */
+/** Enable push when a service account is supplied. Reject partial credentials. */
 export function firebaseAdminFromEnv(env: unknown): FirebaseAdminEffects {
   const serviceAccount = readServiceAccount(env);
-  if (serviceAccount === null) throw new FirebaseAdminConfigurationError();
+  if (serviceAccount === null) {
+    if (Object.keys(env as object).some((k) => ["FIREBASE_PRIVATE_KEY", "FIREBASE_CLIENT_EMAIL"].includes(k))) throw new FirebaseAdminConfigurationError();
+    return { notifyUser: async () => {} };
+  }
   return createFirebaseAdminEffects(serviceAccount, webNotificationOrigin(env));
 }

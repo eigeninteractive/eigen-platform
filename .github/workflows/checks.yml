@@ -81,7 +81,7 @@ jobs:
         with:
           node-version-file: server/.nvmrc
 
-      - name: Check the platform manifest
+      - name: Check Dart package versions and changelogs
         run: ./tool/check.sh manifest
 
   server:

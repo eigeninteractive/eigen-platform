@@ -8,8 +8,8 @@ typedef AccessTokenProvider = Future<String?> Function();
 
 /// Adds a bearer token supplied by an identity adapter to engine requests.
 ///
-/// This transport knows only the standard HTTP bearer mechanism. Firebase,
-/// another identity provider, or a test fake supplies [AccessTokenProvider].
+/// This transport knows only the standard HTTP bearer mechanism. The shell
+/// or a test fake supplies [AccessTokenProvider].
 final class BearerTokenInterceptor extends Interceptor {
   BearerTokenInterceptor(this._tokenProvider);
 

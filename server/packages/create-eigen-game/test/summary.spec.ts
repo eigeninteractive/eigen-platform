@@ -38,13 +38,13 @@ describe("summarise", () => {
     expect(summarise(result("committed"), "npm", false).next).toContain("cd server && npm run test:watch");
   });
 
-  it("keeps naming the Firebase step until it has been done", () => {
-    // The app throws `Firebase is not configured` at launch until this has run
-    // once, so it belongs with the other things to run next, and stops
-    // belonging there the moment the scaffold did it.
-    expect(summarise(result("committed"), "pnpm", false).next).toContain("pnpm firebase:configure");
-    expect(summarise(result("committed", "failed"), "pnpm", false).next).toContain("pnpm firebase:configure");
-    expect(summarise(result("committed", "configured"), "pnpm", false).next).not.toContain("firebase:configure");
+  it("starts local play without any secrets or integration setup", () => {
+    for (const firebase of ["configured", "skipped", "failed"] as const) {
+      const { next } = summarise(result("committed", firebase), "npm", false);
+      expect(next).toContain("npm run dev");
+      expect(next).not.toContain("server/.dev.vars");
+      expect(next).not.toContain("firebase:configure");
+    }
   });
 
   it("says what the Firebase step left behind, when it ran", () => {
@@ -54,7 +54,7 @@ describe("summarise", () => {
   });
 
   it("names what the scaffold filled in, and only what the console still owes", () => {
-    const linked = { ...result("committed", "configured"), link: { projectId: "go-fish-1a2b3", googleWebClientId: "1-web.apps.googleusercontent.com" } };
+    const linked = { ...result("committed", "configured"), link: { projectId: "go-fish-1a2b3" } };
     const { status, next } = summarise(linked, "pnpm", false);
 
     expect(status.join("\n")).toContain("FIREBASE_PROJECT_ID is set to go-fish-1a2b3");
@@ -63,13 +63,6 @@ describe("summarise", () => {
     // Found, so there is nothing to enable and nothing to paste.
     expect(next).not.toContain("Enable Google sign-in");
     expect(next).not.toContain("GOOGLE_WEB_CLIENT_ID");
-  });
-
-  it("asks for the sign-in provider when Firebase had not created its client yet", () => {
-    const unlinked = { ...result("committed", "configured"), link: { projectId: "go-fish-1a2b3", googleWebClientId: null } };
-
-    expect(summarise(unlinked, "pnpm", false).next).toContain("Enable Google sign-in");
-    expect(summarise(unlinked, "pnpm", false).next).toContain("GOOGLE_WEB_CLIENT_ID");
   });
 
   it("says nothing about console values when Firebase never ran", () => {

@@ -1,3 +1,4 @@
+import 'package:eigen_shell/features/auth/presentation/widgets/email_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_flutter/shell_support.dart';
@@ -6,14 +7,25 @@ import 'package:eigen_shell/features/auth/providers/auth_controller.dart';
 import 'package:eigen_shell/features/auth/presentation/widgets/branded_google_button.dart';
 import 'package:url_launcher/link.dart';
 
-/// Login screen with Google Sign-In
+/// Sign-in choices enabled by the game operator.
 class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final appName = ref.watch(appConfigProvider).branding.appName;
-    final appHost = ref.watch(appConfigProvider).engine.appHost;
+    final config = ref.watch(appConfigProvider);
+    final engine = config.engine;
+    ref.listen(authControllerProvider, (_, next) {
+      next.whenOrNull(
+        error: (error, _) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(humanize(error))));
+        },
+      );
+    });
+
+    final appName = config.branding.appName;
+    final appHost = engine.appHost;
     return Scaffold(
       body: SafeArea(
         child: ConstrainedContentPane(
@@ -53,7 +65,6 @@ class LoginScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 48),
 
-                // Google Sign-In Card
                 Card(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: Padding(
@@ -71,9 +82,20 @@ class LoginScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 24),
 
-                        // Google Sign-In Button
-                        const GoogleSignInButton(),
-                        const SizedBox(height: 12),
+                        if (engine.googleClientId.isNotEmpty)
+                          const GoogleSignInButton(),
+                        if (engine.emailOtpEnabled)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.email_outlined),
+                              label: const Text("Continue with email"),
+                              onPressed:
+                                  ref.watch(authControllerProvider).isLoading
+                                  ? null
+                                  : () => showEmailSignIn(context),
+                            ),
+                          ),
                         const PlayAsGuestButton(),
                       ],
                     ),
@@ -129,15 +151,6 @@ class GoogleSignInButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(authControllerProvider, (_, next) {
-      next.whenOrNull(
-        error: (error, _) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(humanize(error))));
-        },
-      );
-    });
-
     final isLoading = ref.watch(
       authControllerProvider.select((state) => state.isLoading),
     );

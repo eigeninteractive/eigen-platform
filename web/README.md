@@ -11,18 +11,9 @@ the company landing page and games showcase. Built with
 
 ## Getting set up
 
-```bash
-pnpm install
-pnpm start       # dev server
-pnpm build       # production build, and also the link checker
-pnpm lint
-pnpm typecheck
-```
-
-The site builds standalone: the generated API reference under
-`docs/reference/` is committed, so no sibling checkout is required. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for how the docs are organized and how that
-reference is regenerated.
+See [Contributing](CONTRIBUTING.md) for local setup, preview
+and validation. The generated API reference is committed, so the site can
+build independently.
 
 ## Deployment
 

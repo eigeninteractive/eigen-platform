@@ -8,7 +8,7 @@ part of 'engine_api_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Supplies the current short-lived bearer token to engine transports.
+/// Supplies the current native session token to engine transports.
 ///
 /// Identity adapters override this provider. The null-token default keeps the
 /// transport usable with servers that install a local or public auth policy.
@@ -16,7 +16,7 @@ part of 'engine_api_providers.dart';
 @ProviderFor(engineAccessToken)
 final engineAccessTokenProvider = EngineAccessTokenProvider._();
 
-/// Supplies the current short-lived bearer token to engine transports.
+/// Supplies the current native session token to engine transports.
 ///
 /// Identity adapters override this provider. The null-token default keeps the
 /// transport usable with servers that install a local or public auth policy.
@@ -29,7 +29,7 @@ final class EngineAccessTokenProvider
           AccessTokenProvider
         >
     with $Provider<AccessTokenProvider> {
-  /// Supplies the current short-lived bearer token to engine transports.
+  /// Supplies the current native session token to engine transports.
   ///
   /// Identity adapters override this provider. The null-token default keeps the
   /// transport usable with servers that install a local or public auth policy.
@@ -157,7 +157,7 @@ final class EngineDioProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$engineDioHash() => r'0d1f9a893c6d34b3ef67294b4a509185fd0654b6';
+String _$engineDioHash() => r'd2557391728f5bc093cb3b5c2c7e3b98023a512c';
 
 /// Server time, tracked from the `Date` header of every engine response.
 ///

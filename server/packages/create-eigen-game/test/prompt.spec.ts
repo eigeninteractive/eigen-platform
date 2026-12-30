@@ -1,6 +1,6 @@
 import { PassThrough, Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { askForGit, askForOrg, askForPackageManager, askForWorkflows, askToScaffoldWithoutFirebase, DEFAULT_ORG, type Io, ORG, repeatsGameName, withoutGameName } from "../src/prompt.js";
+import { askForGit, askForOrg, askForPackageManager, askForWorkflows, DEFAULT_ORG, type Io, ORG, repeatsGameName, withoutGameName } from "../src/prompt.js";
 
 /** Drives a prompt with `keystrokes`, and returns its answer and everything it drew. */
 async function drive<T>(question: (io: Io) => Promise<T>, keystrokes: string[]) {
@@ -59,7 +59,7 @@ describe("the organization answer", () => {
     expect(drawn).toContain(".chess");
     expect(drawn).toContain("Google Play makes permanent");
     // Only said when it is true, and this run is not configuring Firebase.
-    expect(drawn).not.toContain("Firebase project you pick next");
+    expect(drawn).not.toContain("selected Firebase project");
   });
 
   it("shows the default, and returns nothing for an empty answer", async () => {
@@ -67,7 +67,7 @@ describe("the organization answer", () => {
 
     expect(answer).toBeUndefined();
     expect(drawn).toContain(DEFAULT_ORG);
-    expect(drawn).toContain("Firebase project you pick next");
+    expect(drawn).toContain("selected Firebase project");
   });
 
   it("refuses an answer Gradle would reject, and says what it wants", async () => {
@@ -98,16 +98,6 @@ describe("the yes/no questions", () => {
   // asserted: nothing here types a "y" or an "n".
   const accept = ["\r"];
 
-  it("defaults to not scaffolding without Firebase", async () => {
-    const { answer, drawn } = await drive(askToScaffoldWithoutFirebase, accept);
-
-    // The tools are two commands away, and the alternative is an app that
-    // throws at launch, so the default is to stop, and the reason is on
-    // screen next to it rather than in the message that follows.
-    expect(answer).toBe(false);
-    expect(drawn).toContain("firebase:configure");
-  });
-
   it("defaults to committing the scaffold", async () => {
     const { answer, drawn } = await drive(askForGit, accept);
 
@@ -129,7 +119,7 @@ describe("the yes/no questions", () => {
   it("returns nothing at all when cancelled", async () => {
     // ^C during any question has to mean the run stops having written
     // nothing, which is only true if every one of them reports it.
-    const questions: ((io: Io) => Promise<unknown>)[] = [askToScaffoldWithoutFirebase, askForGit, askForWorkflows, askForPackageManager];
+    const questions: ((io: Io) => Promise<unknown>)[] = [askForGit, askForWorkflows, askForPackageManager];
     for (const question of questions) {
       expect((await drive(question, [""])).answer).toBeNull();
     }

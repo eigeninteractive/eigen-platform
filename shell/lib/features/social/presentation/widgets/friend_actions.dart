@@ -40,7 +40,9 @@ class FriendActions extends ConsumerWidget {
     if (playerId == currentUserId) return const SizedBox.shrink();
 
     if (ref.watch(isAnonymousProvider)) {
-      return compact ? const SizedBox.shrink() : const _GuestSignInHint();
+      return compact || !ref.watch(appConfigProvider).engine.canRegister
+          ? const SizedBox.shrink()
+          : const _GuestSignInHint();
     }
 
     final statusAsync = ref.watch(friendStatusProvider(targetId: playerId));

@@ -9,6 +9,13 @@ import '../../helpers/container.dart';
 import '../../helpers/replica.dart';
 
 final class _FakeAuthGateway implements AuthGateway {
+  @override
+  Future<void> sendCode(String email) async {}
+  @override
+  Future<AuthUpgradeResult> verifyCode(String email, String code) =>
+      upgradeWithGoogle();
+  @override
+  Future<void> refreshSession() async {}
   bool throwExistingAccount = false;
   bool switched = false;
   bool cancelled = false;
@@ -33,7 +40,7 @@ final class _FakeAuthGateway implements AuthGateway {
   Future<void> signOut() async {}
 
   @override
-  Future<AuthSignInResult> switchToExistingGoogleAccount() async {
+  Future<AuthSignInResult> switchToExistingAccount() async {
     if (dismisses) return AuthSignInResult.cancelled;
     switched = true;
     return AuthSignInResult.signedIn;
@@ -99,6 +106,29 @@ final class _FakeAnalytics implements AnalyticsService {
 
 void main() {
   test(
+    'a conflicting email code does not switch accounts before consent',
+    () async {
+      final auth = _FakeAuthGateway()..throwExistingAccount = true;
+      final container = makeContainer(
+        overrides: [
+          authServiceProvider.overrideWithValue(auth),
+          analyticsServiceProvider.overrideWithValue(_FakeAnalytics()),
+        ],
+      );
+      final controller = container.read(authControllerProvider.notifier);
+      final outcome = await controller.verifyCode(
+        'player@example.org',
+        '123456',
+      );
+      check(outcome).equals(AuthUpgradeResult.existingAccount);
+      check(auth.switched).isFalse;
+      controller.cancelExistingAccountSwitch();
+      check(auth.cancelled).isTrue;
+      await check(controller.switchToExisting()).throws<StateError>();
+    },
+  );
+
+  test(
     'an existing Google account requires confirmation before switching',
     () async {
       final auth = _FakeAuthGateway()..throwExistingAccount = true;
@@ -117,7 +147,7 @@ void main() {
       final controller = container.read(authControllerProvider.notifier);
       final outcome = await controller.upgradeToGoogle();
 
-      check(outcome).equals(UpgradeOutcome.existingAccount);
+      check(outcome).equals(AuthUpgradeResult.existingAccount);
       check(auth.switched).isFalse;
       expect(container.read(authControllerProvider), isA<AsyncData<void>>());
 
@@ -146,7 +176,7 @@ void main() {
         .read(authControllerProvider.notifier)
         .upgradeToGoogle();
 
-    check(outcome).equals(UpgradeOutcome.linked);
+    check(outcome).equals(AuthUpgradeResult.linked);
     check(auth.switched).isFalse;
   });
 

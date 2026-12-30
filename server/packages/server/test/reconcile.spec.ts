@@ -169,7 +169,7 @@ describe("the operator surface", () => {
     const { gameId, host } = await seededGame();
     expect((await ops("GET", `/games/${gameId}`, null)).status).toBe(401);
     expect((await ops("GET", `/games/${gameId}`, "not-the-secret")).status).toBe(401);
-    // A player's Firebase token is not an operator credential, and the ops group
+    // A player's session token is not an operator credential, and the ops group
     // never runs the auth middleware that would understand it.
     const playerToken = (await bearer({ uid: host })).authorization.replace(/^Bearer /, "");
     expect((await ops("GET", `/games/${gameId}`, playerToken)).status).toBe(401);

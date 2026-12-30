@@ -35,7 +35,7 @@ The remaining recovery paths are operation-specific:
 - A **lost `setAlarm`** after its deadline committed is repaired by the next
   command of any kind, because the alarm is derived from committed state rather
   than tracked beside it (see [Timing](./timing.md)).
-- A **crashed deletion** never half-deletes (the games→Firebase→D1 order; see
+- A **crashed deletion** never half-deletes (the games → atomic D1 purge order; see
   [Account lifecycle](./account-lifecycle.md)).
 - **D1 mirror staleness** is accepted by design: the DO is the truth, and a
   stale summary only ever costs a lobby a clean late rejection.

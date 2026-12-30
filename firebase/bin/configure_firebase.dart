@@ -200,18 +200,6 @@ Future<void> main(List<String> rawArguments) async {
     if (worker != null && link.projectId != null) {
       stdout.writeln('  worker   FIREBASE_PROJECT_ID set in $worker');
     }
-    if (link.googleWebClientId != null) {
-      stdout.writeln('  signin   GOOGLE_WEB_CLIENT_ID set in app-config.json');
-    } else {
-      // Not a failure, and worth saying plainly: Firebase creates that client
-      // when the provider is enabled, and enabling it is a console action no
-      // CLI can perform.
-      stdout.writeln(
-        '\nGoogle sign-in is not enabled for this project, so there is no '
-        'client id to copy.\nEnable it under Authentication > Sign-in method, '
-        'then run this again.',
-      );
-    }
   } on _UsageError catch (error) {
     stderr.writeln('configure_firebase: ${error.reason}\n\n$_usage');
     exitCode = 64;

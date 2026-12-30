@@ -8,21 +8,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth_controller.g.dart';
 
-/// Result of [AuthController.upgradeToGoogle], so the UI can tailor feedback.
-enum UpgradeOutcome {
-  /// The Google identity was linked to the existing guest account; all games,
-  /// ratings, and friends are preserved.
-  linked,
-
-  /// The Google identity already belongs to an account. The UI must ask before
-  /// abandoning guest progress and calling [AuthController.switchToExisting].
-  existingAccount,
-
-  /// The player dismissed Google's sign-in. The guest is unchanged, and there
-  /// is nothing to say.
-  cancelled,
-}
-
 /// Manages first-party account actions and their operation state.
 @Riverpod(keepAlive: true)
 class AuthController extends _$AuthController {
@@ -50,48 +35,48 @@ class AuthController extends _$AuthController {
 
   /// Upgrades the current guest session to a permanent Google account.
   ///
-  /// A successful link preserves the user id, games, ratings, and friends. If
+  /// A successful link preserves the player ID and games. If
   /// the Google identity already belongs to an account, no session is changed;
   /// the UI must obtain confirmation before calling [switchToExisting].
-  Future<UpgradeOutcome> upgradeToGoogle() async {
-    state = const AsyncLoading();
+  Future<AuthUpgradeResult> upgradeToGoogle() =>
+      _upgrade((service) => service.upgradeWithGoogle());
 
-    final authService = ref.read(authServiceProvider);
-    final analytics = ref.read(analyticsServiceProvider);
+  /// Verify an email for either the login screen or the guest upgrade flow.
+  Future<AuthUpgradeResult> verifyCode(String email, String code) async {
+    if (ref.read(authServiceProvider).currentUser?.isAnonymous == true) {
+      return _upgrade((service) => service.verifyCode(email, code));
+    }
+    return ref.read(authServiceProvider).verifyCode(email, code);
+  }
+
+  Future<AuthUpgradeResult> _upgrade(
+    Future<AuthUpgradeResult> Function(AuthGateway) perform,
+  ) async {
+    state = const AsyncLoading();
+    _hasPendingExistingAccount = false;
     try {
-      final result = await authService.upgradeWithGoogle();
-      if (result == AuthUpgradeResult.cancelled) {
-        state = const AsyncData(null);
-        return UpgradeOutcome.cancelled;
+      final result = await perform(ref.read(authServiceProvider));
+      _hasPendingExistingAccount = result == AuthUpgradeResult.existingAccount;
+      if (result == AuthUpgradeResult.linked) {
+        // The player ID stays the same, so refresh its existing replica.
+        unawaited(ref.read(syncCoordinatorProvider.notifier).run());
+        final analytics = ref.read(analyticsServiceProvider);
+        unawaited(analytics.guestUpgraded());
+        unawaited(analytics.setAccountType(isGuest: false));
       }
-      if (result == AuthUpgradeResult.existingAccount) {
-        _hasPendingExistingAccount = true;
-        state = const AsyncData(null);
-        return UpgradeOutcome.existingAccount;
-      }
-      // Linking replaced the guest's name and avatar with the provider's, and
-      // the next sync states them.
-      unawaited(ref.read(syncCoordinatorProvider.notifier).run());
-      unawaited(analytics.guestUpgraded());
-      unawaited(analytics.setAccountType(isGuest: false));
       state = const AsyncData(null);
-      return UpgradeOutcome.linked;
+      return result;
     } catch (error, stackTrace) {
       state = AsyncError(error, stackTrace);
       rethrow;
     }
   }
 
-  /// Switches to the existing Google account selected by [upgradeToGoogle], and
-  /// answers whether it did.
-  ///
-  /// This is separate from conflict detection so the UI can explain that guest
-  /// progress cannot be transferred and obtain consent before local teardown.
-  /// A player who then dismisses Google's sign-in stays the guest, with
-  /// everything the guest had.
+  /// Switches only after the player confirms that guest progress cannot transfer.
+
   Future<bool> switchToExisting() async {
     if (!_hasPendingExistingAccount) {
-      throw StateError('No existing Google account switch is pending.');
+      throw StateError('No existing account switch is pending.');
     }
 
     state = const AsyncLoading();
@@ -99,7 +84,7 @@ class AuthController extends _$AuthController {
     try {
       final result = await ref
           .read(authServiceProvider)
-          .switchToExistingGoogleAccount();
+          .switchToExistingAccount();
       if (result == AuthSignInResult.cancelled) {
         state = const AsyncData(null);
         return false;

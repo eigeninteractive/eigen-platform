@@ -10,12 +10,12 @@ enum AuthSignInResult {
   cancelled,
 }
 
-/// Result of trying to turn a guest session into a Google-backed account.
+/// Result of trying to turn a guest session into a registered account.
 enum AuthUpgradeResult {
-  /// The Google identity now belongs to the guest's own account.
+  /// The identity now belongs to the guest's own account.
   linked,
 
-  /// The Google identity already belongs to another account; switching to it
+  /// The identity already belongs to another account; switching to it
   /// needs the player's confirmation.
   existingAccount,
 
@@ -40,15 +40,19 @@ final class AuthWindowBlockedException implements Exception {
 ///
 /// Provider credentials are intentionally absent from this contract. An
 /// adapter may retain a short-lived credential between [upgradeWithGoogle] and
-/// [switchToExistingGoogleAccount], but the presentation layer only decides
+/// [switchToExistingAccount], but the presentation layer only decides
 /// whether the user confirmed that switch.
 abstract interface class AuthGateway {
+  Future<void> sendCode(String email);
+  Future<AuthUpgradeResult> verifyCode(String email, String code);
+  Future<void> refreshSession();
+
   AuthUser? get currentUser;
   Stream<AuthStateChange> get authStateChanges;
   Future<AuthSignInResult> signInWithGoogle();
   Future<void> signInAnonymously();
   Future<AuthUpgradeResult> upgradeWithGoogle();
-  Future<AuthSignInResult> switchToExistingGoogleAccount();
+  Future<AuthSignInResult> switchToExistingAccount();
   void cancelExistingAccountSwitch();
   Future<void> signOut();
 }
@@ -60,6 +64,13 @@ abstract interface class AuthGateway {
 /// direct configuration error rather than a provider-specific exception.
 final class UnavailableAuthGateway implements AuthGateway {
   const UnavailableAuthGateway();
+  @override
+  Future<void> sendCode(String email) async => _missing();
+  @override
+  Future<AuthUpgradeResult> verifyCode(String email, String code) async =>
+      _missing();
+  @override
+  Future<void> refreshSession() async {}
 
   Never _missing() => throw UnsupportedError(
     'No AuthGateway is installed. Override authServiceProvider with an '
@@ -84,7 +95,7 @@ final class UnavailableAuthGateway implements AuthGateway {
   Future<AuthUpgradeResult> upgradeWithGoogle() async => _missing();
 
   @override
-  Future<AuthSignInResult> switchToExistingGoogleAccount() async => _missing();
+  Future<AuthSignInResult> switchToExistingAccount() async => _missing();
 
   @override
   void cancelExistingAccountSwitch() {}

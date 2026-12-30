@@ -21,16 +21,15 @@
  * needs `Cloudflare.GlobalProps` to declare `mainModule`; see the engine's
  * own `test/env.d.ts` for the hand-rolled version, or use `wrangler types`.)
  *
- * Tokens are verified through the SAME jose code path production uses; only
- * the JWKS is local. The RS256 keypair below is a public fixture (checked in,
+ * These tokens are exclusively for test workers. The RS256 keypair below is a public fixture (checked in,
  * shipped in the package); it protects nothing and must never reach a
  * production config: pass `testing` ONLY in test workers.
  *
  * @module @eigeninteractive/server/testing
  */
 
-import { createLocalJWKSet, importJWK, type JWK, SignJWT } from "jose";
-import { createFirebaseVerifier, type TokenVerifier } from "./auth/firebase.js";
+import { createLocalJWKSet, importJWK, type JWK, jwtVerify, SignJWT } from "jose";
+import { type AuthClaims, AuthError, type TokenVerifier } from "./auth/identity.js";
 import { ProviderRefusal } from "./commerce/provider-kit.js";
 import type { CommerceProduct, CommerceProvider, CommerceTransactionState, VerifiedCommerceEvent, VerifiedCommerceTransaction } from "./commerce/types.js";
 import { orm } from "./d1/orm.js";
@@ -38,7 +37,7 @@ import { users } from "./d1/schema.js";
 import type { FirebaseAdminEffects } from "./firebase/admin-effects.js";
 
 export const TEST_PROJECT_ID = "eigen-test";
-const TEST_ISSUER = `https://securetoken.google.com/${TEST_PROJECT_ID}`;
+const TEST_ISSUER = `https://test.invalid/${TEST_PROJECT_ID}`;
 const KID = "eigen-test-key";
 
 const publicJwk: JWK = {
@@ -63,12 +62,36 @@ const privateJwk: JWK = {
 /** No-op Firebase Admin effects for test workers and test Durable Objects. */
 export const testFirebaseAdmin: FirebaseAdminEffects = {
   notifyUser: () => Promise.resolve(),
-  deleteAccount: () => Promise.resolve(),
 };
 
 /** The verifier a test worker passes under `createEngine({ testing })`. */
 export function testVerifier(): TokenVerifier {
-  return createFirebaseVerifier(TEST_PROJECT_ID, createLocalJWKSet({ keys: [publicJwk] }));
+  const keys = createLocalJWKSet({ keys: [publicJwk] });
+  const issuer = TEST_ISSUER;
+  return {
+    async verify(token: string): Promise<AuthClaims> {
+      let payload: Awaited<ReturnType<typeof jwtVerify>>["payload"];
+      try {
+        ({ payload } = await jwtVerify(token, keys, { issuer, audience: TEST_PROJECT_ID, algorithms: ["RS256"] }));
+      } catch {
+        // Deliberately unspecific: signature, expiry, issuer, and audience
+        // failures all read the same to a client (re-authenticate).
+        throw new AuthError("Invalid or expired token");
+      }
+      const uid = payload.sub;
+      if (typeof uid !== "string" || uid.length === 0) {
+        throw new AuthError("Token carries no subject");
+      }
+
+      return {
+        uid,
+        isAnonymous: payload.anonymous === true,
+        email: typeof payload.email === "string" ? payload.email : null,
+        name: typeof payload.name === "string" ? payload.name : null,
+        picture: typeof payload.picture === "string" ? payload.picture : null,
+      };
+    },
+  };
 }
 
 export interface TestTokenOptions {
@@ -84,7 +107,7 @@ export interface TestTokenOptions {
 export async function mintTestToken(opts: TestTokenOptions): Promise<string> {
   const key = await importJWK(privateJwk, "RS256");
   const jwt = new SignJWT({
-    firebase: { sign_in_provider: opts.anonymous === true ? "anonymous" : "google.com" },
+    anonymous: opts.anonymous === true,
     ...(opts.email !== undefined ? { email: opts.email } : {}),
     ...(opts.name !== undefined ? { name: opts.name } : {}),
     ...(opts.picture !== undefined ? { picture: opts.picture } : {}),

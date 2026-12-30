@@ -107,6 +107,32 @@ void main() {
     signedOut.dispose();
   });
 
+  test(
+    'a restored player triggers sync after provider initialization',
+    () async {
+      var attempts = 0;
+      final restored = ProviderContainer.test(
+        overrides: [
+          currentUserIdProvider.overrideWithValue(_me),
+          syncPassProvider.overrideWith((ref) async {
+            attempts++;
+            return null;
+          }),
+        ],
+      );
+      final states = <bool>[];
+      restored.listen(
+        syncCoordinatorProvider,
+        (_, next) => states.add(next.running),
+        fireImmediately: true,
+      );
+      check(states).deepEquals([false]);
+      await settle();
+      check(attempts).equals(1);
+      check(states).deepEquals([false, true, false]);
+    },
+  );
+
   test('a sync pass with nobody signed in does nothing', () async {
     final signedOut = ProviderContainer.test(
       overrides: [

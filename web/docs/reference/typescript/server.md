@@ -13,9 +13,9 @@ drizzle tables would turn a private layout into a compatibility surface.
 
 ### AuthError
 
-Defined in: [server/packages/server/src/auth/firebase.ts:12](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L12)
+Defined in: [server/packages/server/src/auth/identity.ts:7](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L7)
 
-Verification failure, always the caller's fault; the app maps it to 401.
+Authentication failure safe to report to an engine client.
 
 #### Extends
 
@@ -256,7 +256,7 @@ protected firebaseAdmin(env): FirebaseAdminEffects;
 
 Defined in: [server/packages/server/src/do/game-do.ts:125](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L125)
 
-Required Firebase Admin effects. Tests override this with the explicit
+Optional Firebase push delivery. Tests override this with the explicit
 fake exported by `@eigeninteractive/server/testing`.
 
 ###### Parameters
@@ -747,12 +747,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:232](https://github.co
 
 ### AuthClaims
 
-Defined in: [server/packages/server/src/auth/firebase.ts:18](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L18)
-
-What a verified ID token asserts. `isAnonymous` (the
-`firebase.sign_in_provider === 'anonymous'` claim) drives every guest gate;
-the profile claims seed user provisioning (Google supplies name/picture,
-Apple usually only email, guests none).
+Defined in: [server/packages/server/src/auth/identity.ts:8](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L8)
 
 #### Properties
 
@@ -762,7 +757,7 @@ Apple usually only email, guests none).
 email: string | null;
 ```
 
-Defined in: [server/packages/server/src/auth/firebase.ts:21](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L21)
+Defined in: [server/packages/server/src/auth/identity.ts:11](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L11)
 
 ##### isAnonymous
 
@@ -770,7 +765,7 @@ Defined in: [server/packages/server/src/auth/firebase.ts:21](https://github.com/
 isAnonymous: boolean;
 ```
 
-Defined in: [server/packages/server/src/auth/firebase.ts:20](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L20)
+Defined in: [server/packages/server/src/auth/identity.ts:10](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L10)
 
 ##### name
 
@@ -778,7 +773,7 @@ Defined in: [server/packages/server/src/auth/firebase.ts:20](https://github.com/
 name: string | null;
 ```
 
-Defined in: [server/packages/server/src/auth/firebase.ts:22](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L22)
+Defined in: [server/packages/server/src/auth/identity.ts:12](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L12)
 
 ##### picture
 
@@ -786,7 +781,7 @@ Defined in: [server/packages/server/src/auth/firebase.ts:22](https://github.com/
 picture: string | null;
 ```
 
-Defined in: [server/packages/server/src/auth/firebase.ts:23](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L23)
+Defined in: [server/packages/server/src/auth/identity.ts:13](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L13)
 
 ##### uid
 
@@ -794,7 +789,7 @@ Defined in: [server/packages/server/src/auth/firebase.ts:23](https://github.com/
 uid: string;
 ```
 
-Defined in: [server/packages/server/src/auth/firebase.ts:19](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L19)
+Defined in: [server/packages/server/src/auth/identity.ts:9](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L9)
 
 ***
 
@@ -1607,7 +1602,7 @@ Defined in: [server/packages/server/src/d1/apply.ts:395](https://github.com/eige
 
 ### EngineConfig
 
-Defined in: [server/packages/server/src/engine.ts:107](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L107)
+Defined in: [server/packages/server/src/engine.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L108)
 
 The EngineConfig seam: the engine never assumes binding names, so the
 implementor picks bindings off their own Env. Annotate the accessors' `env`
@@ -1628,7 +1623,7 @@ parameter and both type arguments infer.
 appName: string;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:114](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L114)
+Defined in: [server/packages/server/src/engine.ts:115](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L115)
 
 The whitelabel app's display name, the single source of truth for the
 engine's own identity (share metadata and public-page titles today;
@@ -1642,7 +1637,7 @@ feature blocks are enabled.
 avatars?: AvatarsConfig<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:136](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L136)
+Defined in: [server/packages/server/src/engine.ts:134](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L134)
 
 Opt-in avatar uploads. Omit → not mounted.
 
@@ -1652,7 +1647,7 @@ Opt-in avatar uploads. Omit → not mounted.
 clientOrigins?: readonly string[] | ((env) => readonly string[]);
 ```
 
-Defined in: [server/packages/server/src/engine.ts:132](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L132)
+Defined in: [server/packages/server/src/engine.ts:130](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L130)
 
 Browser origins allowed to call the engine from a different origin.
 
@@ -1671,7 +1666,7 @@ Set an empty list to disable the `WEB_APP_ORIGIN` default.
 commerce?: CommerceConfig<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:139](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L139)
+Defined in: [server/packages/server/src/engine.ts:137](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L137)
 
 Opt-in commerce, entitlements, fixed capabilities, and commercial limits.
 Omit to mount no commerce routes and enforce no commercial policy.
@@ -1682,7 +1677,7 @@ Omit to mount no commerce routes and enforce no commercial policy.
 deepLink?: DeepLinkConfig;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:134](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L134)
+Defined in: [server/packages/server/src/engine.ts:132](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L132)
 
 Native deep-link verification and store links. Omit for web-only.
 
@@ -1692,7 +1687,7 @@ Native deep-link verification and store links. Omit for web-only.
 gameModule: GameModule;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L108)
+Defined in: [server/packages/server/src/engine.ts:109](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L109)
 
 ##### lifecycle?
 
@@ -1700,7 +1695,7 @@ Defined in: [server/packages/server/src/engine.ts:108](https://github.com/eigeni
 lifecycle?: LifecycleOptions;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:146](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L146)
+Defined in: [server/packages/server/src/engine.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L144)
 
 Cron-backstop tuning: guest-purge/reap windows and batch caps.
 Omit for the defaults (`LIFECYCLE_DEFAULTS`); set any subset to
@@ -1712,7 +1707,7 @@ override just those.
 site?: SiteConfig;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:142](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L142)
+Defined in: [server/packages/server/src/engine.ts:140](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L140)
 
 The public web surface: download page, legal documents, crawler files.
 Omit → not mounted (the worker is API-only).
@@ -1726,9 +1721,9 @@ testing?: {
 };
 ```
 
-Defined in: [server/packages/server/src/engine.ts:151](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L151)
+Defined in: [server/packages/server/src/engine.ts:149](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L149)
 
-Explicit test-only replacements for Firebase verification and Admin
+Explicit test-only replacements for session verification and Admin
 effects. Supplying them together prevents a fake verifier from
 accidentally turning missing production credentials into a nullable
 runtime path. Leave unset in production.
@@ -1763,7 +1758,7 @@ firebaseAdmin(env): FirebaseAdminEffects;
 d1(env): D1Database;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:116](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L116)
+Defined in: [server/packages/server/src/engine.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L117)
 
 The engine's D1 database (engine-private).
 
@@ -1777,34 +1772,13 @@ The engine's D1 database (engine-private).
 
 `D1Database`
 
-##### firebaseProjectId()?
-
-```ts
-firebaseProjectId?(env): string;
-```
-
-Defined in: [server/packages/server/src/engine.ts:121](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L121)
-
-Firebase project id for token verification; defaults to the
-`FIREBASE_PROJECT_ID` var (the only secret verification needs).
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-
-###### Returns
-
-`string`
-
 ##### gameDO()
 
 ```ts
 gameDO(env): DurableObjectNamespace<TDO>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:118](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L118)
+Defined in: [server/packages/server/src/engine.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L119)
 
 The GameDO namespace binding.
 
@@ -1959,31 +1933,11 @@ The finishing commit's `seq`.
 
 ### FirebaseAdminEffects
 
-Defined in: [server/packages/server/src/firebase/admin-effects.ts:15](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/firebase/admin-effects.ts#L15)
+Defined in: [server/packages/server/src/firebase/admin-effects.ts:14](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/firebase/admin-effects.ts#L14)
 
 The Firebase Admin effects used by authenticated engine paths.
 
 #### Methods
-
-##### deleteAccount()
-
-```ts
-deleteAccount(userId): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/firebase/admin-effects.ts:19](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/firebase/admin-effects.ts#L19)
-
-Permanently delete one Firebase Authentication account.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `userId` | `string` |
-
-###### Returns
-
-`Promise`\<`void`\>
 
 ##### notifyUser()
 
@@ -1995,7 +1949,7 @@ notifyUser(
 ): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/firebase/admin-effects.ts:17](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/firebase/admin-effects.ts#L17)
+Defined in: [server/packages/server/src/firebase/admin-effects.ts:16](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/firebase/admin-effects.ts#L16)
 
 Send one notification through the engine's registered-device store.
 
@@ -2934,11 +2888,7 @@ One-sentence hook. The meta description and OG description.
 
 ### TokenVerifier
 
-Defined in: [server/packages/server/src/auth/firebase.ts:29](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L29)
-
-The seam `createEngine` consumes. Production is
-[createFirebaseVerifier](#createfirebaseverifier) with the default remote JWKS; tests inject a
-local JWKS and mint their own RS256 tokens.
+Defined in: [server/packages/server/src/auth/identity.ts:15](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L15)
 
 #### Methods
 
@@ -2948,9 +2898,7 @@ local JWKS and mint their own RS256 tokens.
 verify(token): Promise<AuthClaims>;
 ```
 
-Defined in: [server/packages/server/src/auth/firebase.ts:31](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L31)
-
-Resolve a bearer token to claims, or throw [AuthError](#autherror).
+Defined in: [server/packages/server/src/auth/identity.ts:16](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L16)
 
 ###### Parameters
 
@@ -3858,27 +3806,6 @@ export default createEngine({
 
 ***
 
-### createFirebaseVerifier()
-
-```ts
-function createFirebaseVerifier(projectId, getKey?): TokenVerifier;
-```
-
-Defined in: [server/packages/server/src/auth/firebase.ts:46](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/firebase.ts#L46)
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `projectId` | `string` |
-| `getKey?` | `JWTVerifyGetKey`\<`CryptoKeyStructuralFallback` \| `Uint8Array`\<`ArrayBufferLike`\>\> |
-
-#### Returns
-
-[`TokenVerifier`](#tokenverifier)
-
-***
-
 ### createGame()
 
 ```ts
@@ -4083,7 +4010,7 @@ leave the roster a newer one wrote, not delete it and put back an older one.
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:602](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L602)
+Defined in: [server/packages/server/src/engine.ts:594](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L594)
 
 #### Parameters
 

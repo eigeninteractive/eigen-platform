@@ -1,5 +1,6 @@
-# Copy to .dev.vars and fill these from the service-account JSON generated at
-# Firebase Console > Project settings > Service accounts. Never commit .dev.vars.
-FIREBASE_CLIENT_EMAIL=
-FIREBASE_PRIVATE_KEY=
-SOCKET_TICKET_SECRET=replace-with-at-least-32-random-characters
+# Run the root dev command to create these automatically in .dev.vars.
+BETTER_AUTH_SECRET=
+SOCKET_TICKET_SECRET=
+BETTER_AUTH_URL=http://localhost:8787
+EMAIL_SENDER=local
+LOCAL_INBOX_KEY=

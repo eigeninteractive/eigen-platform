@@ -271,6 +271,10 @@ createLocalGame(Ref ref) {
         'This build ships no local rules for the latest version',
       );
     }
+    // The picker reads this auto-disposed command once. Capture its
+    // dependencies before awaiting the cold bot catalogue or database.
+    final runner = ref.read(botRunnerProvider);
+    final storage = ref.read(localGameStorageProvider.future);
     final engine = await LocalGameEngine.create(
       userId: userId,
       schemaVersion: module.latestSchemaVersion,
@@ -278,8 +282,8 @@ createLocalGame(Ref ref) {
       botIds: botIds,
       bots: await ref.read(botCatalogByIdProvider.future),
       rules: local,
-      storage: await ref.read(localGameStorageProvider.future),
-      botRunner: ref.read(botRunnerProvider),
+      storage: await storage,
+      botRunner: runner,
     );
     await engine.close();
     // Nothing asks the browser to keep its storage here: some browsers ask the

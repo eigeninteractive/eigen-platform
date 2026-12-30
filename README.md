@@ -19,7 +19,7 @@ backward-compatibility commitment yet.
 | [`dart/`](dart/)                           | Pure Dart client runtime and development-only contract generator                                            |
 | [`flutter/`](flutter/)                     | Embeddable, provider-neutral Flutter integration and example game                                           |
 | [`shell/`](shell/)                         | Complete first-party Flutter application shell and product flows                                            |
-| [`firebase/`](firebase/)                   | Optional Firebase Auth, telemetry, crash reporting, push, and configuration adapter                         |
+| [`firebase/`](firebase/)                   | Optional Firebase telemetry, crash reporting, push, and configuration adapter                               |
 | [`web/`](web/)                             | Game-implementor documentation, generated API reference, and documentation Worker                           |
 | [`docs/architecture/`](docs/architecture/) | Accepted architecture decisions and current status                                                          |
 | [`tool/`](tool/)                           | Whole-repository validation tools                                                                           |
@@ -32,32 +32,16 @@ versions live in the pubspecs and `package.json` files that declare them.
 
 ## Getting started
 
-Use the Node version in [`server/.nvmrc`](server/.nvmrc), pnpm 11.20.0, the
-Flutter version in [`flutter/.fvmrc`](flutter/.fvmrc), and JDK 21. Install each
-component's dependencies from its own dependency root:
+**Building a game?** Follow the [quickstart](https://eigeninteractive.com/docs/getting-started/quickstart).
+The scaffolder installs the published packages in your own project.
 
 ```bash
-(cd server && pnpm install --frozen-lockfile)
-(cd web && pnpm install --frozen-lockfile)
-(cd dart/eigen_client && dart pub get)
-(cd dart/eigen_codegen && dart pub get)
-(cd flutter && flutter pub get)
-(cd shell && flutter pub get)
-(cd firebase && flutter pub get)
-(cd flutter/example && flutter pub get)
+npm create eigen-game@latest my-game
 ```
 
-Run the full cross-platform gate before handing off a change:
-
-```bash
-./tool/check.sh all
-```
-
-For faster iteration, pass `manifest`, `server`, `flutter`, `web`, or
-`scaffold` instead of `all`. The full gate also checks generated contracts and
-package contents, tests the Flutter package on the Dart VM and Chrome, builds
-the imported example and documentation for web, and validates a freshly
-scaffolded game with release Android and web builds.
+**Working on the platform?** Follow the [contributor setup](CONTRIBUTING.md#setup)
+from this repository's root. Run `./tool/check.sh all` to validate the platform
+and build a new game for Android and web.
 
 ## Architecture and documentation
 
@@ -73,25 +57,10 @@ constraints are tracked in [`docs/blockers.md`](docs/blockers.md).
 
 ## CI and releases
 
-Pull requests to `main` run the platform workflow in
-[`checks.yml`](.github/workflows/checks.yml). Its contracts, server, Flutter,
-documentation, and scaffold checks run in parallel, then report one stable
-`check` result. The repository ruleset requires that result before a pull
-request can be squash-merged. The resulting `main` commit is checked again as
-the hard release boundary. See [rulesets](docs/operations/rulesets.md) for the
-exact policy. Documentation-only pull requests take a conservative fast lane
-through contracts and the documentation build.
-Changesets' generated version PR uses the same lightweight checks because both
-the source and final merged `main` commits receive the complete gate. npm
-packages use Changesets; one post-gate coordinator creates namespaced Dart tags,
-and each Dart package retains its own pub.dev publishing workflow. Publishing
-uses registry trusted publishing with GitHub OIDC and environment-bound `npm` /
-`pub.dev` identities, so no registry token is stored in the repository and
-publishing starts automatically after the release checks pass.
-
-The exact registry settings, routine release flow, first-cutover sequence, and
-failure recovery are documented in
-[`docs/operations/releases.md`](docs/operations/releases.md).
+The [platform workflow](.github/workflows/checks.yml) reports a single required
+`check` result. The [branch rules](docs/operations/rulesets.md) describe what
+runs before merge and on `main`. See the [release guide](docs/operations/releases.md)
+for npm and pub.dev publishing, verification and recovery.
 
 ## Contributing and license
 

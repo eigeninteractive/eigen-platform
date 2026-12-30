@@ -1,9 +1,9 @@
 /**
  * Account lifecycle: the caller deleting their own
  * account. Runs the shared {@link purgeUser} path: forfeit/cancel/leave the
- * caller's live games, delete the Firebase account, then purge D1.
+ * caller's live games, purge authentication and player data in D1.
  *
- * A Firebase-delete failure throws BEFORE the D1 purge (see purge.ts ordering),
+ * The D1 purge is atomic,
  * so the account is left fully intact and retriable, and we surface that to the
  * client as a 502 rather than half-deleting.
  */
@@ -102,7 +102,7 @@ export function registerAccountRoutes(app: EngineApp, ctx: RouteContext): void {
       const userId = c.var.auth.user.id;
       const avatarUrl = c.var.auth.user.avatarUrl;
       try {
-        await purgeUser({ d1: ctx.d1(c.env), stub: (gameId) => ctx.stub(c.env, gameId), firebaseAdmin: ctx.firebaseAdmin(c.env), avatarBucket: ctx.avatars === null ? null : ctx.avatars.bucket(c.env) }, userId);
+        await purgeUser({ d1: ctx.d1(c.env), stub: (gameId) => ctx.stub(c.env, gameId), avatarBucket: ctx.avatars === null ? null : ctx.avatars.bucket(c.env) }, userId);
       } catch (error) {
         console.error(`delete-account for ${userId} failed`, error);
         throw new HttpError(502, "Account deletion failed. Please try again");

@@ -58,13 +58,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # The keystore and Play service account are the only things here that
-      # are genuinely secret. `app-config.json`, `firebase_options.dart` and
-      # `google-services.json` are public app identifiers, not credentials, so
-      # commit them for real once `firebase:configure` has been run, rather
-      # than reconstructing them from secrets on every build. See
-      # https://eigeninteractive.com/docs/ship-it/configure and
-      # https://eigeninteractive.com/docs/ship-it/store-release.
+      # Commit app-config.json and, if enabled, Firebase client identifiers.
+      # Keep the upload key and Play service account in repository secrets.
       - name: Decode keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "${{ github.workspace }}/upload-keystore.jks"
 

@@ -8,7 +8,7 @@
 import { parseClientPayload, type Seat } from "@eigeninteractive/kernel";
 import type { GameRules, Json, JsonObject, PlayerLimits, TimingOption } from "@eigeninteractive/rules";
 import { createRoute, z } from "@hono/zod-openapi";
-import type { AuthClaims } from "../auth/firebase.js";
+import type { AuthClaims } from "../auth/identity.js";
 import { requireRegistered } from "../auth/registration.js";
 import { issueSocketTicket, verifySocketTicket } from "../auth/socket-ticket.js";
 import { allowsCapability, isCommerceExempt, metricPolicy, ownsContent, readEffectiveAccess, readSelectedGameContent, requireCapability } from "../commerce/access.js";
@@ -1179,7 +1179,7 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
 }
 
 /** Register the ticket-authenticated upgrade on the outer app, outside the
- * Firebase middleware used by the ordinary engine routes. */
+ * session middleware used by the ordinary engine routes. */
 export function registerGameSocketRoute(app: EngineApp, ctx: RouteContext): void {
   app.get("/api/engine/games/:gameId/socket", async (c) => {
     if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {

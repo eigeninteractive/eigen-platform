@@ -1,49 +1,49 @@
 # Contributing to the EigenInteractive platform
 
-The platform is one compatibility unit even though its imported build systems
-remain separate for now. A protocol or game-contract change is incomplete until
-the server, generated Dart API, Flutter runtime, examples, and documentation all
-agree in the same commit.
+A protocol or game-contract change spans the server, generated Dart API,
+Flutter runtime, examples and documentation. Update them in the same change.
 
 ## Setup
 
-Use Node and Flutter versions from `server/.nvmrc` and `flutter/.fvmrc`. Dart
-API regeneration also needs a JDK 21; CI installs Temurin, and Android Studio's
-bundled JDK is suitable locally. Then install dependencies:
+Use the Node version in [server/.nvmrc](server/.nvmrc), the pnpm version in
+[`packageManager`](package.json) and the Flutter SDK in
+[flutter/.fvmrc](flutter/.fvmrc). Put Flutter's bundled Dart SDK and JDK 21
+on your `PATH`. The JDK is needed for API generation and Android builds.
+
+From the repository root, install the Node dependencies for the example's
+service worker, server and documentation, then resolve the Dart workspace:
 
 ```bash
-(cd server && pnpm install --frozen-lockfile)
-(cd web && pnpm install --frozen-lockfile)
+pnpm install --frozen-lockfile
+pnpm --dir server install --frozen-lockfile
+pnpm --dir web install --frozen-lockfile
 flutter pub get
 ```
 
-The seven Dart packages form one pub workspace, declared in the `pubspec.yaml`
-at the repository root, so a single `flutter pub get` there resolves all of them
-together and each consumes its siblings from this checkout. There is one
-`pubspec.lock`, at the root.
-
-Workspace resolution uses the local package **and still checks the declared
-constraint**, which is the difference from the `dependency_overrides` this
-replaced: a pubspec naming a range its sibling has outgrown now fails
-`pub get` here rather than at a publish weeks later.
-
-Run `flutter pub get` from the root after changing any pubspec. Running it
-inside a single package works too -- pub finds the workspace root above it.
+The [pub workspace](pubspec.yaml) includes the example and generated API.
+Run `flutter pub get` again after changing any pubspec. Pub resolves sibling
+packages locally and checks their declared version constraints. Keep
+`dependency_overrides` out of workspace members so incompatible ranges fail
+during development.
 
 ## Validation
 
-Run the complete baseline before handoff:
+Run the complete checks before handoff:
 
 ```bash
 ./tool/check.sh all
 ```
 
-During iteration, `manifest`, `server`, `flutter`, `web`, and `scaffold` may
-be passed instead of `all`. CI runs those same five shards concurrently and
-requires their aggregate `check` result. The complete check additionally builds
-and tests a freshly scaffolded game. Generation checks compare both tracked
-content and the exact file set; commit generated changes with their source
-rather than bypassing those checks.
+For a focused run, replace `all` with a target from [the check script](tool/check.sh).
+For example, `./tool/check.sh flutter` tests the Flutter integration and builds
+the example for web. `./tool/check.sh scaffold android` builds a fresh Android
+game against the checkout. See the [CI workflow](.github/workflows/checks.yml)
+for the environments used by each job.
+
+Commit generated files with their sources. Generation checks detect changed,
+missing and unexpected output. Use a clean checkout for the full run.
+The Dart publish dry runs flag uncommitted package changes, including README
+edits.
 
 ## Markdown
 

@@ -1,7 +1,7 @@
 /**
  * The guest axis: what an anonymous account may not do, whatever it has paid.
  *
- * A guest is a real but throwaway identity (see `firebase.ts`). Some operations
+ * A guest is a real but throwaway identity (see `identity.ts`). Some operations
  * need an identity that outlives the install — a friend graph, a rating, a
  * purchase — and those refuse a guest with `registrationRequired`.
  *
@@ -13,7 +13,7 @@
  */
 
 import { HttpError } from "../http.js";
-import type { AuthClaims } from "./firebase.js";
+import type { AuthClaims } from "./identity.js";
 
 /** Refuse a guest. `message` is diagnostic; the code is what a client reads. */
 export function requireRegistered(claims: AuthClaims, message = "This action requires a registered account"): void {

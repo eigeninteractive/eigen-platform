@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { configuredProject, configuredWebClientId, readFirebaseLink } from "../src/link-firebase.js";
+import { configuredProject, readFirebaseLink } from "../src/link-firebase.js";
 
 let root: string;
 
@@ -26,22 +26,13 @@ describe("readFirebaseLink", () => {
   it("reports what the Firebase step settled", () => {
     project({ projectId: "go-fish-1a2b3", clientId: "1-web.apps.googleusercontent.com" });
 
-    expect(readFirebaseLink(root)).toEqual({ projectId: "go-fish-1a2b3", googleWebClientId: "1-web.apps.googleusercontent.com" });
-  });
-
-  it("reads an empty client id as nothing to report", () => {
-    // What a project whose Google sign-in provider was never enabled looks
-    // like: configured, but with no OAuth client for `configure_firebase` to
-    // have copied.
-    project({ projectId: "go-fish-1a2b3" });
-
-    expect(readFirebaseLink(root)).toEqual({ projectId: "go-fish-1a2b3", googleWebClientId: null });
+    expect(readFirebaseLink(root)).toEqual({ projectId: "go-fish-1a2b3" });
   });
 
   it("reports nothing when Firebase wrote nothing to read", () => {
     project();
 
-    expect(readFirebaseLink(root)).toEqual({ projectId: null, googleWebClientId: null });
+    expect(readFirebaseLink(root)).toEqual({ projectId: null });
   });
 
   it("treats an unreadable file as an absent one", () => {
@@ -62,11 +53,5 @@ describe("configuredProject", () => {
 
     // An Android entry is not the Dart output this app reads its options from.
     expect(configuredProject(resolve(root, "app"))).toBeNull();
-  });
-});
-
-describe("configuredWebClientId", () => {
-  it("is null when there is no app-config.json at all", () => {
-    expect(configuredWebClientId(resolve(root, "app"))).toBeNull();
   });
 });

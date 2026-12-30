@@ -42,9 +42,10 @@ For all limits and quotas, retrieve from the product's `/platform/limits/` page.
 | --------------------- | ------------------------- |
 | `npx wrangler dev`    | Local development         |
 | `npx wrangler deploy` | Deploy to Cloudflare      |
-| `npx wrangler types`  | Generate TypeScript types |
+| `pnpm run cf-typegen` | Generate TypeScript types |
 
-Run `wrangler types` after changing bindings in wrangler.jsonc.
+Run `pnpm run cf-typegen` from the Worker package after changing bindings in
+`wrangler.jsonc` or `.dev.vars.example`.
 
 ## Node.js Compatibility
 

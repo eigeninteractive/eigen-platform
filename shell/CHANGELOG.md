@@ -1,6 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Changed
+- Use Better Auth for explicit guest play, Google and email OTP. Preserve player identity on guest upgrades and confirm switches.
+- Select optional Google and email sign-in at build time. Skip session checks on a fresh Android install.
+
 ## [0.10.1] - 2026-12-29
 ### Changed
 - Highlight room readiness, turns and clock warnings with Expressive type and motion. Page loading indicators and the ready cue respect reduced motion.
@@ -113,6 +118,7 @@ the lower package reusable beneath an application-owned root.
 - Own account orchestration, profiles, friends, ratings, product persistence,
 app startup, navigation, and all first-party screens and platform plugins.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.10.1...HEAD
 [0.10.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.10.0...eigen_shell-v0.10.1
 [0.10.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.9.1...eigen_shell-v0.10.0
 [0.9.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.9.0...eigen_shell-v0.9.1

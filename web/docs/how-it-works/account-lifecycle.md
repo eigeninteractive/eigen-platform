@@ -2,34 +2,28 @@
 
 sidebar_position: 14
 title: Account lifecycle & the cron
-description: Why deletion is ordered games → Firebase → D1, and what the daily cron backstops.
+description: Account deletion, guest expiry and scheduled cleanup.
 ---
 
-# Account lifecycle & the cron
+# Account lifecycle
 
 ## Deletion & guest purge share one path
 
-`DELETE /api/engine/me` (self-service) and the cron's stale-guest sweep both run
-`purgeUser`, ordered **games → Firebase → D1**. The order is load-bearing:
-because the auth middleware re-provisions a `users` row on _any_ valid token,
-deleting the D1 row while the Firebase account still lives would let the very
-next request resurrect the user. So:
+`DELETE /api/engine/me` and the stale-guest sweep both run `purgeUser`.
+The Worker marks the binding for deletion before resolving live games.
+The guest sweep checks that the identity still belongs to a guest.
 
-1. Forfeit / cancel / leave every one of the user's live games (a rated forfeit
-   applies its ratings while the user row still exists).
-2. Delete the Firebase account (Identity Toolkit admin `accounts:delete`). On
-   failure this throws **before** any D1 write, so nothing is half-deleted and a
-   retry is clean: the route surfaces a 502 ("intact, retry"), never a partial
-   deletion.
-3. Purge D1 as one explicit `batch()`: anonymize the seats and `createdBy` (so
-   finished-game history stays readable as "Deleted User"), delete ratings,
-   history, relationships, and device rows, then the `users` row last. Delete the
-   avatar object if present.
+1. Leave or cancel lobbies and forfeit live games while ratings still exist.
+2. In one D1 batch remove the Better Auth user, sessions, linked accounts
+   and player binding. Anonymize seats and game creators, remove player
+   data and delete the profile. Failed batches can be retried.
+3. Remove the avatar object if present. The client clears the account's device data.
 
 ## The cron backstop
 
-The `scheduled` handler does only what has no per-entity timer of its own,
-notably **not** a timeout sweep (the [DO alarm](./timing.md) owns that):
+The `scheduled` handler clears expired sessions and verification records
+and removes rate-limit entries older than a day. The [DO alarm](./timing.md)
+owns turn timeouts. The three game and player maintenance jobs are:
 
 - **Stale-guest purge**: anonymous accounts past an age with no recent game
   activity, torn down through `purgeUser`.

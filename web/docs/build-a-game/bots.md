@@ -7,9 +7,17 @@ description: Writing an engine bot brain, a move function that ships inside your
 
 # Bots
 
-A bot is a registry row (an operator inserts it) whose `type` decides how it
-moves. The one you write in your game module is the **`engine`** bot: a brain
-that runs _inside_ the engine, no external service:
+A bot needs a name in the [registry](../ship-it/configure.md#registering-bots)
+and code that chooses legal moves. The starter game includes `example-bot`.
+Its TypeScript and Dart implementations both add one to the counter.
+
+The launcher loads `server/seed.sql` into local D1. Replace that file with
+your own sample data or delete it if you have no bots. Removing the file
+does not erase existing rows. Deployment never runs the local seed.
+
+## Writing an engine bot
+
+Add a function to the game module's `botActions` map under the registered username.
 
 ```ts
 readonly botActions: Record<string, BotAction<Action, Config>> = {

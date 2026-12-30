@@ -12,7 +12,7 @@ to the database, so every check is visible at the route that depends on it.
 
 - **Every `/api/engine/*` route is token-gated.** The socket upgrade instead
   verifies the narrow `?ticket=` minted by the authenticated socket-ticket
-  endpoint, so long-lived Firebase credentials never enter a URL.
+  endpoint, so long-lived session credentials never enter a URL.
 - **Reads are uid-scoped**: "my games", ratings, rating history, and profile all
   filter to the caller. `getPlayers` returns only _public_ identity (username,
   display name, avatar, anonymity), never email. A user's own email is returned
@@ -28,7 +28,7 @@ to the database, so every check is visible at the route that depends on it.
 - **Bot webhooks are HMAC-authenticated** with domain-bound, constant-time
   verification (see [Bots](./bots.md)); the client cannot forge a bot move and a
   bot cannot reflect a wake into an action.
-- **Firebase tokens are RS256-pinned** and issuer/audience-checked. Socket
+- **Sessions are checked against D1.** Socket
   tickets are HS256-signed with the required `SOCKET_TICKET_SECRET` and bind
   both user and game. Other secrets (`BOT_SIGNING_SECRET`, the `FIREBASE_*`
   service account) are read from env by convention.

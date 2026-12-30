@@ -728,7 +728,7 @@ describe("provider webhooks", () => {
     expect((await json<{ entitlements: unknown[] }>(await api(accountId, "GET", "/commerce/access"))).entitlements).toEqual([]);
   });
 
-  it("rejects malformed notification evidence without Firebase auth", async () => {
+  it("rejects malformed notification evidence without a player session", async () => {
     const response = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
       method: "POST",
       headers: { "content-type": "application/json" },

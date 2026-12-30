@@ -189,7 +189,7 @@ as `eigen_firebase`; game modules never do.
   alarm.
 - **Ratings**: OpenSkill, the concurrency-safe CAS, pools, history. You only
   choose the pool via `ratingPool`.
-- **Identity & auth**: Firebase token verification, provisioning, guests,
+- **Identity & auth**: Better Auth session verification, provisioning, guests,
   account deletion.
 - **History & replay**: the immutable transition log, compaction, and the replay
   path (your `computeObservation` is reused to project it).

@@ -16,8 +16,8 @@ function freshUid(): string {
   return `uid-${++uidCounter}-${crypto.randomUUID()}`;
 }
 
-describe("createFirebaseVerifier", () => {
-  it("verifies a valid token and extracts the Firebase claims", async () => {
+describe("testVerifier", () => {
+  it("verifies a valid token and extracts the test claims", async () => {
     const token = await mintToken({ uid: "u1", email: "a@example.com", name: "Alice", picture: "https://p/a.png" });
     const claims = await verifier.verify(token);
     expect(claims).toEqual({ uid: "u1", isAnonymous: false, email: "a@example.com", name: "Alice", picture: "https://p/a.png" });

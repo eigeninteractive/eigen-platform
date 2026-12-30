@@ -13,8 +13,7 @@ share one generated `game-contract.json`; the directories may live together or
 in separate repositories.
 
 Use this path when you are adding EigenInteractive to an existing app, need
-independent
-Worker and app release cycles, or want to own the project layout yourself.
+independent Worker and app release cycles, or want to own the project layout yourself.
 
 ## Create the Worker
 
@@ -84,15 +83,17 @@ import { BaseGameDO, createEngine } from "@eigeninteractive/server";
 import gameModule from "./module/index.js";
 
 export class GameDO extends BaseGameDO<Env> {
-  protected readonly gameModule = gameModule;
-  protected d1(env: Env) => env.GAME_DB;
+	protected readonly gameModule = gameModule;
+	protected d1(env: Env) {
+		return env.GAME_DB;
+	}
 }
 
 export default createEngine({
-  gameModule,
-  appName: "My Game",
-  d1: (env: Env) => env.GAME_DB,
-  gameDO: (env: Env) => env.GAME_DO,
+	gameModule,
+	appName: "My Game",
+	d1: (env: Env) => env.GAME_DB,
+	gameDO: (env: Env) => env.GAME_DO,
 });
 ```
 
@@ -108,10 +109,15 @@ Add the game name and contract commands to `package.json`:
 		"dev": "wrangler dev",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"typecheck": "wrangler types && tsc --noEmit"
+		"cf-typegen": "wrangler types --env-file .dev.vars.example",
+		"typecheck": "npm run cf-typegen && tsc --noEmit"
 	}
 }
 ```
+
+Create `.dev.vars.example` in the Worker directory with one `NAME=` line
+per local binding. Commit the example and ignore `.dev.vars`, which holds
+the actual values. This keeps type generation reproducible across machines.
 
 The `eigen.game` value is the source of generated Dart type names. See
 [The contract](../build-a-game/the-contract.md) for the rules unit and
@@ -120,79 +126,23 @@ Durable Object, cron, and migration configuration.
 
 ## Create the Flutter app
 
-Create a normal Flutter app, then add the presentation package, optional
-Firebase adapter, and Firebase Core used by the generated options file:
-
 ```bash
-flutter create --empty --platforms android,web --org com.example my_game
-cd my_game
-flutter pub add eigen_flutter eigen_shell eigen_firebase firebase_core
+flutter create --platforms android,web app
+cd app
+flutter pub add eigen_flutter eigen_shell
 ```
 
-`flutter_local_notifications`, used by the Firebase adapter for foreground delivery,
-requires compile SDK 37 or newer and core-library desugaring in the Android application module. The
-scaffolder configures this automatically; for a hand-created app, append the
-following to `android/app/build.gradle.kts`:
+Call `runEigenShell` with your game module and `AppConfig`. Supply the
+Worker origin in `EngineConfig.apiBaseUrl`. Better Auth runs in the Worker.
+Set `EngineConfig.googleClientId` and `EngineConfig.emailOtpEnabled` to offer
+Google and email sign-in. The default is guest-only. For local Chrome
+development use `http://localhost:8787` as the API and trust
+`http://localhost:7357` as `WEB_APP_ORIGIN`.
 
-```kotlin
-android.compileSdk = maxOf(flutter.compileSdkVersion, 37)
-android.compileOptions {
-    isCoreLibraryDesugaringEnabled = true
-}
-
-dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-}
-```
-
-The standard Firebase app imports the presentation and adapter barrels:
-
-```dart
-import 'package:eigen_flutter/eigen_flutter.dart';
-import 'package:eigen_shell/eigen_shell.dart';
-import 'package:eigen_firebase/eigen_firebase.dart';
-```
-
-Create `lib/game/module.dart`, register the same version keys as the TypeScript
-module, and call `runEigenShell` with an `initializeEigenFirebase` initializer
-from `lib/main.dart`. The
-[Creation UI](../build-a-game/creation-ui.md) and
-[Rendering](../build-a-game/rendering.md) pages contain the two handwritten
-Dart pieces.
-
-Create `app-config.json` beside `pubspec.yaml` with `API_BASE_URL`,
-`GOOGLE_WEB_CLIENT_ID`, the optional `APP_HOST` and `AUTH_DOMAIN`, and the
-public `FIREBASE_VAPID_KEY`. Read them once with `const String.fromEnvironment` in
-`main.dart`. Pass `API_BASE_URL` and `APP_HOST` into `EngineConfig`; pass the
-three Firebase values into `FirebaseAdapterConfig`. Use
-`--dart-define-from-file=app-config.json` for both Android and web commands.
-The complete shape and validation rules are in
-[Configuration](../ship-it/configure.md#the-app).
-
-After installing and authenticating the Firebase and FlutterFire CLIs, run the
-engine's setup executable from the Flutter repository root:
-
-```bash
-dart run eigen_firebase:configure_firebase
-```
-
-It generates FlutterFire's platform files and
-`web/firebase-config.js` for the messaging worker from the same selected Web
-app. Keep the scaffold's `firebase-messaging-sw.js` and
-`flutter_bootstrap.js`; do not duplicate Firebase identifiers by hand.
-
-For web, add the Firebase Messaging service worker and register it from a custom
-`web/flutter_bootstrap.js`; configure a fixed local origin in the Worker and
-Firebase. The scaffold supplies those files automatically. Manual projects can
-copy the small setup from [Deploy the web app](../ship-it/deploy-the-web-app.md).
-Pass the project's public VAPID key into `FirebaseAdapterConfig`; the web app
-treats a missing key as deployment misconfiguration rather than disabling
-notifications.
-
-On the Worker, set `FIREBASE_PROJECT_ID` and store that project's
-`FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` as secrets. Those Admin
-credentials are required for both FCM and complete account deletion; player
-permission and individual push delivery remain optional at runtime.
+See [configuration](../ship-it/configure.md) for the Worker settings.
+If integrating [optional messaging](../ship-it/push.md), add
+`eigen_firebase` and `firebase_core` and configure the Android and web
+notification handlers.
 
 ## Connect the halves
 

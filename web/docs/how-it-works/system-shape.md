@@ -2,7 +2,7 @@
 
 sidebar_position: 2
 title: Shape of the system
-description: Four packages split by trust and purity, one Worker with three request spaces, and the path a single move takes through them.
+description: Four packages split by trust and purity, one Worker with separate routes, and the path a single move takes through them.
 ---
 
 # Shape of the system
@@ -35,18 +35,23 @@ An implementor authors a game against `@eigeninteractive/rules`, and ships a Wor
 imports `@eigeninteractive/server`. They never see the DO internals, the D1 schema, or the
 migration machinery.
 
-## One Worker, two authenticated API groups, one public web surface
+## Worker routes
 
 `createEngine(config)` returns a single Worker (`{ fetch, scheduled }`). Its
-request surface is three cleanly separated spaces on one host:
+routes share a host and authenticate independently.
 
 ```text
-/api/engine/*   Client API. Every route requires a verified Firebase ID token.
+/api/auth/*     Session restoration, sign-in, guest upgrades and sign-out.
+
+/api/engine/*   Client API. Requires a session or a short-lived socket ticket.
                 Games, waiting room, actions, reads, profile, avatar upload,
                 device registration, account deletion, the game socket.
 
 /api/bot/*      External-bot webhook. Authenticated per-request by an HMAC
                 signature (no user token). Just POST /api/bot/action today.
+
+/api/ops/*      Operator tools, available only with OPS_TOKEN.
+/api/commerce/* Provider webhooks for configured storefronts.
 
 / (public)      Flutter web static assets plus unauthed Worker routes.
                 /health is always on; configured routes include:
@@ -58,12 +63,10 @@ request surface is three cleanly separated spaces on one host:
                 /robots.txt, /site.webmanifest. Plus static assets.
 ```
 
-The two API groups are **separate hono sub-apps** so their auth never mixes: the
-engine group's Firebase middleware is scoped to `/api/engine/*` and never runs
-for a bot or a public request. Both groups emit into one OpenAPI document (each
-with its own security scheme). The [HTTP API reference](../reference/http-api/eigeninteractive-engine-api.info.mdx)
-is generated from it, and the typed Dart client is generated from it in this
-same repository and published to pub.dev.
+The engine session middleware runs only on the client API. The
+[HTTP API reference](../reference/http-api/eigeninteractive-engine-api.info.mdx)
+and typed Dart engine client come from OpenAPI. The shell handles
+[sign-in and session restoration](./identity.md) separately.
 
 Exact static assets are served directly by Cloudflare without a Worker
 invocation. The selective `run_worker_first` list reserves the API, app-link,
@@ -76,7 +79,7 @@ A single action shows how the pieces interact:
 
 ```text
 client ──POST /api/engine/games/{id}/action { seat, expectedVersion, data }──►
-  Worker: verify Firebase token → provision/load user row → build a Command
+  Worker: verify session → load player → build a Command
           (a pre-authenticated value) → call the game's DO stub
     DO (input gate held):
       load meta + roster + latest transition from its SQLite

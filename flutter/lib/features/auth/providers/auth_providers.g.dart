@@ -177,7 +177,7 @@ final class CurrentUserProvider
   }
 }
 
-String _$currentUserHash() => r'f64827b0cbcfcca07dbd7f57b1948f8fb25e17e0';
+String _$currentUserHash() => r'a82d7bbdc5aaea0f21a443fe6e0bb6391ca34ed8';
 
 /// Provider for authentication state stream
 

@@ -12,7 +12,7 @@
  */
 
 export { displayRating, type RatingDelta } from "@eigeninteractive/kernel";
-export { type AuthClaims, AuthError, createFirebaseVerifier, type TokenVerifier } from "./auth/firebase.js";
+export { type AuthClaims, AuthError, type TokenVerifier } from "./auth/identity.js";
 export { ensureUser, type UserRow } from "./auth/provision.js";
 // The operator utility for onboarding an external bot: derive the key you hand
 // its owner. The signing/verifying halves stay internal; the engine does that.

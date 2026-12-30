@@ -9,7 +9,7 @@
  * `players?ids=` endpoint plus the client's persisted cache covers that, so
  * a display-name change never has to be rewritten across history).
  *
- * Firebase uids are TEXT keys; engine-generated ids are UUID strings; instants
+ * Player ids are TEXT keys; engine-generated ids are UUID strings; instants
  * are epoch milliseconds.
  * Text keys declare NOT NULL separately from table-level primary keys:
  * SQLite permits null text primary keys, and Kit RC5 drops the constraint on
@@ -28,12 +28,12 @@ import type { GameOrigin } from "../protocol.js";
 
 /** One row per identity, public and private fields together; authorization is
  * enforced in the routes, not by table separation. Provisioned on first sight
- * of a verified Firebase token; `avatar_url` defaults to the provider photo
+ * of a verified session; `avatar_url` defaults to the provider photo
  * (null ⇒ client renders initials). */
 export const users = snakeCase.table(
   "users",
   {
-    /** The Firebase uid, stable across guest → permanent upgrades. */
+    /** The player id, stable across guest → permanent upgrades. */
     id: text().notNull(),
     username: text().notNull().unique(),
     /** Null for guests until they convert; UNIQUE tolerates multiple NULLs. */
@@ -479,3 +479,4 @@ export const commerceCapacity = snakeCase.table(
   },
   (t) => [primaryKey({ columns: [t.id] }), uniqueIndex("idx_commerce_capacity_slot").on(t.userId, t.metric, t.slot), uniqueIndex("idx_commerce_capacity_game").on(t.gameId), index("idx_commerce_capacity_user").on(t.userId, t.metric)],
 );
+export * from "./auth-schema.js";

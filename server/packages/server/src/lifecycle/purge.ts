@@ -2,27 +2,17 @@
  * Account deletion & guest purge: the one path shared
  * by the `DELETE /api/engine/me` route and the cron guest sweep.
  *
- * Order is **games → Firebase → D1**, and it matters: Firebase is a separate
- * system, and our auth middleware re-provisions a `users` row on any valid
- * token, so deleting the D1 row while the Firebase account still lives would
- * let the very next request RESURRECT the user. We therefore:
- *
- *   1. resolve the user's live games and forfeit / cancel / leave each (a
- *      rated forfeit applies ratings while the user row still exists);
- *   2. delete the Firebase account (single attempt); on failure we throw
- *      BEFORE touching D1, so nothing is half-deleted and a retry is clean;
- *   3. run the D1 purge as one `batch()`.
- *
- * D1 has no FK cascades, so the preserve-vs-delete is explicit: seats and
+ * After live game cleanup, one D1 batch revokes sessions, removes the
+ * auth user and purges player data. Seats and
  * createdBy are anonymized (SET NULL) to keep
  * finished-game history readable as "Deleted User"; ratings, history,
  * relationships, and device rows are deleted; the `users` row goes last.
  */
 
 import { and, eq, inArray, or } from "drizzle-orm";
+import { authUser, identities } from "../d1/auth-schema.js";
 import { orm } from "../d1/orm.js";
 import { commerceCapacity, commerceCheckoutOperations, commerceProviderAccounts, commerceTransactions, commerceUsage, creationOperations, deviceInstallations, entitlementGrants, games, participants, playerRatings, ratingHistory, relationships, users } from "../d1/schema.js";
-import type { FirebaseAdminEffects } from "../firebase/admin-effects.js";
 import type { GameStub, SingleCommand } from "../protocol.js";
 
 /** The engine surface the lifecycle paths need, supplied by `createEngine`
@@ -30,8 +20,7 @@ import type { GameStub, SingleCommand } from "../protocol.js";
 export interface EngineOps {
   d1: D1Database;
   stub(gameId: string): GameStub;
-  /** Required Firebase Admin effects, real in production and explicit in tests. */
-  firebaseAdmin: FirebaseAdminEffects;
+
   /** The avatars R2 bucket, or null when uploads aren't enabled. The user's
    * avatar object (key = uid) is deleted on purge when present. */
   avatarBucket: R2Bucket | null;
@@ -78,6 +67,7 @@ async function clearSeat(ops: EngineOps, userId: string, seat: LiveSeat): Promis
 async function purgeD1(d1: D1Database, userId: string): Promise<void> {
   const db = orm(d1);
   await db.batch([
+    db.delete(authUser).where(inArray(authUser.id, db.select({ id: identities.userId }).from(identities).where(eq(identities.playerId, userId)))),
     db.update(participants).set({ userId: null }).where(eq(participants.userId, userId)),
     db.update(games).set({ createdBy: null }).where(eq(games.createdBy, userId)),
     db.delete(relationships).where(or(eq(relationships.userId1, userId), eq(relationships.userId2, userId))),
@@ -95,18 +85,24 @@ async function purgeD1(d1: D1Database, userId: string): Promise<void> {
   ]);
 }
 
-/** Delete `userId` end to end. Throws only if the Firebase delete
- * fails, in which case the D1 purge is skipped so the account stays
- * fully retriable (never resurrectable). The caller decides what a throw
- * means: the route surfaces an error; the cron logs and moves on. */
-export async function purgeUser(ops: EngineOps, userId: string): Promise<void> {
-  const seats = await readLiveSeats(ops.d1, userId);
-  for (const seat of seats) await clearSeat(ops, userId, seat);
-
-  await ops.firebaseAdmin.deleteAccount(userId);
-
-  await purgeD1(ops.d1, userId);
-
+/** Claim before game cleanup so a stale guest sweep cannot delete an
+ * account that has just upgraded. The atomic purge also revokes sessions. */
+export async function purgeUser(ops: EngineOps, userId: string, guestOnly = false): Promise<void> {
+  const db = orm(ops.d1);
+  const claimed = await db
+    .update(identities)
+    .set({ deleting: true })
+    .where(and(eq(identities.playerId, userId), guestOnly ? inArray(identities.userId, db.select({ id: authUser.id }).from(authUser).where(eq(authUser.isAnonymous, true))) : undefined))
+    .returning();
+  if (guestOnly && !claimed.length && (await db.select().from(identities).where(eq(identities.playerId, userId)).get())) return;
+  try {
+    const seats = await readLiveSeats(ops.d1, userId);
+    for (const seat of seats) await clearSeat(ops, userId, seat);
+    await purgeD1(ops.d1, userId);
+  } catch (error) {
+    await db.update(identities).set({ deleting: false }).where(eq(identities.playerId, userId));
+    throw error;
+  }
   // Best-effort: the avatar object outlives the D1 row otherwise. A
   // failure just leaves an orphaned blob: harmless, no identity points at it.
   if (ops.avatarBucket !== null) {

@@ -100,13 +100,12 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
           choices: [
             const AdaptiveChoice(value: GameAccess.public, label: 'Public'),
             const AdaptiveChoice(value: GameAccess.private, label: 'Private'),
-            // Shown but disabled for guests: they cannot have friends, so
-            // a friends-access game would be unjoinable (server enforces).
-            AdaptiveChoice(
-              value: GameAccess.friends,
-              label: 'Friends',
-              enabled: !isAnonymous,
-            ),
+            if (!isAnonymous || ref.watch(appConfigProvider).engine.canRegister)
+              AdaptiveChoice(
+                value: GameAccess.friends,
+                label: 'Friends',
+                enabled: !isAnonymous,
+              ),
           ],
           value: _access,
           label: 'Access',

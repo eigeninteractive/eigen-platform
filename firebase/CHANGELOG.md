@@ -1,4 +1,8 @@
 # Changelog
+## [Unreleased]
+### Removed
+- Remove Firebase Authentication and Google OAuth configuration. Messaging, analytics and crash reporting remain optional.
+
 ## [0.8.1] - 2026-12-29
 ### Changed
 - Require the release of its sibling packages in this version.
@@ -73,6 +77,7 @@ permanent Android notification-permission denials.
 - Firebase Auth, bearer tokens, Analytics, Crashlytics, Cloud Messaging, and
 Android notification resources compose above `eigen_flutter` ports.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.8.1...HEAD
 [0.8.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.8.0...eigen_firebase-v0.8.1
 [0.8.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.7.3...eigen_firebase-v0.8.0
 [0.7.3]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.7.2...eigen_firebase-v0.7.3
