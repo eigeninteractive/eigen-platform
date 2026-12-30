@@ -27,6 +27,10 @@ Method | HTTP request | Description
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 
@@ -46,7 +50,7 @@ void (empty response body)
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -63,6 +67,10 @@ void (empty response body)
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 final int limit = 56; // int | 
@@ -89,7 +97,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -106,6 +114,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 
@@ -126,7 +138,7 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -143,6 +155,10 @@ This endpoint does not need any parameter.
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 final DeviceRegistration deviceRegistration = ; // DeviceRegistration | 
@@ -166,7 +182,7 @@ void (empty response body)
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -183,6 +199,10 @@ void (empty response body)
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 final int finishedAfter = 56; // int | 
@@ -207,7 +227,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -224,6 +244,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 final String fid = fid_example; // String | 
@@ -247,7 +271,7 @@ void (empty response body)
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -264,6 +288,10 @@ void (empty response body)
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 final DisplayNameUpdate displayNameUpdate = ; // DisplayNameUpdate | 
@@ -288,7 +316,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -305,6 +333,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getMeApi();
 final UsernameUpdate usernameUpdate = ; // UsernameUpdate | 
@@ -329,7 +361,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 

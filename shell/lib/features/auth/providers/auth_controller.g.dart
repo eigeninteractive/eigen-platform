@@ -44,7 +44,7 @@ final class AuthControllerProvider
   }
 }
 
-String _$authControllerHash() => r'76e2c6226e1ee548d766c2e6c64f2d56627838a7';
+String _$authControllerHash() => r'902aa1004cb2b83128275a1206c469ba80102c83';
 
 /// Manages first-party account actions and their operation state.
 

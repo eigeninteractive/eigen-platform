@@ -22,9 +22,13 @@ lives only in the DO.
 
 ## The D1 schema
 
+Each deployment has its own [Better Auth tables](./identity.md) for users,
+provider accounts, sessions, verification and rate limits. `player_identity`
+binds a login to one Eigen player. The game-facing tables use that player ID.
+
 | Table                  | Purpose                                                                                                                                                                                                |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `users`                | Identity, keyed by Firebase uid (stable across guest→permanent upgrade). Merged users + profile. `avatar_url` defaults to the provider photo.                                                          |
+| `users`                | Identity, keyed by player ID (stable across guest→permanent upgrade). Merged users + profile. `avatar_url` defaults to the provider photo.                                                             |
 | `games`                | The summary/read-model row (timing, rated, pool, status, outcomes, short_code, `origin` (`online` or `local`, immutable), `seq`, `finish_id`, `finished_at`, a nullable `archived_at` cold-tier seam). |
 | `participants`         | The roster join table: one row per seat, the indexed access path for "games of user X". A display mirror of the DO roster.                                                                             |
 | `game_finishes`        | One row per finished game, appended by the finish apply: an AUTOINCREMENT `seq` and the game it belongs to. The order finishes committed in, and the history sync cursor.                              |
@@ -34,11 +38,9 @@ lives only in the DO.
 | `rating_history`       | Immutable per-game rating log, unique per (game, identity), carrying `finish_id`.                                                                                                                      |
 | `device_installations` | FCM push targets keyed by Firebase Installation ID (FID).                                                                                                                                              |
 
-D1 has **no foreign-key cascades**: relationships between tables are maintained
-explicitly (for example, account deletion is an explicit preserve-vs-delete
-batch; see [Account lifecycle](./account-lifecycle.md)). This is
-deliberate: it keeps every multi-table effect visible in application code rather
-than hidden in schema triggers.
+Deleting an authentication user cascades to its credentials, sessions and
+binding. The [account lifecycle](./account-lifecycle.md) explicitly removes
+player data and anonymizes game history in the same D1 batch.
 
 Because `games` and `participants` are mirrors written after the DO's own commit,
 they can lag it. To read both stores at once and see any disagreement between

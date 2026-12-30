@@ -120,7 +120,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   /** The EngineConfig seam: the engine never assumes binding names, so the
    * subclass picks the D1 database off its own Env. */
   protected abstract d1(env: TEnv): D1Database;
-  /** Required Firebase Admin effects. Tests override this with the explicit
+  /** Optional Firebase push delivery. Tests override this with the explicit
    * fake exported by `@eigeninteractive/server/testing`. */
   protected firebaseAdmin(env: TEnv): FirebaseAdminEffects {
     return firebaseAdminFromEnv(env);

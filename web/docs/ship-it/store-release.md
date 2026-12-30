@@ -31,78 +31,36 @@ flutter build appbundle --release \
   --obfuscate --split-debug-info=build/debug-info/android/
 ```
 
-Symbol upload splits accordingly. The **R8/ProGuard mapping** is uploaded
-automatically by the `firebase-crashlytics-gradle` plugin during the build, as
-long as `google-services.json` is present. **Dart deobfuscation symbols** are a
-separate artifact that CI must upload itself; without them a release stack trace
-is unreadable, so keep the retention long enough to outlive a release.
+The release workflow archives Dart deobfuscation symbols alongside the
+bundle. Keep the symbols for each shipped version. For optional Crashlytics,
+check mapping and symbol uploads separately before relying on crash reports.
 
 ## The app's CI
 
-A scaffolded project has **no workflows until you ask for one**. The release
-path needs an upload keystore and a Play service account that a new game does
-not have, so generating it up front would only put a failing build on `main`,
-which is why the scaffolder asks, and defaults to no. Add them when shipping
-becomes the goal:
+To add the Android workflows to a new game, pass `--workflows` at creation
+or run `npx create-eigen-game add workflows` later. On pushes to `main`,
+the release workflow runs the checks, builds a signed bundle with
+`github.run_number` as the version code and uploads it to internal testing.
 
-```sh
-npx create-eigen-game add workflows
-```
+Commit the public [app configuration](./configure.md#the-app) and add the
+following repository secrets before the first release.
 
-That writes `.github/workflows/checks.yml` and `release.yml`; answering yes at
-scaffold time, or passing `--workflows`, does the same thing up front. The
-Android release path has three jobs:
+| Repository secret                                                   | Purpose                     |
+| ------------------------------------------------------------------- | --------------------------- |
+| `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Sign Android uploads        |
+| `GOOGLE_PLAY_JSON_KEY`                                              | Let fastlane upload to Play |
 
-- **test**: checks out the app, supplies `app-config.json`, restores or
-  generates `firebase_options.dart` and `web/firebase-config.js`, then format,
-  analyze, test.
-- **build** (main pushes only): decodes `google-services.json` and the keystore,
-  writes `android/key.properties`, builds a signed obfuscated AAB with
-  `--build-number=${{ github.run_number }}` and
-  `--dart-define-from-file=app-config.json`, and uploads the AAB and the debug
-  symbols as artifacts.
-- **deploy**: downloads the AAB and runs `bundle exec fastlane android internal`.
-
-Web has no store lane, but it is part of the same Worker release artifact. Add a
-web target to the verification matrix that runs the root `build:web` script
-with the public Firebase configuration. Deploy the combined Worker + asset
-version only after that target passes; the routing and cache requirements are in
-[Deploy the web app](./deploy-the-web-app.md).
-
-The four app declarations are public. Commit the production
-`app-config.json`, or construct it in CI from repository/environment variables
-when environments differ. Do not place these values in a secret store merely
-because they are injected at build time.
-
-| CI input                                                                 | Used for                                        |
-| ------------------------------------------------------------------------ | ----------------------------------------------- |
-| `API_BASE_URL`, `GOOGLE_WEB_CLIENT_ID`, `APP_HOST`, `FIREBASE_VAPID_KEY` | `app-config.json`                               |
-| `FIREBASE_OPTIONS_DART_BASE64`                                           | `lib/firebase_options.dart`                     |
-| `FIREBASE_WEB_CONFIG_JS_BASE64`                                          | `web/firebase-config.js`                        |
-| `GOOGLE_SERVICES_JSON_BASE64`                                            | `android/app/google-services.json` (build only) |
-| `GOOGLE_SERVICE_INFO_PLIST_BASE64`                                       | the iOS equivalent, when iOS CI is added        |
-| `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`      | signing                                         |
-| `GOOGLE_PLAY_JSON_KEY`                                                   | fastlane `upload_to_play_store`                 |
-
-`firebase_options.dart`, `firebase-config.js`, `google-services.json`, and
-`firebase.json` contain client identifiers, not service-account credentials.
-They may be committed or reconstructed in CI according to the app's environment
-policy. Generate the first two together with `firebase:configure` so they name
-the same Web app. Signing keys, the Play service account, and Worker Admin
-credentials remain secrets. Encode files for CI with
-`base64 -i <file> | pbcopy`.
+Before releasing, verify the [deployed game](./deploy-the-web-app.md).
+If you enable Google sign-in, [register the signing certificates](./configure.md#google)
+for each distribution channel.
 
 ## fastlane
 
 - **`fastlane/`**: a `Fastfile` with `android internal` and `android production`
   lanes (`upload_to_play_store` with the built AAB), an `Appfile` with the
   `package_name`, and a `Gemfile` pinning the fastlane gem.
-- **Per-app setup**: create an upload keystore and add the four signing secrets;
-  create a Google Play service account with the _Release_ permission and add its
-  JSON as `GOOGLE_PLAY_JSON_KEY`; set `applicationId` and bundle id as the app's
-  own store identity.
-- **The first upload must be done by hand in the Play Console** to create the
-  listing. Everything after that flows through fastlane.
+- For a new listing, create an upload key, grant the Play service account
+  release access and complete the initial upload in Play Console before using fastlane.
 
 **The lanes upload the binary only.** Both pass `skip_upload_metadata`,
 `skip_upload_images` and `skip_upload_screenshots`, so the listing (icon,

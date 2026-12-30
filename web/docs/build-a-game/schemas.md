@@ -56,11 +56,12 @@ schema libraries instead of accepting library-specific output.
 
 ## Stay inside the portable profile
 
-`eigen-contract` checks every emitted schema against the **portable profile**: the
-subset of draft 2020-12 that TypeScript and generated Dart validate identically. A
-schema outside it fails the build with a JSON pointer, because the emitted document
-is what the Dart validator is generated from — a document weaker than your Zod
-schema means the app accepts moves the server rejects.
+Run `pnpm run contract` from a scaffolded game's root to check both halves.
+`eigen-contract` checks the TypeScript schemas at emission and reports a JSON
+pointer when a schema falls outside the portable profile. The Dart generator
+then checks which constraints it can enforce. Avoid `pattern`, `multipleOf`
+and `oneOf` in shared payloads. They pass the emitter's keyword check but
+fail Dart generation.
 
 Two idioms need the portable spelling rather than the obvious one:
 
@@ -122,11 +123,11 @@ Flutter app consumes that file. Install the development-only compiler once:
 flutter pub add --dev eigen_codegen
 ```
 
-Then generate the client payloads:
+From `app/`, generate the client payloads using the contract in `server/`:
 
 ```bash
 dart run eigen_codegen:generate_payloads \
-  --contract game-contract.json \
+  --contract ../server/game-contract.json \
   --output lib/game/generated/payloads.dart \
   --fixtures-output test/fixtures
 ```

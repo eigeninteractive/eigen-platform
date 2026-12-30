@@ -309,7 +309,7 @@ export function registerCommerceRoutes(app: EngineApp, ctx: RouteContext): void 
   );
 }
 
-/** Provider-authenticated notification surface, mounted outside Firebase. */
+/** Provider-authenticated notification surface, mounted outside session authentication. */
 export function registerCommerceWebhookRoutes(app: EngineApp, ctx: RouteContext): void {
   app.post("/:provider/webhook", async (c) => {
     const resolved = commerce(ctx);

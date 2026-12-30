@@ -53,14 +53,10 @@ database, a daily `cron` trigger (the lifecycle backstop), `nodejs_compat`,
 observability with [Workers Issues](https://developers.cloudflare.com/workers/observability/issues/)
 switched on so production failures are grouped for you, and, if you use them, an
 R2 bucket for avatars and a `public/` assets directory. Set
-the required Firebase trio (`FIREBASE_PROJECT_ID`,
-`FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`) from the same project used
-by the app. Set `WEB_APP_ORIGIN` for absolute web-notification links and as the
-automatically trusted browser origin for local or deliberately split hosting.
-Set the required `SOCKET_TICKET_SECRET` to at least 32 random characters; it
-signs only the narrow 60-second credentials used for socket upgrades.
-Set `clientOrigins` only to replace that convention with multiple or
-non-standard browser origins. Add `BOT_SIGNING_SECRET` to enable external bots.
+the [session and ticket secrets](./configure.md) independently. Add optional
+messaging credentials only when enabling FCM. The generated game trusts
+`WEB_APP_ORIGIN` for browser requests and sockets. The `clientOrigins`
+option may explicitly replace this list.
 
 You do **not** write D1 migrations. The engine owns its schema and ships them;
 you apply them at deploy using the engine's `migrations_dir` and
@@ -68,49 +64,17 @@ you apply them at deploy using the engine's `migrations_dir` and
 need your own app-specific tables, that is a _separate_ D1 database with its own
 migrations, never the engine's.
 
-The full binding table is in [Configuration](./configure.md).
+The [configuration guide](./configure.md) lists authentication settings and optional integrations.
 
 ## Running it locally
 
-Pure engine tests need no Cloudflare account, Firebase project, or payment
-method. Running the complete Worker and Flutter app together uses the Firebase
-project required by Auth.
+Run `npm run dev:server` from the game root for a local Worker with
+D1, Durable Objects and email capture. Run `npm run dev` instead to start
+Flutter too. See [local play](../getting-started/quickstart.md).
 
-```bash
-pnpm install
-pnpm -r build           # packages resolve through exports → dist
-pnpm -r test
-pnpm -r typecheck
+## Optional engine rate limits
 
-cd examples/rps         # or your own worker
-pnpm dev                # wrangler dev: local DO, D1, R2 and cron simulation
-```
-
-Three things make that true:
-
-- **Everything is simulated.** `wrangler dev` runs Durable Objects, their SQLite,
-  D1, the cron trigger and R2 locally. Avatar upload and serving are developed
-  entirely against the local R2 simulation; a real bucket enters only at a deploy
-  with uploads enabled.
-- **Full-app development uses the real Firebase project.** Copy
-  `.dev.vars.example` to the git-ignored `.dev.vars` and fill the
-  service-account email and private key. The project ID and web origin remain
-  in `wrangler.jsonc`; the credentials belong to that same Firebase project,
-  not a second backend.
-- **Auth is testable without Firebase.** `@eigeninteractive/server/testing` mints local
-  tokens the auth middleware accepts, so integration tests exercise the real
-  middleware, the real Durable Object and the real D1 with no Firebase project
-  or outbound FCM calls.
-
-:::tip[Tests run in the real runtime]
-
-Tests run under `@cloudflare/vitest-plugin`, inside the real `workerd`
-runtime, so a passing test has exercised the actual input gate, the actual
-SQLite and the actual alarm scheduler, not a mock of them.
-
-:::
-
-## Rate limiting (optional)
+Better Auth and email throttling run independently of these bindings.
 
 The engine per-user rate-limits the write endpoints that are cheap to spam (game
 creation, friend requests, user search and avatar uploads) using the Workers
@@ -140,16 +104,28 @@ abuse dampener, not a hard quota.
 
 ## Deploying
 
+Before the first deploy, bind the fresh D1 database to `GAME_DB` in
+`server/wrangler.jsonc`. If needed, create it from `server/` with
+`pnpm exec wrangler d1 create my-game` and set the returned database name
+and ID on the existing binding. Keep its migration settings intact.
+
+Configure the [HTTPS origin and sign-in settings](./configure.md).
+For example, after setting the public Resend variables, run these commands
+from the generated game root.
+
 ```bash
-pnpm exec wrangler secret put FIREBASE_CLIENT_EMAIL
-pnpm exec wrangler secret put FIREBASE_PRIVATE_KEY
+cd server
+openssl rand -base64 32 | pnpm exec wrangler secret put BETTER_AUTH_SECRET
 openssl rand -base64 32 | pnpm exec wrangler secret put SOCKET_TICKET_SECRET
-pnpm exec wrangler secret put BOT_SIGNING_SECRET      # if external bots are wanted
-pnpm deploy              # = wrangler d1 migrations apply --remote && wrangler deploy
+pnpm exec wrangler secret put RESEND_API_KEY
+cd ..
+pnpm run deploy
 ```
 
-Migrations apply **before** the code goes out, so new code never meets an old
-schema. Secrets persist across deploys and do not need re-setting.
+For a guest-only game, omit the Resend key. Set secrets once. Rotating the authentication secret invalidates sessions.
+The root command checks public settings and deployed secret names, builds
+the web app, applies D1 migrations and deploys the Worker and assets.
+Only games using [push](./push.md) need Firebase credentials.
 
 ### Games in progress during a deploy
 
@@ -168,26 +144,11 @@ fix has to reach live games immediately.
 
 ### First-deploy checklist
 
-- [ ] `FIREBASE_PROJECT_ID` set to the real project; an empty value 500s every
-      authed request and is the single most common misconfiguration.
-- [ ] `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` stored as Worker
-      secrets from that same project's service-account JSON. Missing values
-      reject authenticated traffic.
-- [ ] `SOCKET_TICKET_SECRET` stored as a Worker secret with at least 32 random
-      characters. Missing or short values prevent socket tickets from being
-      minted or verified.
-- [ ] `WEB_APP_ORIGIN` is the exact deployed Flutter origin, and the same domain is
-      authorized in Firebase Auth.
-- [ ] D1 database created and its `database_id` written into `wrangler.jsonc`.
-- [ ] Cron trigger declared. Without it the guest purge and abandoned-game reap
-      never run, and untimed abandoned games accumulate forever.
-- [ ] `deepLink` block filled with the **release** signing cert's SHA-256 and the
-      real store URLs, matching the app's own declarations; see
-      [Deep links](./deep-links.md).
-- [ ] Bots inserted for any game that offers solo play.
-- [ ] If avatars are enabled: `wrangler r2 bucket create`. **This is the point a
-      payment method is first required.**
-- [ ] `openapi.json` re-emitted and the Dart client regenerated from it.
+- Configure the Worker origin, app origin and secrets in [Configuration](./configure.md).
+- Check the bot registry and apply the engine migrations to a fresh database.
+- Test guest play, registration, session restoration, sign-out and a game
+  socket on the target origin. Exercise each enabled provider.
+- Verify your legal pages, account deletion and store configuration before distribution.
 
 ### What `/health` proves
 
@@ -204,7 +165,7 @@ an outage, and it is served `no-store` so a cached 200 cannot keep reporting
 healthy after the Worker stops being able to serve.
 
 What it therefore does **not** catch is the most common misconfiguration:
-missing Firebase project or Admin values, which 500 every authed request while
+missing authentication settings, which can break sign-in while
 `/health` stays green. Verifying that needs a real authed call, which is why the
 checklist leads with it. A deeper readiness check that pinged D1 and asserted
 config would be both a cost multiplier and a config leak on an unauthed route;

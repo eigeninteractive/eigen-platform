@@ -3,7 +3,7 @@
   "info": {
     "title": "EigenInteractive Engine API",
     "version": "0.14.2",
-    "description": "The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Firebase ID token; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated."
+    "description": "The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Better Auth session; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated."
   },
   "tags": [
     {
@@ -41,16 +41,24 @@
   ],
   "security": [
     {
-      "firebase": []
+      "session": []
+    },
+    {
+      "browser": []
     }
   ],
   "components": {
     "securitySchemes": {
-      "firebase": {
+      "session": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "A Firebase ID token, sent as `Authorization: Bearer <token>`."
+        "description": "Better Auth session for native clients."
+      },
+      "browser": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-eigen_session",
+        "description": "Secure HttpOnly session cookie."
       },
       "botHmac": {
         "type": "apiKey",

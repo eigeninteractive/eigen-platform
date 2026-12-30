@@ -1,6 +1,6 @@
 /// Schema version 1 of Rock–Paper–Scissors on the device: the Dart twin of the
 /// four authoritative hooks in
-/// `eigen-server/examples/rps/src/module/v1.ts`, plus the bot brains that
+/// `server/examples/rps/src/module/v1.ts`, plus the bot brains that
 /// version registers.
 ///
 /// This is the offline half of the game, and it is optional: a game that never

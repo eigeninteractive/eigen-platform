@@ -7,11 +7,12 @@
     "game": "Rps"
   },
   "scripts": {
+    "inbox": "node --env-file=.dev.vars --input-type=module -e \"import {startInbox} from '../../packages/create-eigen-game/templates/project/tool/inbox.mjs'; await startInbox(process.env.LOCAL_INBOX_KEY)\"",
     "contract": "eigen-contract",
     "deploy": "wrangler d1 migrations apply rps_dev --remote && wrangler deploy",
     "dev": "pnpm run db:migrate:local && wrangler dev",
     "start": "pnpm run db:migrate:local && wrangler dev",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "wrangler types --env-file .dev.vars.example",
     "test": "vitest run && vitest run -c vitest.unit.config.mts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
     "db:migrate:local": "wrangler d1 migrations apply rps_dev --local"

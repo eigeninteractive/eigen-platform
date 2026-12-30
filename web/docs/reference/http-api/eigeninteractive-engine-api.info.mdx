@@ -1,7 +1,7 @@
 ---
 id: eigeninteractive-engine-api
 title: "EigenInteractive Engine API"
-description: "The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Firebase ID token; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated."
+description: "The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Better Auth session; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated."
 sidebar_label: Introduction
 sidebar_position: 0
 hide_title: true
@@ -23,7 +23,7 @@ import Export from "@theme/ApiExplorer/Export";
 <Export
   url={"/openapi.json"}
 >
-  
+
 </Export>
 
 <Heading
@@ -35,7 +35,7 @@ import Export from "@theme/ApiExplorer/Export";
 
 
 
-The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Firebase ID token; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated.
+The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Better Auth session; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated.
 
 <div
   style={{"marginBottom":"2rem"}}
@@ -51,12 +51,12 @@ The server-authoritative game engine API. Client routes (`/api/engine/*`) requir
   >
     <TabItem
       label={"HTTP: Bearer Auth"}
-      value={"firebase"}
+      value={"session"}
     >
-      
-      
-      A Firebase ID token, sent as `Authorization: Bearer <token>`.
-      
+
+
+      Better Auth session for native clients.
+
       <div>
         <table>
           <tbody>
@@ -72,11 +72,32 @@ The server-authoritative game engine API. Client routes (`/api/engine/*`) requir
               </th><td>
                 bearer
               </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </TabItem><TabItem
+      label={"API Key: browser"}
+      value={"browser"}
+    >
+
+
+      Secure HttpOnly session cookie.
+
+      <div>
+        <table>
+          <tbody>
+            <tr>
+              <th>
+                Security Scheme Type:
+              </th><td>
+                apiKey
+              </td>
             </tr><tr>
               <th>
-                Bearer format:
+                Cookie parameter name:
               </th><td>
-                JWT
+                __Host-eigen_session
               </td>
             </tr>
           </tbody>
@@ -86,10 +107,10 @@ The server-authoritative game engine API. Client routes (`/api/engine/*`) requir
       label={"API Key: botHmac"}
       value={"botHmac"}
     >
-      
-      
+
+
       An external bot's HMAC signature over the exact request body, bound to the `action` domain. Scheme `v1,<base64>`; the per-bot key is `HMAC(BOT_SIGNING_SECRET, botId)`. The engine signs wakes with the same header in the other direction.
-      
+
       <div>
         <table>
           <tbody>
@@ -112,4 +133,3 @@ The server-authoritative game engine API. Client routes (`/api/engine/*`) requir
     </TabItem>
   </SchemaTabs>
 </div>
-      

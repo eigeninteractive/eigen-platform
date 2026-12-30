@@ -1,17 +1,4 @@
-/**
- * Reads the two deployment values that exist only once a Firebase project
- * does, so the closing summary can name what is still missing.
- *
- * Reading only. `configure_firebase` writes them, into `wrangler.jsonc` and
- * `app-config.json`, because it is also what a project runs later when
- * reconfiguring, and one implementation is what keeps the scaffold-time path
- * and the re-run path identical. This module exists so the summary can tell
- * the difference between "filled in" and "still owed", not to do it again.
- *
- * Its own module for the same reason `summary.ts` is: `index.ts` runs a
- * scaffold, and this is worth asserting without one. The package `exports` map
- * does not expose it.
- */
+/** Read the project configured for optional push. */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -19,8 +6,6 @@ import { resolve } from "node:path";
 export interface FirebaseLink {
   /** The project now in `wrangler.jsonc`, or null when FlutterFire recorded none. */
   projectId: string | null;
-  /** The OAuth web client now in `app-config.json`, or null when Google sign-in is not enabled yet. */
-  googleWebClientId: string | null;
 }
 
 function readJson(path: string): unknown {
@@ -48,23 +33,8 @@ export function configuredProject(appRoot: string): string | null {
   return typeof projectId === "string" && projectId !== "" ? projectId : null;
 }
 
-/**
- * The OAuth web client id that `configure_firebase` copied into
- * `app-config.json`, when there was one to copy.
- *
- * Empty is an ordinary outcome rather than a failure. Firebase creates that
- * client when the Google sign-in provider is enabled, which is a console
- * action no CLI can perform, so a project that has never had it enabled has
- * nothing to offer here.
- */
-export function configuredWebClientId(appRoot: string): string | null {
-  const config = readJson(resolve(appRoot, "app-config.json")) as Record<string, unknown> | undefined;
-  const value = config?.GOOGLE_WEB_CLIENT_ID;
-  return typeof value === "string" && value !== "" ? value : null;
-}
-
 /** What the Firebase step settled, for the summary to report. */
 export function readFirebaseLink(root: string): FirebaseLink {
   const appRoot = resolve(root, "app");
-  return { projectId: configuredProject(appRoot), googleWebClientId: configuredWebClientId(appRoot) };
+  return { projectId: configuredProject(appRoot) };
 }

@@ -22,8 +22,7 @@ export, the supported replacement for the deprecated `SELF` fetcher. It
 needs `Cloudflare.GlobalProps` to declare `mainModule`; see the engine's
 own `test/env.d.ts` for the hand-rolled version, or use `wrangler types`.)
 
-Tokens are verified through the SAME jose code path production uses; only
-the JWKS is local. The RS256 keypair below is a public fixture (checked in,
+These tokens are exclusively for test workers. The RS256 keypair below is a public fixture (checked in,
 shipped in the package); it protects nothing and must never reach a
 production config: pass `testing` ONLY in test workers.
 
@@ -31,7 +30,7 @@ production config: pass `testing` ONLY in test workers.
 
 ### FakeCommerceEvidence
 
-Defined in: [server/packages/server/src/testing.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L117)
+Defined in: [server/packages/server/src/testing.ts:140](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L140)
 
 #### Properties
 
@@ -41,7 +40,7 @@ Defined in: [server/packages/server/src/testing.ts:117](https://github.com/eigen
 accountId: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:120](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L120)
+Defined in: [server/packages/server/src/testing.ts:143](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L143)
 
 ##### kind?
 
@@ -49,7 +48,7 @@ Defined in: [server/packages/server/src/testing.ts:120](https://github.com/eigen
 kind?: "oneTime" | "subscription";
 ```
 
-Defined in: [server/packages/server/src/testing.ts:125](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L125)
+Defined in: [server/packages/server/src/testing.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L148)
 
 ##### providerReference
 
@@ -57,7 +56,7 @@ Defined in: [server/packages/server/src/testing.ts:125](https://github.com/eigen
 providerReference: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L119)
+Defined in: [server/packages/server/src/testing.ts:142](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L142)
 
 ##### purchasedAt?
 
@@ -65,7 +64,7 @@ Defined in: [server/packages/server/src/testing.ts:119](https://github.com/eigen
 purchasedAt?: number;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:122](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L122)
+Defined in: [server/packages/server/src/testing.ts:145](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L145)
 
 ##### refusal?
 
@@ -73,7 +72,7 @@ Defined in: [server/packages/server/src/testing.ts:122](https://github.com/eigen
 refusal?: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:131](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L131)
+Defined in: [server/packages/server/src/testing.ts:154](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L154)
 
 Answer as a provider that read the purchase and will never accept it.
 
@@ -83,7 +82,7 @@ Answer as a provider that read the purchase and will never accept it.
 replaces?: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:129](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L129)
+Defined in: [server/packages/server/src/testing.ts:152](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L152)
 
 The transaction this one replaced, as Play's `linkedPurchaseToken`.
 
@@ -93,7 +92,7 @@ The transaction this one replaced, as Play's `linkedPurchaseToken`.
 requiresAcknowledgement?: boolean;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:126](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L126)
+Defined in: [server/packages/server/src/testing.ts:149](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L149)
 
 ##### sealedProviderState?
 
@@ -101,7 +100,7 @@ Defined in: [server/packages/server/src/testing.ts:126](https://github.com/eigen
 sealedProviderState?: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:127](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L127)
+Defined in: [server/packages/server/src/testing.ts:150](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L150)
 
 ##### state?
 
@@ -109,7 +108,7 @@ Defined in: [server/packages/server/src/testing.ts:127](https://github.com/eigen
 state?: CommerceTransactionState;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:121](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L121)
+Defined in: [server/packages/server/src/testing.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L144)
 
 ##### transactionId
 
@@ -117,7 +116,7 @@ Defined in: [server/packages/server/src/testing.ts:121](https://github.com/eigen
 transactionId: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:118](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L118)
+Defined in: [server/packages/server/src/testing.ts:141](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L141)
 
 ##### validFrom?
 
@@ -125,7 +124,7 @@ Defined in: [server/packages/server/src/testing.ts:118](https://github.com/eigen
 validFrom?: number;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:123](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L123)
+Defined in: [server/packages/server/src/testing.ts:146](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L146)
 
 ##### validUntil?
 
@@ -133,13 +132,13 @@ Defined in: [server/packages/server/src/testing.ts:123](https://github.com/eigen
 validUntil?: number;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:124](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L124)
+Defined in: [server/packages/server/src/testing.ts:147](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L147)
 
 ***
 
 ### FakeCommerceProvider
 
-Defined in: [server/packages/server/src/testing.ts:141](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L141)
+Defined in: [server/packages/server/src/testing.ts:164](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L164)
 
 A fake provider with the controls a lifecycle test needs.
 
@@ -159,7 +158,7 @@ stall, or refuse to answer cannot prove either of them works.
 readonly acknowledged: string[];
 ```
 
-Defined in: [server/packages/server/src/testing.ts:146](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L146)
+Defined in: [server/packages/server/src/testing.ts:169](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L169)
 
 Every transaction this provider was asked to acknowledge, in order.
 
@@ -174,7 +173,7 @@ readonly checkouts: {
 }[];
 ```
 
-Defined in: [server/packages/server/src/testing.ts:156](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L156)
+Defined in: [server/packages/server/src/testing.ts:179](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L179)
 
 One entry per checkout session the provider actually opened. A replayed
 operation identity must not add one.
@@ -235,7 +234,7 @@ True only when the provider can safely replay an ambiguous creation with the sam
 readonly sweeps: string[][];
 ```
 
-Defined in: [server/packages/server/src/testing.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L148)
+Defined in: [server/packages/server/src/testing.ts:171](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L171)
 
 Each sweep's requested ids, in order. Proves queue rotation.
 
@@ -245,7 +244,7 @@ Each sweep's requested ids, in order. Proves queue rotation.
 readonly transactions: Map<string, Partial<VerifiedCommerceTransaction>>;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L144)
+Defined in: [server/packages/server/src/testing.ts:167](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L167)
 
 Current provider truth per transaction, returned by the next sweep.
 A transaction absent from here is one the provider will not answer for.
@@ -283,7 +282,7 @@ Runs only after the normalized transaction and grants commit.
 clearFailures(): void;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:153](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L153)
+Defined in: [server/packages/server/src/testing.ts:176](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L176)
 
 ###### Returns
 
@@ -320,7 +319,7 @@ Open a session whose authorization deadline is at or before input.expiresAt.
 failAcknowledgement(message?): void;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:152](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L152)
+Defined in: [server/packages/server/src/testing.ts:175](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L175)
 
 Make every `acknowledge` throw until cleared.
 
@@ -340,7 +339,7 @@ Make every `acknowledge` throw until cleared.
 failNextSweep(message?): void;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:150](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L150)
+Defined in: [server/packages/server/src/testing.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L173)
 
 Make the whole next `reconcile` call throw, as a provider outage does.
 
@@ -438,7 +437,7 @@ Fetches current state for locally active or pending transaction refs.
 reportProviderAccount(providerAccountId): void;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:159](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L159)
+Defined in: [server/packages/server/src/testing.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L182)
 
 Report this provider customer on the next checkout instead of the
 account's usual one, as a provider confusing two customers would.
@@ -538,7 +537,7 @@ as a console test message, so the provider is answered and stops resending.
 
 ### TestTokenOptions
 
-Defined in: [server/packages/server/src/testing.ts:74](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L74)
+Defined in: [server/packages/server/src/testing.ts:97](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L97)
 
 #### Properties
 
@@ -548,7 +547,7 @@ Defined in: [server/packages/server/src/testing.ts:74](https://github.com/eigeni
 anonymous?: boolean;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:76](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L76)
+Defined in: [server/packages/server/src/testing.ts:99](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L99)
 
 ##### claims?
 
@@ -556,7 +555,7 @@ Defined in: [server/packages/server/src/testing.ts:76](https://github.com/eigeni
 claims?: Record<string, unknown>;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:81](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L81)
+Defined in: [server/packages/server/src/testing.ts:104](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L104)
 
 Override any registered claim (e.g. an expired `exp`, a wrong `aud`).
 
@@ -566,7 +565,7 @@ Override any registered claim (e.g. an expired `exp`, a wrong `aud`).
 email?: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:77](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L77)
+Defined in: [server/packages/server/src/testing.ts:100](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L100)
 
 ##### name?
 
@@ -574,7 +573,7 @@ Defined in: [server/packages/server/src/testing.ts:77](https://github.com/eigeni
 name?: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:78](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L78)
+Defined in: [server/packages/server/src/testing.ts:101](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L101)
 
 ##### picture?
 
@@ -582,7 +581,7 @@ Defined in: [server/packages/server/src/testing.ts:78](https://github.com/eigeni
 picture?: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:79](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L79)
+Defined in: [server/packages/server/src/testing.ts:102](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L102)
 
 ##### uid
 
@@ -590,7 +589,7 @@ Defined in: [server/packages/server/src/testing.ts:79](https://github.com/eigeni
 uid: string;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:75](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L75)
+Defined in: [server/packages/server/src/testing.ts:98](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L98)
 
 ## Variables
 
@@ -600,7 +599,7 @@ Defined in: [server/packages/server/src/testing.ts:75](https://github.com/eigeni
 const TEST_PROJECT_ID: "eigen-test" = "eigen-test";
 ```
 
-Defined in: [server/packages/server/src/testing.ts:40](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L40)
+Defined in: [server/packages/server/src/testing.ts:39](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L39)
 
 ***
 
@@ -610,7 +609,7 @@ Defined in: [server/packages/server/src/testing.ts:40](https://github.com/eigeni
 const testFirebaseAdmin: FirebaseAdminEffects;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:64](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L64)
+Defined in: [server/packages/server/src/testing.ts:63](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L63)
 
 No-op Firebase Admin effects for test workers and test Durable Objects.
 
@@ -626,7 +625,7 @@ function fakeCommerceProvider(
 ): FakeCommerceProvider;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:163](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L163)
+Defined in: [server/packages/server/src/testing.ts:186](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L186)
 
 Deterministic provider for commerce lifecycle and implementor conformance tests.
 
@@ -650,7 +649,7 @@ Deterministic provider for commerce lifecycle and implementor conformance tests.
 function mintTestToken(opts): Promise<string>;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:84](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L84)
+Defined in: [server/packages/server/src/testing.ts:107](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L107)
 
 #### Parameters
 
@@ -674,7 +673,7 @@ function testAccount(
 ): Promise<string>;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:304](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L304)
+Defined in: [server/packages/server/src/testing.ts:327](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L327)
 
 Provision the account a commerce test is about.
 
@@ -704,7 +703,7 @@ ledger directly has to say so itself.
 function testBearer(opts): Promise<Record<string, string>>;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:103](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L103)
+Defined in: [server/packages/server/src/testing.ts:126](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L126)
 
 Authorization header for a minted token.
 
@@ -726,7 +725,7 @@ Authorization header for a minted token.
 function testMutationHeaders(opts): Promise<Record<string, string>>;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:110](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L110)
+Defined in: [server/packages/server/src/testing.ts:133](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L133)
 
 Headers for an authenticated JSON mutation.
 
@@ -748,7 +747,7 @@ Headers for an authenticated JSON mutation.
 function testVerifier(): TokenVerifier;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:70](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L70)
+Defined in: [server/packages/server/src/testing.ts:68](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L68)
 
 The verifier a test worker passes under `createEngine({ testing })`.
 
@@ -768,7 +767,7 @@ function withCreationId(
 ): unknown;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:321](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L321)
+Defined in: [server/packages/server/src/testing.ts:344](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L344)
 
 #### Parameters
 

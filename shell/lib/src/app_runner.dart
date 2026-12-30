@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:eigen_shell/features/auth/data/better_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -23,9 +24,9 @@ typedef EigenAdapterInitializer = Future<List<Override>> Function();
 /// Boots a whitelabel game app on the engine.
 ///
 /// This is the framework's "app as a library" entry point: each game app's
-/// `main()` is a call to this with its [module] and [config]. Optional identity,
-/// telemetry, and push packages connect through [initializeAdapter], keeping
-/// this package independent of any particular provider.
+/// `main()` supplies its [module] and [config]. The app config selects
+/// sign-in buttons. Session restoration begins when the shell subscribes.
+/// [initializeAdapter] installs optional push and telemetry services.
 Future<void> runEigenShell({
   required GameModule module,
   required AppConfig config,
@@ -45,7 +46,12 @@ Future<void> runEigenShell({
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   late final List<Override> adapterOverrides;
   try {
-    adapterOverrides = await initializeAdapter?.call() ?? const <Override>[];
+    final auth = BetterAuth(config.engine);
+    adapterOverrides = [
+      authServiceProvider.overrideWithValue(auth),
+      engineAccessTokenProvider.overrideWithValue(auth.accessToken),
+      ...?await initializeAdapter?.call(),
+    ];
   } catch (_) {
     // Do not leave a preserved native splash pinned over an initialization
     // failure. The zone/platform error surface can now report the real cause.

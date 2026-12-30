@@ -22,12 +22,6 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen>
     with SingleTickerProviderStateMixin {
   static const _tabNames = ['public', 'friends'];
 
-  // Guests cannot have friends. The Friends tab stays visible but disabled
-  // (greyed, with a locked sign-in panel as its content) so guests still see
-  // the feature exists, and app_friends_games is never called for them.
-  // Decided once at init: a guest→permanent conversion is a full auth-state
-  // change that re-navigates into a fresh lobby.
-  late final bool _isAnonymous;
   late final TabController _tabController;
   bool _syncingFromRoute = false;
   int? _directTabSelection;
@@ -35,7 +29,6 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen>
   @override
   void initState() {
     super.initState();
-    _isAnonymous = ref.read(isAnonymousProvider);
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_handleControllerChange);
   }
@@ -111,6 +104,10 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isAnonymous = ref.watch(isAnonymousProvider);
+    if (isAnonymous && !ref.watch(appConfigProvider).engine.canRegister) {
+      return const _LobbyTabContent(mode: _LobbyMode.public);
+    }
     final disabledColor = colorScheme.onSurface.withValues(alpha: 0.38);
 
     return Column(
@@ -123,11 +120,11 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen>
             Tab(
               icon: Icon(
                 Icons.people,
-                color: _isAnonymous ? disabledColor : null,
+                color: isAnonymous ? disabledColor : null,
               ),
               child: Text(
                 'Friends',
-                style: _isAnonymous ? TextStyle(color: disabledColor) : null,
+                style: isAnonymous ? TextStyle(color: disabledColor) : null,
               ),
             ),
           ],
@@ -137,7 +134,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen>
             controller: _tabController,
             children: [
               const _LobbyTabContent(mode: _LobbyMode.public),
-              if (_isAnonymous)
+              if (isAnonymous)
                 const _FriendsLockedView()
               else
                 const _LobbyTabContent(mode: _LobbyMode.friends),
@@ -452,9 +449,13 @@ class _GameCardState extends ConsumerState<_GameCard> {
         : !supported
         ? const FilledButton(onPressed: null, child: Text('Update to join'))
         : ratedBlockedForGuest
-        ? const FilledButton(
+        ? FilledButton(
             onPressed: null,
-            child: Text('Sign up to play rated'),
+            child: Text(
+              ref.watch(appConfigProvider).engine.canRegister
+                  ? 'Sign up to play rated'
+                  : 'Rated game',
+            ),
           )
         : FilledButton(onPressed: _joinGame, child: const Text('Join'));
 

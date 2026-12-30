@@ -1,3 +1,4 @@
+import 'package:eigen_shell/features/auth/presentation/widgets/email_sign_in.dart';
 import 'package:app_settings/app_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,8 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final appHost = ref.watch(appConfigProvider).engine.appHost;
+    final engine = ref.watch(appConfigProvider).engine;
+    final appHost = engine.appHost;
 
     return ConstrainedContentPane(
       maxWidth: 720,
@@ -27,7 +29,8 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           // Profile Section
           const _SectionHeader(title: 'Account'),
-          if (ref.watch(isAnonymousProvider)) const _UpgradeAccountCard(),
+          if (engine.canRegister && ref.watch(isAnonymousProvider))
+            _UpgradeAccountCard(engine),
           Card(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: ListTile(
@@ -430,11 +433,11 @@ class _ThemeSelector extends ConsumerWidget {
   }
 }
 
-/// Destructive tile that triggers account deletion after confirmation.
-/// Prominent call-to-action shown to guests, prompting them to link a Google
-/// account so their games, ratings, and friends are saved permanently.
+/// Offers the configured sign-in methods for saving guest progress.
 class _UpgradeAccountCard extends ConsumerWidget {
-  const _UpgradeAccountCard();
+  const _UpgradeAccountCard(this.engine);
+
+  final EngineConfig engine;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -466,9 +469,8 @@ class _UpgradeAccountCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              "You're playing as a guest. Create an account to keep your games, "
-              'ratings, and friends, and to unlock rated games and social '
-              'features.',
+              "You're playing as a guest. Create an account to keep your games "
+              'and unlock rated games and social features.',
               style: textTheme.bodyMedium?.copyWith(color: onContainer),
             ),
             const SizedBox(height: 8),
@@ -487,18 +489,23 @@ class _UpgradeAccountCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                onPressed: isLoading ? null : () => _upgrade(context, ref),
-                child: isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Create account'),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (engine.googleClientId.isNotEmpty)
+                  FilledButton(
+                    onPressed: isLoading ? null : () => _upgrade(context, ref),
+                    child: const Text('Continue with Google'),
+                  ),
+                if (engine.emailOtpEnabled)
+                  FilledButton(
+                    onPressed: isLoading
+                        ? null
+                        : () => _upgrade(context, ref, email: true),
+                    child: const Text('Continue with email'),
+                  ),
+              ],
             ),
           ],
         ),
@@ -506,26 +513,28 @@ class _UpgradeAccountCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _upgrade(BuildContext context, WidgetRef ref) async {
+  Future<void> _upgrade(
+    BuildContext context,
+    WidgetRef ref, {
+    bool email = false,
+  }) async {
     // Capture before the await, since on success this card is removed from the tree
     // (isAnonymous flips false), but the messenger ancestor survives.
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final outcome = await ref
-          .read(authControllerProvider.notifier)
-          .upgradeToGoogle();
+      final outcome = email
+          ? await showEmailSignIn(context)
+          : await ref.read(authControllerProvider.notifier).upgradeToGoogle();
       switch (outcome) {
-        case UpgradeOutcome.cancelled:
+        case AuthUpgradeResult.cancelled:
           return;
-        case UpgradeOutcome.linked:
+        case AuthUpgradeResult.linked:
           messenger.showSnackBar(
             const SnackBar(
-              content: Text(
-                'Account created. Your games, ratings, and friends are saved.',
-              ),
+              content: Text('Account created. Your games are saved.'),
             ),
           );
-        case UpgradeOutcome.existingAccount:
+        case AuthUpgradeResult.existingAccount:
           if (!context.mounted) return;
           final shouldSwitch = await showExistingAccountSwitchDialog(context);
           if (!shouldSwitch) {
@@ -567,8 +576,8 @@ Future<bool> showExistingAccountSwitchDialog(BuildContext context) async {
           scrollable: true,
           title: const Text('Sign in to your existing account?'),
           content: const Text(
-            'That Google account already exists. You can sign in to it, but '
-            'this guest’s games, ratings, and friends cannot be transferred.',
+            'That account already exists. You can sign in to it, but '
+            'your guest games cannot be transferred.',
           ),
           actions: [
             TextButton(

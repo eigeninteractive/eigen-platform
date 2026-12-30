@@ -22,7 +22,7 @@ class _Lobby extends Fake implements GameRepository {
   }
 }
 
-Future<_Lobby> _openLobby(WidgetTester tester) async {
+Future<_Lobby> _openLobby(WidgetTester tester, {bool email = false}) async {
   final lobby = _Lobby();
   final router = GoRouter(
     routes: [
@@ -36,6 +36,15 @@ Future<_Lobby> _openLobby(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        appConfigProvider.overrideWithValue(
+          AppConfig(
+            branding: const Branding(appName: 'Game'),
+            engine: EngineConfig(
+              apiBaseUrl: 'https://game.example',
+              emailOtpEnabled: email,
+            ),
+          ),
+        ),
         isAnonymousProvider.overrideWithValue(true),
         gameRepositoryProvider.overrideWithValue(lobby),
       ],
@@ -47,6 +56,22 @@ Future<_Lobby> _openLobby(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('guest-only games omit the locked Friends tab', (tester) async {
+    await _openLobby(tester);
+    expect(find.text('Friends'), findsNothing);
+    expect(find.byTooltip('Refresh games'), findsOneWidget);
+  });
+
+  testWidgets('guests can find the registration prompt when enabled', (
+    tester,
+  ) async {
+    await _openLobby(tester, email: true);
+    await tester.tap(find.text('Friends'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
   testWidgets('a refresh supersedes both the old rows and the old cursor', (
     tester,
   ) async {

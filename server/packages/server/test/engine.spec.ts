@@ -511,13 +511,13 @@ describe("socket (session snapshots)", () => {
     ws.close();
   });
 
-  it("rejects Firebase tokens and tickets minted for another game", async () => {
+  it("rejects session tokens and tickets minted for another game", async () => {
     const u = makeUsers();
     const first = await createGame(u.a, { rated: false });
     const second = await createGame(u.a, { rated: false });
-    const firebaseToken = await mintToken({ uid: u.a });
-    const rawFirebase = await exports.default.fetch(`https://x/api/engine/games/${first.gameId}/socket?token=${firebaseToken}`, { headers: { Upgrade: "websocket" } });
-    expect(rawFirebase.status).toBe(401);
+    const sessionToken = await mintToken({ uid: u.a });
+    const rawSession = await exports.default.fetch(`https://x/api/engine/games/${first.gameId}/socket?token=${sessionToken}`, { headers: { Upgrade: "websocket" } });
+    expect(rawSession.status).toBe(401);
 
     const wrongGameTicket = await socketTicket(u.a, second.gameId);
     const wrongGame = await exports.default.fetch(`https://x/api/engine/games/${first.gameId}/socket?ticket=${wrongGameTicket}`, { headers: { Upgrade: "websocket" } });

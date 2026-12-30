@@ -8,14 +8,12 @@ description: Best-effort turn and finish pushes via FCM HTTP v1, addressed to Fi
 # Push notifications
 
 The engine sends best-effort "your turn" and "game over" pushes via FCM HTTP v1.
-Notification capability is part of every standard deployment: Auth and FCM use
-the same Firebase project, and authenticated Worker traffic requires its
-service-account credentials. The player still decides whether to grant
-notification permission.
+Enable [push](../ship-it/push.md) separately for each game. Authentication
+and account deletion work without a Firebase project.
 
 - **Auth**: a service-account JWT (signed with jose, RS256) is exchanged at
   Google's token endpoint for an OAuth bearer, cached per (account, scope) in
-  isolate memory. The same token step serves FCM and the admin account-delete.
+  isolate memory. The service account is used only for FCM.
 - **Targets**: pushes are addressed to a user's **device installations**, one
   row per install, keyed by Firebase Installation ID (FID). Clients register via
   `PUT /api/engine/me/devices { fid, platform }` (upsert-on-FID, so signing in
@@ -28,7 +26,7 @@ notification permission.
   failures are left for the next send. There is no retry machinery; the game
   state is the truth and the app catches up on open.
 
-Required infrastructure does not make delivery authoritative. A denied
+Configuring push does not make delivery authoritative. A denied
 permission, unsupported browser, offline device, expired installation or FCM
 failure all result in no push; sockets and ordinary state synchronization must
 still make the game correct.

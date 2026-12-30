@@ -3,11 +3,12 @@ import 'package:dio_smart_retry/dio_smart_retry.dart';
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/core/api/retry_policy.dart';
 import 'package:eigen_flutter/core/config/app_config.dart';
+import 'package:eigen_flutter/features/auth/providers/auth_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'engine_api_providers.g.dart';
 
-/// Supplies the current short-lived bearer token to engine transports.
+/// Supplies the current native session token to engine transports.
 ///
 /// Identity adapters override this provider. The null-token default keeps the
 /// transport usable with servers that install a local or public auth policy.
@@ -37,12 +38,38 @@ Dio engineDio(Ref ref) {
   final dio = Dio(
     BaseOptions(
       baseUrl: config.apiBaseUrl,
+      extra: const {'withCredentials': true},
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 20),
     ),
   );
   dio.interceptors.add(
     BearerTokenInterceptor(ref.watch(engineAccessTokenProvider)),
+  );
+  final auth = ref.watch(authServiceProvider);
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        // A browser can change its session in another tab. Keep retries
+        // scoped to the player the original request was issued for.
+        final player = auth.currentUser;
+        if (player != null) {
+          options.headers.putIfAbsent('X-Eigen-Player', () => player.id);
+        }
+        handler.next(options);
+      },
+      onError: (error, handler) async {
+        if (error.response?.statusCode == 401 && auth.currentUser != null) {
+          try {
+            await auth.refreshSession();
+          } on Exception {
+            // The original 401 still belongs to the caller. A failed refresh
+            // cannot establish whether the local session has expired.
+          }
+        }
+        handler.next(error);
+      },
+    ),
   );
   dio.interceptors.add(ref.watch(serverClockProvider).interceptor);
   // Transport-level retry for requests that are safe to repeat. Retries a
@@ -51,9 +78,7 @@ Dio engineDio(Ref ref) {
   // retried. Any failure that carried a response is the server's decision,
   // left untouched for
   // `engineCall` to map (a 429 included; its Retry-After is respected, not
-  // auto-retried). The retry replays the whole interceptor chain, so
-  // The bearer-token interceptor re-attaches a fresh token each attempt; added
-  // last so it is the outermost handler.
+  // auto-retried). Retrying runs the whole interceptor chain again.
   dio.interceptors.add(
     RetryInterceptor(
       dio: dio,

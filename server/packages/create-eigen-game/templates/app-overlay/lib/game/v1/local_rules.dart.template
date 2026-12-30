@@ -79,12 +79,7 @@ class ExampleGameLocalRulesV1 extends ExampleGameV1LocalRulesBase {
     pendingPlayers: pending,
   );
 
-  /// The brains this build can run, keyed by the bot registry's `username`.
-  ///
-  /// An operator registers a row with this username and type `local`, and it
-  /// becomes an opponent in the solo picker's untimed mode. A username that
-  /// also has a TypeScript `botActions` entry is one bot playable both on the
-  /// device and on the server.
+  /// The starter bot adds one each turn. Its username matches server/seed.sql.
   @override
   Map<
     String,

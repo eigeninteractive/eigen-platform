@@ -117,7 +117,7 @@ final class SyncCoordinatorProvider
   }
 }
 
-String _$syncCoordinatorHash() => r'885eb8fe3f215402f75ad15d90e8ef1de6c9c7cb';
+String _$syncCoordinatorHash() => r'88c1dd19b82c11b8a3d193afa70580e57de0ce0e';
 
 /// Runs the account's sync pass whenever there is reason to (decision 0013).
 ///

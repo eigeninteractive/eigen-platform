@@ -25,107 +25,28 @@ pnpm create eigen-game my-game
 npm create eigen-game@latest my-game
 ```
 
-The scaffold installs published npm/pub.dev dependencies; it does not clone the
-engine repositories. For an existing app or separate Worker/app repositories,
-follow the [manual setup guide](https://eigeninteractive.com/docs/getting-started/manual-setup).
+The [quickstart](https://eigeninteractive.com/docs/getting-started/quickstart)
+covers prerequisites and the first match. Run `npm run dev` from the generated project. Better Auth provides guest and email sign-in locally.
 
-## Add to an app
+## Add to an existing app
 
-```yaml
-dependencies:
-  eigen_flutter: ^0.9.0
-  eigen_shell: ^0.1.0 # omit when embedding beneath your own app root
-  eigen_firebase: ^0.2.0 # only when the app chooses Firebase
-  firebase_core: ^4.15.0
-```
-
-Import the framework through its public barrel:
-
-```dart
-import 'package:eigen_flutter/eigen_flutter.dart';
-import 'package:eigen_firebase/eigen_firebase.dart';
-import 'package:eigen_shell/eigen_shell.dart';
-```
-
-Do not depend on `eigen_api` directly or deep-import `core/`, `features/`, or
-`shared/`. The barrel is the supported game-facing API.
-
-On Android, the Firebase adapter's local-notification dependency requires
-compile SDK 37 or newer and core-library desugaring in the application module. `create-eigen-game`
-configures it automatically. For a hand-created app, add this to
-`android/app/build.gradle.kts`:
-
-```kotlin
-android.compileSdk = maxOf(flutter.compileSdkVersion, 37)
-android.compileOptions {
-    isCoreLibraryDesugaringEnabled = true
-}
-
-dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-}
-```
-
-Boot the app with your module, branding, Worker origin, and generated Firebase
-configuration. The standard app targets Android and web, so the public Web
-Push key is required deployment configuration; it belongs to the same Firebase
-project used for authentication:
-
-```dart
-const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
-const googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
-const firebaseVapidKey = String.fromEnvironment('FIREBASE_VAPID_KEY');
-const appHost = String.fromEnvironment('APP_HOST');
-
-Future<void> main() => runEigenShell(
-  module: const MyGameModule(),
-  config: AppConfig(
-    branding: const Branding(appName: 'My Game', seedColor: Colors.indigo),
-    engine: EngineConfig(
-      apiBaseUrl: apiBaseUrl,
-      appHost: appHost.isEmpty ? null : appHost,
-    ),
-  ),
-  initializeAdapter: () => initializeEigenFirebase(
-    firebaseOptions: DefaultFirebaseOptions.currentPlatform,
-    firebase: FirebaseAdapterConfig(
-      googleWebClientId: googleWebClientId,
-      vapidKey: firebaseVapidKey,
-    ),
-    onBackgroundMessage: onBackgroundMessage,
-    telemetry: FirebaseTelemetryPolicy.releaseOnly(),
-  ),
-);
-```
-
-Without Firebase, omit `eigen_firebase` and call `runEigenShell` without an
-initializer. To embed Eigen into an existing application, omit `eigen_shell`
-too and install `EigenFlutterScope` beneath your own `MaterialApp` or
-`WidgetsApp`. Auth, notification, and analytics ports default to
-unavailable/no-op implementations; another adapter can override them through
-`package:eigen_flutter/adapters.dart`.
-
-These are public build-time values. Scaffolded apps keep them in
-`app-config.json` and use the same command option for Android and web:
+For game UI inside your own Flutter app, run:
 
 ```bash
-flutter run --dart-define-from-file=app-config.json
+flutter pub add eigen_flutter
 ```
 
-Missing or malformed required values are reported together before their
-services start. Keep actual secrets on the Worker. Telemetry collection is off
-unless the app passes an explicit policy such as `releaseOnly()`.
-
-Connect a game app to Firebase with the package executable:
+Import `package:eigen_flutter/eigen_flutter.dart` for the game-facing API.
+To add the app shell with Better Auth, run the following command.
 
 ```bash
-dart run eigen_firebase:configure_firebase
+flutter pub add eigen_shell
 ```
 
-It runs FlutterFire for Android and web, then derives
-`web/firebase-config.js` for the messaging service worker from the Web app
-FlutterFire selected. The public VAPID key remains in `app-config.json` because
-it is not part of Firebase's app SDK configuration.
+Follow the [manual setup guide](https://eigeninteractive.com/docs/getting-started/manual-setup#create-the-flutter-app)
+for Android build settings and app startup. The
+[example entry point](https://github.com/eigeninteractive/eigen-platform/blob/main/flutter/example/lib/main.dart)
+shows how to connect a game module to the shell.
 
 ## The game boundary
 
@@ -158,24 +79,9 @@ payload and behavior drift fails in tests.
 
 ## Example
 
-[`example/`](example/) is a complete Rock–Paper–Scissors client. It deliberately
-uses simultaneous hidden commitments to demonstrate per-seat observations and
-the valid “do not predict this move” path:
-
-```bash
-cd example
-flutter pub get
-flutter test
-flutter build web --release
-npx workbox-cli generateSW workbox-config.cjs
-```
-
-The package treats Android and web as supported targets, and ships drift's web
-runtime as web-only package assets, so an app copies none of it. The generated
-scaffold includes the browser Firebase Messaging service worker, Firebase Auth's
-web popup flow, cross-origin Worker setup, a Workbox service worker that makes
-the web app open offline, and a release web build in CI. See
-[Deploy the web app](https://eigeninteractive.com/docs/ship-it/deploy-the-web-app).
+[Rock–Paper–Scissors](https://github.com/eigeninteractive/eigen-platform/tree/main/flutter/example)
+demonstrates simultaneous moves, hidden commitments and per-seat observations.
+Its README covers testing, web builds and interactive play.
 
 ## Documentation
 
@@ -190,7 +96,5 @@ the web app open offline, and a release web build in CI. See
 
 ## Working on the framework
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): local setup, generation, validation,
-  changelog entries, and pull requests.
-- [MAINTAINERS.md](MAINTAINERS.md): pub.dev setup, releases, version tags, and
-  failure recovery.
+See the [Flutter contributor guide](https://github.com/eigeninteractive/eigen-platform/blob/main/flutter/CONTRIBUTING.md)
+for setup, code generation and validation.

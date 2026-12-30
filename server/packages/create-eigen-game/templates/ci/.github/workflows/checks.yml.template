@@ -22,8 +22,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Needs no secrets or Cloudflare/Play credentials, which is why `release.yml`
-# calls it without `secrets: inherit`. Worker deployment and the signed
-# Android build both happen in `release.yml` instead.
+# calls it without `secrets: inherit`. The release workflow signs the Android build.
+# Deploy the game Worker separately from the game root.
 permissions:
   contents: read
 

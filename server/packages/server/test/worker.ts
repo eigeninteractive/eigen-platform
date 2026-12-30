@@ -199,7 +199,6 @@ const recordingFirebaseAdmin: FirebaseAdminEffects = {
     pushLog.push({ userId, category: message.data?.category });
     return Promise.resolve();
   },
-  deleteAccount: () => Promise.resolve(),
 };
 
 export class GameDO extends BaseGameDO<TestEnv> {

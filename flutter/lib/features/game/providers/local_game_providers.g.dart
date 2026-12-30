@@ -608,7 +608,7 @@ final class CreateLocalGameProvider
   }
 }
 
-String _$createLocalGameHash() => r'f6dd6e07b1e325eb3b798dee310f4a18116404bb';
+String _$createLocalGameHash() => r'f124f7a0a4fa5416572ef4f69f70a63a8bace7b7';
 
 /// How to command one game, resolved once from where it is played.
 

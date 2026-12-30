@@ -75,10 +75,9 @@ its own clock; neither is another wire-compatibility axis.
 A new project does not choose from the table above. `create-eigen-game` has
 already chosen, and **the version of the scaffolder you run decides both
 halves**. It writes one engine range into `server/package.json` and one
-tested set of `eigen_flutter`, `eigen_shell`, `eigen_firebase` and
-`eigen_codegen` ranges into `app/pubspec.yaml`, and it resolves nothing at run
-time. Use `@latest` rather
-than a cached copy:
+tested set of `eigen_flutter`, `eigen_shell` and `eigen_codegen` ranges into
+`app/pubspec.yaml`. The project installs `eigen_firebase` only when you opt in
+to messaging and telemetry. Use `@latest` for a new game.
 
 ```bash
 pnpm create eigen-game my-game

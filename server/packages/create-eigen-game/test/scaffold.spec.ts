@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { relative, resolve } from "node:path";
 import { buildGameContract } from "@eigeninteractive/testkit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addContinuousIntegration, capturingRunner, decodeUtf8, destinationProblem, detectPackageManager, firebaseReadiness, insideWorkTree, normaliseTerminalWidth, type Probe, type Reporter, scaffoldGame } from "../src/index.js";
+import { addContinuousIntegration, capturingRunner, decodeUtf8, destinationProblem, detectPackageManager, insideWorkTree, normaliseTerminalWidth, type Probe, type Reporter, scaffoldGame } from "../src/index.js";
 import gameModule from "../templates/worker/src/module/index.js";
 
 const temporaryParent = (): string => mkdtempSync(resolve(tmpdir(), "create-eigen-game-"));
@@ -63,7 +63,8 @@ describe("scaffoldGame", () => {
     expect(manifest.scripts["contract:check"]).toBe("eigen-contract --check");
     expect(manifest.scripts.test).toBe("vitest run");
     expect(manifest.scripts["test:watch"]).toBe("vitest");
-    expect(manifest.scripts.typecheck).toContain("wrangler types");
+    expect(manifest.scripts["cf-typegen"]).toBe("wrangler types --env-file .dev.vars.example");
+    expect(manifest.scripts.typecheck).toContain("npm run cf-typegen");
 
     const worker = readFileSync(resolve(root, "server/src/index.ts"), "utf8");
     const wrangler = readFileSync(resolve(root, "server/wrangler.jsonc"), "utf8");
@@ -90,7 +91,7 @@ describe("scaffoldGame", () => {
     expect(readFileSync(resolve(root, "server/src/module/fixtures/v1/counter.json"), "utf8")).toContain('"schemaVersion": 1');
     expect(readFileSync(resolve(root, "app/lib/game/README.md"), "utf8")).toContain("eigen_codegen:generate_payloads");
     const bootstrap = readFileSync(resolve(root, "app/web/flutter_bootstrap.js"), "utf8");
-    expect(bootstrap).toContain("firebase-messaging-sw.js");
+    expect(bootstrap).not.toContain("firebase-messaging-sw.js");
     expect(bootstrap).toContain('register("sw.js")');
     expect(bootstrap).not.toContain("cdnjs.cloudflare.com");
     expect(readFileSync(resolve(root, "app/web/index.html"), "utf8")).not.toContain("cropper");
@@ -101,11 +102,10 @@ describe("scaffoldGame", () => {
     expect(messagingWorker).toContain("firebase.messaging()");
     expect(messagingWorker).not.toContain("REPLACE_ME");
     expect(readFileSync(resolve(root, "app/web/firebase-config.js"), "utf8")).toContain("firebase:configure");
-    const firebaseOptions = readFileSync(resolve(root, "app/lib/firebase_options.dart"), "utf8");
-    expect(firebaseOptions).toContain("class DefaultFirebaseOptions");
-    expect(firebaseOptions).toContain("Firebase is not configured");
+    expect(existsSync(resolve(root, "app/lib/firebase_options.dart"))).toBe(false);
+    expect(readFileSync(resolve(root, "app/lib/optional_services.dart"), "utf8")).toContain("optionalServices = null");
     const appMain = readFileSync(resolve(root, "app/lib/main.dart"), "utf8");
-    expect(appMain).toContain("DefaultFirebaseOptions.currentPlatform");
+    expect(appMain).toContain("initializeAdapter: optionalServices");
     expect(appMain).not.toContain("REPLACE_ME");
     const appConfig = readFileSync(resolve(root, "app/app-config.json"), "utf8");
     // Pointed at the local Worker, so `pnpm dev` and `flutter run` agree with
@@ -113,11 +113,15 @@ describe("scaffoldGame", () => {
     // deployed hostname, the other comes from the Firebase console.
     expect(appConfig).toContain('"API_BASE_URL": "http://localhost:8787"');
     expect(appConfig).toContain('"APP_HOST": ""');
+    expect(JSON.parse(appConfig)).toMatchObject({ GOOGLE_CLIENT_ID: "", EMAIL_OTP_ENABLED: false });
+    expect(appMain).toContain("String.fromEnvironment('GOOGLE_CLIENT_ID')");
+    expect(appMain).toContain("bool.fromEnvironment('EMAIL_OTP_ENABLED')");
     expect(appConfig).toContain('"FIREBASE_VAPID_KEY": ""');
     expect(existsSync(resolve(root, "app/web-config.json"))).toBe(false);
     expect(readFileSync(resolve(root, "README.md"), "utf8")).toContain("npm run contract");
     const rootGitignore = readFileSync(resolve(root, ".gitignore"), "utf8");
     expect(rootGitignore).toContain("server/node_modules/");
+    expect(rootGitignore).toContain("app/android/.kotlin/");
     expect(rootGitignore).toContain("!server/.dev.vars.example");
     expect(rootGitignore).toContain("server/public/*");
     expect(rootGitignore).toContain("!server/public/.gitkeep");
@@ -131,7 +135,7 @@ describe("scaffoldGame", () => {
     const devVars = readFileSync(resolve(root, "server/.dev.vars.example"), "utf8");
     expect(devVars).not.toContain("FIREBASE_PROJECT_ID=");
     expect(devVars).not.toContain("WEB_APP_ORIGIN=");
-    expect(devVars).toContain("FIREBASE_PRIVATE_KEY=");
+    expect(devVars).toContain("BETTER_AUTH_SECRET=");
 
     // Native release plumbing, rendered unconditionally by the app-overlay
     // tree, so present even with `bootstrap: false` (unlike the Gradle/pubspec
@@ -191,7 +195,7 @@ describe("scaffoldGame", () => {
     expect(rootManifest.scripts.deploy).toContain("run build:web");
     // `--worker` is what lets a re-run fill in the Worker's FIREBASE_PROJECT_ID,
     // so the command a project keeps does exactly what scaffolding did.
-    expect(rootManifest.scripts["firebase:configure"]).toBe("cd app && dart run eigen_firebase:configure_firebase --worker ../server");
+    expect(rootManifest.scripts["firebase:configure"]).toContain("node ../tool/enable-firebase.mjs --configure");
   });
 
   it("uses ecosystem CLIs to bootstrap both halves", () => {
@@ -215,7 +219,7 @@ describe("scaffoldGame", () => {
     // release on that line, which is the part a scaffold-time pub.dev lookup
     // was duplicating. Crossing to the next line is the move that needs the
     // `scaffold` CI job to confirm the templates still compile.
-    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "eigen_flutter@^0.19.1", "eigen_shell@^0.10.1", "eigen_firebase@^0.8.1", "firebase_core", "material_ui@^1.14.0"], expect.stringMatching(/\/app$/));
+    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "eigen_flutter@^0.19.1", "eigen_shell@^0.10.1", "material_ui@^1.14.0"], expect.stringMatching(/\/app$/));
     // A separate `pub add` (rather than folded into the call above) so a
     // failure here is legible on its own, and because these are dev
     // dependencies (`dev:` prefix) while the engine/Firebase packages above
@@ -237,6 +241,7 @@ describe("scaffoldGame", () => {
     // wrangler in `server/node_modules`, so it is meaningless before install.
     const serverCalls = run.mock.calls.filter(([, , cwd]) => /\/server$/.test(cwd));
     expect(serverCalls.findIndex(([, args]) => args[1] === "cf-typegen")).toBeGreaterThan(serverCalls.findIndex(([, args]) => args[0] === "install"));
+    expect(run).toHaveBeenCalledWith("dart", ["format", "."], expect.stringMatching(/\/app$/));
     expect(run).toHaveBeenCalledWith("pnpm", ["run", "contract"], expect.stringMatching(/\/server$/));
     expect(run).toHaveBeenCalledWith("flutter", expect.arrayContaining(["pub", "add", "dev:eigen_codegen@^0.3.0"]), expect.stringMatching(/\/app$/));
     expect(run).toHaveBeenCalledWith("dart", expect.arrayContaining(["run", "eigen_codegen:generate_payloads", "--contract", "../server/game-contract.json"]), expect.stringMatching(/\/app$/));
@@ -437,61 +442,6 @@ describe("normaliseTerminalWidth", () => {
   });
 });
 
-describe("firebaseReadiness", () => {
-  /** A machine with both CLIs and one signed-in account, minus whatever `absent` names. */
-  const machine = (absent?: string | string[], accounts = '{"status":"success","result":[{"user":{"email":"tester@example.com"}}]}'): Probe => {
-    const gone = new Set(typeof absent === "string" ? [absent] : (absent ?? []));
-    return (command, args) => {
-      if (gone.has(command)) return { ok: false, stdout: "" };
-      if (args[0] === "login:list") return { ok: true, stdout: accounts };
-      return { ok: true, stdout: "1.0.0" };
-    };
-  };
-
-  /** What is wrong, without the fixes, which is what most of these are about. */
-  const reasons = (probe: Probe): string[] => {
-    const readiness = firebaseReadiness(probe);
-    return readiness.ready ? [] : readiness.problems.map((problem) => problem.reason);
-  };
-
-  it("passes a machine that has both tools and a signed-in account", () => {
-    expect(firebaseReadiness(machine())).toEqual({ ready: true });
-  });
-
-  it("names the missing tool and the command that installs it", () => {
-    // Asked here rather than left to `configure_firebase`, which runs at the
-    // far end of two minutes of Flutter and pub.
-    expect(firebaseReadiness(machine("flutterfire"))).toEqual({ ready: false, problems: [{ reason: "the `flutterfire` CLI is not installed", fix: "dart pub global activate flutterfire_cli" }] });
-    expect(firebaseReadiness(machine("firebase"))).toEqual({ ready: false, problems: [{ reason: "the `firebase` CLI is not installed", fix: "curl -sL https://firebase.tools | bash" }] });
-  });
-
-  it("catches a machine that has the tools but is signed out", () => {
-    expect(firebaseReadiness(machine(undefined, '{"status":"success","result":[]}'))).toEqual({ ready: false, problems: [{ reason: "no Google account is signed in to the Firebase CLI", fix: "firebase login" }] });
-  });
-
-  it("reports every problem at once, in the order they have to be fixed in", () => {
-    // The point of collecting rather than short-circuiting: a machine with
-    // neither CLI would otherwise learn about `flutterfire` only after
-    // installing `firebase-tools` and running the whole thing again.
-    expect(reasons(machine(["firebase", "flutterfire"]))).toEqual(["the `firebase` CLI is not installed", "the `flutterfire` CLI is not installed"]);
-    expect(reasons(machine("flutterfire", '{"status":"success","result":[]}'))).toEqual(["no Google account is signed in to the Firebase CLI", "the `flutterfire` CLI is not installed"]);
-  });
-
-  it("says nothing about the sign-in when the CLI that would answer is missing", () => {
-    // `login:list` cannot be run, so there is no evidence either way, and
-    // installing firebase-tools leads to `firebase login` regardless.
-    expect(reasons(machine("firebase", '{"status":"success","result":[]}'))).toEqual(["the `firebase` CLI is not installed"]);
-  });
-
-  it("treats an answer it cannot read as no answer", () => {
-    // Fails open, as the same check does in `configure_firebase`: a `firebase`
-    // whose output grows a different shape must not stop a scaffold on a
-    // machine that is perfectly well signed in.
-    expect(firebaseReadiness(machine(undefined, "not json at all"))).toEqual({ ready: true });
-    expect(firebaseReadiness(machine(undefined, '{"status":"success"}'))).toEqual({ ready: true });
-  });
-});
-
 describe("destinationProblem", () => {
   it("has nothing to say about a destination that does not exist", () => {
     expect(destinationProblem(resolve(temporaryParent(), "my-game"))).toBeUndefined();
@@ -653,6 +603,7 @@ describe("repository initialisation", () => {
       },
     });
 
+    expect(calls).toContainEqual(["flutter", ["pub", "add", "eigen_firebase@^0.8.1", "firebase_core"], resolve(root, "app")]);
     expect(result.firebase).toBe("configured");
     // Not the `--help` warm-up ahead of it, which exists only to move `dart
     // run`'s "Building package executable" out of the interactive step.
@@ -689,7 +640,7 @@ describe("repository initialisation", () => {
     expect(readFileSync(resolve(root, "app/lib/firebase_options.dart"), "utf8")).toBe("// generated\n");
   });
 
-  it("puts the placeholder back when nothing replaced it", () => {
+  it("keeps optional services off if configuration failed", () => {
     const root = resolve(temporaryParent(), "go-fish");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -705,7 +656,7 @@ describe("repository initialisation", () => {
 
     // Without it the app does not compile, which is worse than the throwing
     // seam it was.
-    expect(readFileSync(resolve(root, "app/lib/firebase_options.dart"), "utf8")).toContain("Firebase is not configured");
+    expect(readFileSync(resolve(root, "app/lib/optional_services.dart"), "utf8")).toContain("optionalServices = null");
     expect(existsSync(resolve(root, "app/lib/firebase_options.dart.placeholder"))).toBe(false);
     warn.mockRestore();
   });
@@ -926,6 +877,7 @@ describe("continuous integration", () => {
     const release = readFileSync(resolve(root, workflows[1]), "utf8");
     expect(release).toContain("uses: ./.github/workflows/checks.yml");
     expect(release).toContain("environment: play-store");
+    expect(release).toMatch(/--build-number=\$\{\{ github\.run_number \}\}/);
   });
 
   it("adds them to an existing project later, with the manager it was scaffolded with", () => {

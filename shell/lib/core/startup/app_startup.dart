@@ -185,8 +185,8 @@ class _AppStartupState extends ConsumerState<AppStartup> {
             if (authState.user case final user?) {
               unawaited(_claimHostedCheckoutReturn());
               unawaited(analytics.identify(user.id));
-              // Segment all metrics by guest vs registered. Conversion later
-              // re-tags to registered from AuthController.upgradeToGoogle.
+              // Segment all metrics by guest vs registered. The upgrade flow
+              // tags the player again after successful registration.
               unawaited(analytics.setAccountType(isGuest: user.isAnonymous));
               // Register this install for push under the now-signed-in user.
               // Driven here (not in the service's one-time initialize) so an

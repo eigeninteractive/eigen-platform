@@ -3,15 +3,13 @@ set -euo pipefail
 
 platform_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# The platform manifest: versions, package inventory, and cross-repo wiring. The
-# portable schema profile is no longer checked here — it is enforced where it can
-# be acted on, inside the contract emitter (`run_server`).
 # Validate documentation with the pinned SDK. All three Flutter packages pass
 # its dry run, so a separate analyzer-constrained dartdoc dependency is unnecessary.
 check_docs() {
   ( cd "$platform_root" && dart doc --dry-run "$1" )
 }
 
+# Check Dart package versions against their changelogs.
 run_manifest() {
   node "$platform_root/tool/check-dart-releases.mjs"
 }
@@ -56,7 +54,7 @@ run_server() {
     server/packages/server/migrations \
     server/packages/server/src/do/migrations
 
-  pnpm --filter rps exec wrangler types < /dev/null
+  pnpm --filter rps run cf-typegen < /dev/null
   assert_no_drift "Worker type generation" \
     server/examples/rps/worker-configuration.d.ts
 
@@ -132,8 +130,7 @@ run_dart() {
 # `eigen_flutter` and the example app that exercises it.
 run_flutter() {
   cd "$platform_root/flutter"
-  # The example is an independent app checked below. Avoid Flutter's implicit
-  # example resolution so the core package check has one dependency graph.
+  # The example shares the pub workspace and has its own checks below.
   flutter pub get --no-example
   dart format --output=none --set-exit-if-changed \
     $(git ls-files '*.dart' ':!:**/*.g.dart' ':!:**/*.freezed.dart' | sed 's#^flutter/##')

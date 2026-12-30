@@ -5,13 +5,11 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cancel, intro, isCI, isTTY, log, note, outro, taskLog } from "@clack/prompts";
 import color from "picocolors";
-import { addContinuousIntegration, applicationId, destinationProblem, detectPackageManager, type FirebaseProblem, firebaseReadiness, insideWorkTree, normaliseTerminalWidth, type PackageManager, plainReporter, type Reporter, scaffoldGame } from "./index.js";
-import { askForGit, askForOrg, askForPackageManager, askForWorkflows, askToScaffoldWithoutFirebase, DEFAULT_ORG, ORG } from "./prompt.js";
+import { addContinuousIntegration, applicationId, destinationProblem, detectPackageManager, insideWorkTree, normaliseTerminalWidth, type PackageManager, plainReporter, type Reporter, scaffoldGame } from "./index.js";
+import { askForGit, askForOrg, askForPackageManager, askForWorkflows, DEFAULT_ORG, ORG } from "./prompt.js";
 import { summarise } from "./summary.js";
 
 const version = (JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")) as { version: string }).version;
-
-const PREREQUISITES = "https://eigeninteractive.com/docs/getting-started/prerequisites";
 
 const help = `Usage: create-eigen-game <game-slug> [options]
        create-eigen-game add workflows [directory] [options]
@@ -27,15 +25,11 @@ pipe, an agent session) an unanswered question is an error rather than a
 default quietly chosen for you, and the message prints the command to re-run.
 
 Options:
-  --org <reverse-domain> Android/iOS organization. The applicationId is this
+  --org <reverse-domain> Android organization. The applicationId is this
                          plus the game name, as in com.example.my_game, and
                          Google Play makes it permanent at first upload
   --firebase-project <id>
-                         The Firebase project to configure against. Also the
-                         form that works with no terminal, since otherwise
-                         FlutterFire asks
-  --no-firebase          Do not configure Firebase, leaving firebase:configure
-                         as a step for later
+                         Enable optional Firebase push and telemetry
   --git, --no-git        Initialise a repository and commit the scaffold
   --workflows, --no-workflows
                          Emit the GitHub Actions workflows. release.yml needs
@@ -96,50 +90,9 @@ function resolveManager(requested: string | undefined): PackageManager | undefin
   return requested;
 }
 
-/**
- * Why a scaffold asks about a second service at all, said once, before the
- * first question rather than in the error that follows it.
- *
- * Firebase is not an integration this engine offers; it is where a player
- * comes from. Somebody meeting that for the first time deserves the reason in
- * the same breath as the requirement, and deserves to know the size of it:
- * one free project, shared by every game they build.
- */
 function greet(): void {
   ui.open();
-  ui.info("A game is one repository with two halves: a Cloudflare Worker that owns the rules,\nand a Flutter app for Android and the web. This writes both, wired together and\nalready playable.");
-  ui.info(
-    `Firebase signs your players in. The Worker verifies Firebase ID tokens to decide who\nholds a seat, and sends turn notifications through the same project, so a scaffolded\napp throws ${color.dim("Firebase is not configured")} at launch until one is connected.\n\nIt is free to start, one project serves every game you build, and this connects yours\nas it goes. ${color.dim(PREREQUISITES)}`,
-  );
-}
-
-/** What is missing, and the one command that fixes each: the same list the warning and the parting message are both built from. */
-function firebaseReport(problems: FirebaseProblem[]): string {
-  const lines = problems.flatMap((problem) => [`  ${problem.reason}`, `    ${color.cyan(problem.fix)}`]);
-  // `dart pub global activate` does not put the binary on PATH, which is the
-  // next thing to go wrong for anyone who has just run the command above.
-  if (problems.some((problem) => problem.fix.startsWith("dart pub"))) {
-    lines.push(`    ${color.dim('…then, if your shell cannot find it: export PATH="$PATH":"$HOME/.pub-cache/bin"')}`);
-  }
-  return lines.join("\n");
-}
-
-/**
- * The parting message when someone answers "no" to scaffolding without
- * Firebase: every command they need, in the order they run in.
- *
- * Deliberately not a failure of the scaffold: nothing has been written, they
- * asked for that, and the exit code is non-zero only so a script that wrapped
- * this can tell there is no project.
- */
-function stopForFirebase(problems: FirebaseProblem[]): void {
-  // The commands only. What each one is for is in the warning directly above,
-  // and a `note` draws a box sized to its longest line, so repeating the
-  // reasons here is what makes it wrap into something unreadable at 80
-  // columns, which is exactly the width this is most likely to be read at.
-  note(`${problems.map((problem) => `  ${color.cyan(problem.fix)}`).join("\n")}\n\nThen run this again.\n${color.dim(PREREQUISITES)}`, "Set up Firebase");
-  ui.stop("Nothing was written.");
-  process.exitCode = 1;
+  ui.info("Build the rules in TypeScript and the app in Flutter. Play locally with a guest account or an email code. No cloud credentials required.");
 }
 
 /**
@@ -247,7 +200,6 @@ async function main(args: string[]): Promise<void> {
       // `parseArgs` has no boolean negation of its own. `flagPair` puts the
       // two halves back together, and the third state, neither given, is the
       // one that matters: it is what turns the flag into a question.
-      "no-firebase": { type: "boolean" },
       git: { type: "boolean" },
       "no-git": { type: "boolean" },
       workflows: { type: "boolean" },
@@ -292,12 +244,7 @@ async function main(args: string[]): Promise<void> {
 
   const directory = positionals[0];
 
-  // Everything that makes the command impossible, before the greeting rather
-  // than after the last question. `applicationId` validates the slug;
-  // `destinationProblem` is the one `scaffoldGame` would raise at the far end,
-  // asked here instead. Being told the directory was occupied *after* giving
-  // an organization is the same insult as being told about `flutterfire` after
-  // two minutes of Flutter and pub.
+  // Validate the name and destination before prompting.
   const game = basename(resolve(directory));
   applicationId(directory);
   const occupied = destinationProblem(directory);
@@ -327,36 +274,9 @@ async function main(args: string[]): Promise<void> {
     return fallback;
   };
 
-  // Firebase goes first because it is the only answer that can end the run,
-  // and ending it after the organization prompt would mean asking for a
-  // permanent decision about a project that never gets created.
   const project = values["firebase-project"]?.trim();
   if (project === "") throw new Error("--firebase-project needs a project id");
-  if (project !== undefined && values["no-firebase"] === true) {
-    throw new Error("--firebase-project and --no-firebase contradict each other");
-  }
-
-  let firebase: boolean | string = false;
-  if (project !== undefined) {
-    firebase = project;
-  } else if (values["no-firebase"] !== true) {
-    const readiness = firebaseReadiness();
-    if (readiness.ready) {
-      // Nothing for this CLI to ask: FlutterFire runs its own project picker
-      // during the scaffold, and needs a terminal to do it.
-      if (interactive) firebase = true;
-      else firebase = needsFlag("--firebase-project <id>, or --no-firebase", "--no-firebase", false);
-    } else {
-      ui.warn(`Firebase is not set up on this machine:\n\n${firebaseReport(readiness.problems)}`);
-      if (!interactive) {
-        firebase = needsFlag("--no-firebase, to scaffold without it", "--no-firebase", false);
-      } else {
-        const carryOn = await askToScaffoldWithoutFirebase();
-        if (carryOn === null) return cancelled();
-        if (!carryOn) return stopForFirebase(readiness.problems);
-      }
-    }
-  }
+  const firebase = project ?? false;
 
   let org: string | undefined;
   if (values.org !== undefined) {

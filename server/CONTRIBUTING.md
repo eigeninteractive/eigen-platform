@@ -1,7 +1,7 @@
 # Contributing to the server workspace
 
-This repository contains the TypeScript half of the engine: four published
-packages, the generated `eigen_api` Dart client, and the RPS reference Worker.
+This workspace contains the TypeScript engine packages, the game scaffolder,
+the generated `eigen_api` Dart client and the RPS reference Worker.
 
 Game-implementor documentation lives at
 [eigeninteractive.com](https://eigeninteractive.com). This guide is for people
@@ -11,12 +11,10 @@ changing engine code. Repository-wide setup starts in
 
 ## Getting set up
 
-Prerequisites are Node.js 24 (see `.nvmrc`), pnpm 11.20.0, and a JDK for Dart
-client generation.
+Follow the [platform setup](../CONTRIBUTING.md#setup), then run these commands
+from `server/`:
 
 ```bash
-corepack enable
-pnpm install
 pnpm -r build
 pnpm -r test
 pnpm -r typecheck
@@ -40,21 +38,14 @@ rewritten on a one-shot `pnpm -r build`, which has no concurrent reader; during
 a watch a linked game does, and a reader that arrives mid-rebuild would find
 nothing there at all.
 
-No Cloudflare account, Firebase project, or payment method is needed. Wrangler
-simulates Durable Objects, D1, R2, and cron locally, while
-`@eigeninteractive/server/testing` mints tokens accepted by the real auth
-middleware.
+Wrangler simulates Durable Objects, D1, R2 and cron locally. The test suite
+uses a test-only verifier for engine fixtures and exercises Better Auth
+separately against local D1.
 
-Run the reference Worker with:
-
-```bash
-cd examples/rps
-cp .dev.vars.example .dev.vars
-pnpm dev
-```
-
-The example variables are placeholders. Features that require external
-credentials remain disabled locally.
+To run the reference Worker, copy `server/examples/rps/.dev.vars.example` to
+`.dev.vars` in the same directory. Run `pnpm dev` and `pnpm inbox` there in
+separate terminals. Follow the [example guide](../flutter/example/README.md#running-it)
+to play as a guest or sign in by email without external credentials.
 
 ## Branching
 
@@ -64,15 +55,15 @@ are recorded in
 
 ## The CI gate
 
-Every pull request runs lint, build, typecheck, and tests, plus drift guards for
-committed generated artifacts:
+Run `./tool/check.sh server` from the repository root for lint, builds,
+typechecking, tests, packaging and the following generation checks.
 
 | Guard                            | Run locally                                        |
 | -------------------------------- | -------------------------------------------------- |
 | OpenAPI document                 | `pnpm openapi`                                     |
 | Dart REST client                 | `pnpm dart-client`                                 |
 | D1 and Durable Object migrations | the `db:generate:*` command for the changed schema |
-| Worker binding types             | `pnpm exec wrangler types` in the affected Worker  |
+| Worker binding types             | `pnpm run cf-typegen` in the affected Worker       |
 
 If a drift guard fails, run the command it names and commit the result. Never
 hand-edit generated artifacts to make the check pass.

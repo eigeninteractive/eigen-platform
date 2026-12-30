@@ -1,7 +1,5 @@
 /**
- * Google service-account OAuth: the shared token step
- * for every Google API the engine calls: FCM (`notify/fcm.ts`) and the
- * Firebase Auth admin delete (`auth/admin.ts`). We sign the
+ * Google service-account OAuth for push delivery. We sign the
  * service-account JWT (RS256) with `jose` and exchange it at Google's token
  * endpoint, caching the bearer per (client email, scope) in isolate memory
  * until shortly before expiry.

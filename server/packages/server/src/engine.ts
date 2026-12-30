@@ -19,7 +19,7 @@
  *
  * hono + @hono/zod-openapi. Two route groups share the `/api` prefix but not
  * their auth: the client-facing engine group (`/api/engine/*`, every route
- * gated by a verified Firebase ID token) and the external-bot webhook
+ * gated by a verified Better Auth session) and the external-bot webhook
  * (`/api/bot/*`, self-authenticated by an HMAC signature). They are
  * separate sub-apps mounted on one `/api` root, so the engine's auth
  * middleware is scoped to the engine sub-app and never touches the bot group.
@@ -33,8 +33,9 @@ import type { ErrorHandler, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import type { OpenAPIObject } from "openapi3-ts/oas31";
-import { type AuthClaims, AuthError, createFirebaseVerifier, type TokenVerifier } from "./auth/firebase.js";
+import { type AuthClaims, AuthError, type TokenVerifier } from "./auth/identity.js";
 import { ensureUser, type UserRow } from "./auth/provision.js";
+import { sessions } from "./auth/sessions.js";
 import { registerBotRoutes } from "./bot/routes.js";
 import { readEffectiveAccess, requireCapability } from "./commerce/access.js";
 import { catalogGates } from "./commerce/capability.js";
@@ -116,9 +117,6 @@ export interface EngineConfig<TEnv, TDO extends BaseGameDO<TEnv>> {
   d1(env: TEnv): D1Database;
   /** The GameDO namespace binding. */
   gameDO(env: TEnv): DurableObjectNamespace<TDO>;
-  /** Firebase project id for token verification; defaults to the
-   * `FIREBASE_PROJECT_ID` var (the only secret verification needs). */
-  firebaseProjectId?(env: TEnv): string;
   /** Browser origins allowed to call the engine from a different origin.
    *
    * Same-origin requests always work. When omitted, the engine trusts the
@@ -144,7 +142,7 @@ export interface EngineConfig<TEnv, TDO extends BaseGameDO<TEnv>> {
    * Omit for the defaults (`LIFECYCLE_DEFAULTS`); set any subset to
    * override just those. */
   lifecycle?: LifecycleOptions;
-  /** Explicit test-only replacements for Firebase verification and Admin
+  /** Explicit test-only replacements for session verification and Admin
    * effects. Supplying them together prevents a fake verifier from
    * accidentally turning missing production credentials into a nullable
    * runtime path. Leave unset in production. */
@@ -176,7 +174,7 @@ export interface RouteContext {
   appName: string;
   d1(env: unknown): D1Database;
   stub(env: unknown, gameId: string): GameStub;
-  verify(env: unknown, token: string): Promise<AuthClaims>;
+  testVerifier: TokenVerifier | undefined;
   /** Dedicated secret for short-lived WebSocket tickets. */
   socketTicketSecret(env: unknown): string;
   /** Cross-origin browser clients trusted by this deployment. */
@@ -191,7 +189,7 @@ export interface RouteContext {
   /** The operator secret, read from env by the `OPS_TOKEN` convention. Null when
    * unset, which makes the whole `/api/ops` surface answer 404. */
   opsToken(env: unknown): string | null;
-  /** Required Firebase Admin effects used by FCM and account deletion. */
+  /** Optional Firebase messaging. */
   firebaseAdmin(env: unknown): FirebaseAdminEffects;
   /** The finished-game replay backend (seam #2). V1 is DO-backed; the
    * cold tier swaps the implementation without touching the route. */
@@ -234,7 +232,7 @@ function newOpenApiApp() {
 }
 
 /** The engine's hono app type, what the route modules register against. Both
- * the Firebase-authed engine group and the HMAC bot group are this shape (a
+ * the authenticated engine group and the HMAC bot group are this shape (a
  * bare @hono/zod-openapi app); the auth difference is per-group middleware, not
  * a different app type. */
 export type EngineApp = ReturnType<typeof newOpenApiApp>;
@@ -274,19 +272,10 @@ const errorHandler: ErrorHandler<AppEnv> = (error, c) => {
 
 function authMiddleware(ctx: RouteContext): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
-    // Auth and notifications use the same Firebase project. Validate the
-    // server-side half at the authenticated boundary so a broken deployment
-    // fails clearly instead of silently running without push (or leaving a
-    // Firebase account behind during account deletion). Public `/health`
-    // remains a configuration-free liveness probe.
-    ctx.firebaseAdmin(c.env);
-    const header = c.req.header("authorization");
-    const token = header?.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
-    if (token === undefined || token.length === 0) {
-      throw new HttpError(401, "Missing bearer token");
-    }
-    const claims = await ctx.verify(c.env, token);
-    const user = await ensureUser(ctx.d1(c.env), claims, Date.now());
+    const token = c.req.header("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+    if (ctx.testVerifier && !token) throw new AuthError("Missing bearer token");
+    const d1 = ctx.d1(c.env);
+    const { claims, user } = ctx.testVerifier ? await ctx.testVerifier.verify(token ?? "").then(async (claims) => ({ claims, user: await ensureUser(d1, claims, Date.now()) })) : await sessions(c, d1, ctx.appName, ctx.clientOrigins(c.env)).verify();
     // Commerce remains reachable in a paid-app deployment; otherwise a user
     // without app.access could never buy, restore, or inspect the entitlement
     // that grants it.
@@ -313,12 +302,13 @@ function browserCors(ctx: RouteContext): MiddlewareHandler<AppEnv> {
   return cors({
     origin: (origin, c) => (isAllowedClientOrigin(ctx, c.env, c.req.url, origin) ? origin : null),
     allowMethods: ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowHeaders: ["Authorization", "Content-Type"],
+    credentials: true,
+    allowHeaders: ["Authorization", "Content-Type", "X-Eigen-Client", "X-Eigen-Player"],
     maxAge: 86400,
   });
 }
 
-/** Assemble the whole worker: the Firebase-authed engine group
+/** Assemble the whole worker: the authenticated engine group
  * (`/api/engine/*`), the HMAC-authed external-bot group (`/api/bot/*`), and the
  * unauthed public web surface (`/health`, `/.well-known/*`, `/join/:code`,
  * `/avatars/:uid`), all on one outer app.
@@ -328,7 +318,7 @@ function browserCors(ctx: RouteContext): MiddlewareHandler<AppEnv> {
  * the web routes, which authenticate themselves (HMAC) or are public.
  * Mounting merges each group's OpenAPI operations into the outer document, so a
  * single spec describes both API groups, each with its own security scheme
- * (`firebase` vs `botHmac`). The web routes are plain (non-OpenAPI) handlers
+ * (`session` vs `botHmac`). The web routes are plain (non-OpenAPI) handlers
  * and mounted only when their config block is present. */
 export function buildApp(ctx: RouteContext) {
   const engine = newOpenApiApp();
@@ -359,18 +349,28 @@ export function buildApp(ctx: RouteContext) {
   const app = newOpenApiApp();
   app.onError(errorHandler);
   // CORS belongs on the outer app, before the authenticated sub-app is
-  // mounted. That lets an OPTIONS preflight finish without a Firebase token.
+  // mounted. That lets an OPTIONS preflight finish without a session.
   // The public health/avatar reads use the same allowlist because CanvasKit
   // and generated clients may fetch them rather than creating an HTML image.
   app.use("/health", browserCors(ctx));
   app.use("/avatars/*", browserCors(ctx));
   app.use("/api/engine/*", browserCors(ctx));
-  app.openAPIRegistry.registerComponent("securitySchemes", "firebase", {
-    type: "http",
-    scheme: "bearer",
-    bearerFormat: "JWT",
-    description: "A Firebase ID token, sent as `Authorization: Bearer <token>`.",
+  app.use("/api/auth/*", browserCors(ctx));
+  app.use("/api/*", async (c, next) => {
+    const origin = c.req.header("origin");
+    if (c.req.path.startsWith("/api/auth/") || c.req.path.startsWith("/api/engine/")) {
+      c.header("Cache-Control", "private, no-store");
+      if (origin && !isAllowedClientOrigin(ctx, c.env, c.req.url, origin)) throw new HttpError(403, "Untrusted origin");
+      if (c.req.header("cookie") && !["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !origin && !c.req.header("authorization")) throw new HttpError(403, "Missing browser origin");
+    }
+    await next();
   });
+  app.use("/api/auth/*", gameBodyLimit);
+  app.all("/api/auth/*", async (c) => {
+    return sessions(c, ctx.d1(c.env), ctx.appName, ctx.clientOrigins(c.env)).handle();
+  });
+  app.openAPIRegistry.registerComponent("securitySchemes", "session", { type: "http", scheme: "bearer", description: "Better Auth session for native clients." });
+  app.openAPIRegistry.registerComponent("securitySchemes", "browser", { type: "apiKey", in: "cookie", name: "__Host-eigen_session", description: "Secure HttpOnly session cookie." });
   app.openAPIRegistry.registerComponent("securitySchemes", "botHmac", {
     type: "apiKey",
     in: "header",
@@ -427,13 +427,13 @@ export function buildApp(ctx: RouteContext) {
   if (ctx.avatars !== null) registerAvatarServe(app, ctx);
   if (ctx.site !== null) registerSiteRoutes(app, ctx);
   // Browser WebSocket APIs cannot attach a bearer header. Keep the upgrade
-  // outside Firebase middleware and authenticate it with the short-lived,
+  // outside session middleware and authenticate it with the short-lived,
   // game-bound ticket issued by the authenticated engine API.
   registerGameSocketRoute(app, ctx);
   app.route("/api/engine", engine);
   app.route("/api/bot", bot);
   app.route("/api/commerce", commerceWebhook);
-  // The operator surface, gated by its own secret rather than by Firebase: an
+  // The operator surface, gated by its own secret rather than by a player session: an
   // operator is not a player and holds no user row. Mounted unconditionally
   // because the secret is per-request env, not build-time config; it answers 404
   // for every request when `OPS_TOKEN` is unset.
@@ -485,14 +485,6 @@ function resolveSite(cfg: SiteConfig, appName: string): ResolvedSite {
  * ```
  */
 export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(cfg: EngineConfig<TEnv, TDO>): ExportedHandler<TEnv> {
-  const projectId = (env: TEnv): string => {
-    if (cfg.firebaseProjectId !== undefined) return cfg.firebaseProjectId(env);
-    const id = (env as Record<string, unknown>).FIREBASE_PROJECT_ID;
-    if (typeof id !== "string" || id.length === 0) {
-      throw new HttpError(500, "FIREBASE_PROJECT_ID is not configured");
-    }
-    return id;
-  };
   const ctx: RouteContext = {
     gameModule: cfg.gameModule,
     latestSchemaVersion: latestSchemaVersion(cfg.gameModule),
@@ -502,7 +494,7 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
       const namespace = cfg.gameDO(env as TEnv);
       return namespace.get(namespace.idFromName(gameId));
     },
-    verify: (env, token) => (cfg.testing?.auth ?? createFirebaseVerifier(projectId(env as TEnv))).verify(token),
+    testVerifier: cfg.testing?.auth,
     socketTicketSecret: (env) => {
       const secret = (env as Record<string, unknown>).SOCKET_TICKET_SECRET;
       if (typeof secret !== "string" || secret.length < 32) {
@@ -548,7 +540,7 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
   const ops = (env: TEnv): EngineOps => ({
     d1: ctx.d1(env),
     stub: (gameId) => ctx.stub(env, gameId),
-    firebaseAdmin: ctx.firebaseAdmin(env),
+
     avatarBucket: ctx.avatars === null ? null : ctx.avatars.bucket(env),
   });
   return {
@@ -611,7 +603,7 @@ export function openApiDocument(version: string): OpenAPIObject {
     appName: "<unused>",
     d1: inert,
     stub: inert,
-    verify: inert,
+    testVerifier: undefined,
     socketTicketSecret: inert,
     clientOrigins: () => [],
     webAssets: () => null,
@@ -629,7 +621,7 @@ export function openApiDocument(version: string): OpenAPIObject {
     info: {
       title: "EigenInteractive Engine API",
       version,
-      description: "The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Firebase ID token; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated.",
+      description: "The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Better Auth session; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated.",
     },
     // Every operation carries a tag; declaring them at the top level gives
     // each one a description, and fixes their order in generated reference
@@ -644,8 +636,8 @@ export function openApiDocument(version: string): OpenAPIObject {
       { name: "BotWebhook", description: "The HMAC-authenticated callback an external bot answers on. Not for clients." },
       { name: "Health", description: "Liveness probe." },
     ],
-    // The default requirement is the client's Firebase token; the bot webhook
+    // The default requirement is the client's session; the bot webhook
     // overrides it per-operation with `botHmac`.
-    security: [{ firebase: [] }],
+    security: [{ session: [] }, { browser: [] }],
   });
 }

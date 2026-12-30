@@ -55,7 +55,14 @@ class SyncCoordinator extends _$SyncCoordinator {
   @override
   SyncStatus build() {
     ref.listen(currentUserIdProvider, (previous, next) {
-      if (next != null && next != previous) unawaited(run());
+      if (next == null || next == previous) return;
+      // Auth can resolve during a widget build, including the initial listen.
+      // Let Riverpod finish updating the account before publishing sync state.
+      scheduleMicrotask(() {
+        if (ref.mounted && ref.read(currentUserIdProvider) == next) {
+          unawaited(run());
+        }
+      });
     }, fireImmediately: true);
     ref.listen(isOfflineProvider, (previous, next) {
       if (previous == true && !next) unawaited(run());

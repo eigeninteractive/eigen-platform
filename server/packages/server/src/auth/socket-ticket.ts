@@ -16,7 +16,7 @@ function key(secret: string): Uint8Array {
 
 /** Mint a short-lived credential for one user and one game socket.
  *
- * Firebase proves the caller's identity on the authenticated ticket endpoint;
+ * Better Auth proves the caller's identity on the authenticated ticket endpoint;
  * the browser then puts only this narrow, expiring credential in the WebSocket
  * URL. Tickets are deliberately stateless and reusable within their short
  * lifetime: reconnecting is expected on mobile, and no durable replay ledger is

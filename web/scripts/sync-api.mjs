@@ -2,9 +2,8 @@
 /**
  * Regenerate the API reference from the server tree in this monorepo.
  *
- * The reference is *derived*, not authored: it is generated here and then
- * committed, so `git clone eigen-web && pnpm build` works with no sibling
- * repositories present. Run this after the engine's public surface changes:
+ * Commit the generated reference so the site builds independently. Run
+ * this from web/ after the engine's public surface changes:
  *
  *     pnpm sync-api
  *
@@ -61,7 +60,7 @@ run("pnpm", ["exec", "typedoc"]);
 step("Normalising generated filenames");
 const generated = readdirSync(tsDocsDir).filter((f) => f.endsWith(".md"));
 const renames = new Map(generated.filter((f) => f !== "index.md").map((f) => [f, slugFor(f)]));
-const trackedFiles = new Set(execFileSync("git", ["ls-files", "-z"], { cwd: repositoryDir, encoding: "utf8" }).split("\0"));
+const trackedFiles = new Set(execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { cwd: repositoryDir, encoding: "utf8" }).split("\0"));
 const sourceLink = /\[([^\]\n]+)\]\(https:\/\/github\.com\/eigeninteractive\/eigen-platform\/blob\/main\/([^\s)]+)#L\d+\)/g;
 
 for (const file of generated) {
@@ -104,7 +103,7 @@ package that owns the task you are doing:
 | [\`@eigeninteractive/rules\`](rules.md) | Implement a \`GameModule\`, payload schemas, hooks, observations, ratings, or bots. This is where most game code lives. |
 | [\`@eigeninteractive/server\`](server.md) | Compose the Cloudflare Worker with \`createEngine\`, \`BaseGameDO\`, bindings, deep links, avatars, or the public site. |
 | [\`@eigeninteractive/testkit\`](testkit.md) | Run twin fixtures, emit/check \`game-contract.json\`, or drive rules through the kernel in tests. |
-| [\`@eigeninteractive/server/testing\`](server-testing.md) | Mint local Firebase-compatible tokens and supply explicit no-op Firebase Admin effects for Worker integration tests. Never use it in production code. |
+| [\`@eigeninteractive/server/testing\`](server-testing.md) | Mint test-only player tokens and provide no-op push effects for Worker integration tests. Never use it in production code. |
 
 Selling something is optional. The storefronts ship inside
 \`@eigeninteractive/server\` as separate entry points, so importing one carries
@@ -132,5 +131,8 @@ typed without them.
 step("Generating the HTTP reference (openapi)");
 rmSync(join(siteDir, "docs", "reference", "http-api"), { recursive: true, force: true });
 run("pnpm", ["exec", "docusaurus", "gen-api-docs", "all"]);
+// The security tabs template pads otherwise empty lines.
+const info = join(siteDir, "docs", "reference", "http-api", "eigeninteractive-engine-api.info.mdx");
+writeFileSync(info, readFileSync(info, "utf8").replace(/[ \t]+$/gm, ""));
 
 console.log("\n\x1b[32m✓ API reference synced.\x1b[0m Review the diff and commit it.\n");

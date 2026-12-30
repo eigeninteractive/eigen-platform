@@ -1,20 +1,10 @@
-import 'package:eigen_firebase/eigen_firebase.dart';
 import 'package:eigen_flutter/eigen_flutter.dart';
 import 'package:eigen_shell/eigen_shell.dart';
-import 'package:firebase_core/firebase_core.dart';
-
-import 'firebase_options.dart';
 import 'game/module.dart';
+import 'optional_services.dart';
 
 const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
-const _googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
-const _firebaseVapidKey = String.fromEnvironment('FIREBASE_VAPID_KEY');
 const _appHost = String.fromEnvironment('APP_HOST');
-// Optional, and empty is the normal answer. Sign-in works without it; setting
-// it only changes the hostname Google's account chooser shows a web player,
-// and it requires a Firebase Hosting domain, which is not APP_HOST:
-// https://eigeninteractive.com/docs/ship-it/deploy-the-web-app
-const _authDomain = String.fromEnvironment('AUTH_DOMAIN');
 
 Future<void> main() async {
   await runEigenShell(
@@ -32,25 +22,11 @@ Future<void> main() async {
       ),
       engine: EngineConfig(
         apiBaseUrl: _apiBaseUrl,
+        googleClientId: const String.fromEnvironment('GOOGLE_CLIENT_ID'),
+        emailOtpEnabled: const bool.fromEnvironment('EMAIL_OTP_ENABLED'),
         appHost: _appHost.isEmpty ? null : _appHost,
       ),
     ),
-    initializeAdapter: () => initializeEigenFirebase(
-      firebaseOptions: DefaultFirebaseOptions.currentPlatform,
-      firebase: FirebaseAdapterConfig(
-        googleWebClientId: _googleWebClientId,
-        vapidKey: _firebaseVapidKey,
-        authDomain: _authDomain.isEmpty ? null : _authDomain,
-      ),
-      onBackgroundMessage: _onBackgroundMessage,
-      telemetry: FirebaseTelemetryPolicy.releaseOnly(),
-    ),
-  );
-}
-
-@pragma('vm:entry-point')
-Future<void> _onBackgroundMessage(RemoteMessage message) async {
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+    initializeAdapter: optionalServices,
   );
 }

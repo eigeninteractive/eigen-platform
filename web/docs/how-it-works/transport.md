@@ -13,31 +13,19 @@ None of it is game code; a game never opens a socket or resolves an identity.
 
 ## Session, requests & errors
 
-- **Auth is Firebase.** Google and Anonymous sign-in are implemented. Native
-  uses the Google ID token with `signInWithCredential`; web lets Firebase own
-  the browser popup with `signInWithPopup`. `linkWithCredential` on native and
-  `linkWithPopup` on web upgrade a guest in place, preserving the uid, so every
-  game, rating and friendship carries over with no data migration.
-  Every ordinary request sends the Firebase ID token as `Authorization: Bearer
-  <token>`. Before each WebSocket connection, the client uses that authenticated
-  HTTPS channel to mint a signed, game-scoped ticket valid for 60 seconds and
-  sends only that narrow credential as `?ticket=` (browsers cannot set headers
-  on an upgrade). Firebase tokens refresh on the SDK's schedule and never appear
-  in a socket URL.
-
-  :::note[Apple Sign-In is scoped but not wired]
-
-  There is no `sign_in_with_apple` dependency yet.
-
-  :::
+- **Sessions** come from [Better Auth](./identity.md). Browser requests
+  include the session cookie and Android sends an authorization bearer.
+  Before opening a WebSocket, the client obtains a game-scoped ticket
+  over authenticated HTTPS. Only the ticket, valid for 60 seconds,
+  enters the upgrade URL.
 
 - **The API client is generated** from `openapi.json`, in the engine repo, and
   published to pub.dev as `eigen_api`, so the client repo depends on a version
   rather than holding a copy of the spec. Client routes
   live under `/api/engine/*`; the configured base URL is an **origin only**
   (scheme + host, no path, no trailing slash) because every generated route
-  already carries its own prefix. The one non-generated piece is the frame
-  stream, which is hand-written.
+  already carries its own prefix. The frame stream and the shell’s [authentication requests](./identity.md)
+  use separate clients.
 - **Errors** are `{ error, code? }`, and `code` is a **generated enum**
   (`ErrorCode`), so `humanize` switches over it exhaustively, and adding a code
   server-side fails the client build until copy exists. `engineCall` converts a
@@ -168,9 +156,9 @@ Four reasons, none of which is "a socket cannot do it":
 - **Some commands precede any socket.** `createGame` runs before the Durable
   Object exists, `createSolo` starts a game that never had one, and
   `joinByCode` is how a client learns the id it would need to open one.
-- **Auth stays fresh.** Every command presents a current ID token, verified per
-  request, so expiry and revocation take effect on the next command. A socket's
-  principal is resolved once at upgrade and outlives that token.
+- **Auth stays fresh.** The Worker checks the session on every HTTP command.
+  Revocation takes effect on the next command. An existing socket keeps the
+  identity established at upgrade.
 
 It also keeps a command's outcome unambiguous: it is an HTTP status, not
 something to correlate against a later broadcast, which is what keeps "the server

@@ -25,6 +25,10 @@ Method | HTTP request | Description
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getCommerceApi();
 final CommerceClaim commerceClaim = ; // CommerceClaim | 
@@ -49,7 +53,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -66,6 +70,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getCommerceApi();
 final CommerceCheckoutRequest commerceCheckoutRequest = ; // CommerceCheckoutRequest | 
@@ -90,7 +98,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -107,6 +115,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getCommerceApi();
 final CommerceManagementRequest commerceManagementRequest = ; // CommerceManagementRequest | 
@@ -131,7 +143,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -148,6 +160,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getCommerceApi();
 
@@ -168,7 +184,7 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -185,6 +201,10 @@ This endpoint does not need any parameter.
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getCommerceApi();
 final String provider = provider_example; // String | 
@@ -209,7 +229,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 
@@ -226,6 +246,10 @@ Name | Type | Description  | Notes
 ### Example
 ```dart
 import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
 
 final api = EigenApi().getCommerceApi();
 final CommerceRestore commerceRestore = ; // CommerceRestore | 
@@ -250,7 +274,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[firebase](../README.md#firebase)
+[session](../README.md#session), [browser](../README.md#browser)
 
 ### HTTP request headers
 

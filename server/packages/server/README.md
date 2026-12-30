@@ -7,10 +7,9 @@ engine for turn-based multiplayer games on Cloudflare Workers.
 One deployment is a single Worker that owns its own domain, database and
 players. You write pure game rules; this package owns persistence, timing,
 sockets, reconnection, ratings, bots, auth, history, the HTTP API and the
-game's website. Firebase Auth and FCM are one required deployment capability:
-the Worker reads `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and
-`FIREBASE_PRIVATE_KEY` from its environment. Players still choose whether to
-grant notification permission, and delivery remains best-effort.
+game's website. Better Auth runs in the Worker with D1 sessions.
+See [configuration](https://eigeninteractive.com/docs/ship-it/configure)
+for Google and email OTP. FCM is optional.
 
 ```ts
 import { BaseGameDO, createEngine } from "@eigeninteractive/server";

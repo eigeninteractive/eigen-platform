@@ -174,7 +174,8 @@ cat > "$STAGE/README.tmp" <<'EOF'
 > <https://eigeninteractive.com/docs/reference/http-surface>.
 
 EOF
-cat "$STAGE/README.md" >> "$STAGE/README.tmp"
+# The dart-dio README template leaves the OpenAPI cookie location blank.
+sed 's/^- \*\*Location\*\*: *$/- **Location**: HTTP cookie/' "$STAGE/README.md" >> "$STAGE/README.tmp"
 mv "$STAGE/README.tmp" "$STAGE/README.md"
 
 echo "==> installing staged client"
