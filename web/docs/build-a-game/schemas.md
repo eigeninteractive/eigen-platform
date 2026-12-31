@@ -59,9 +59,23 @@ schema libraries instead of accepting library-specific output.
 Run `pnpm run contract` from a scaffolded game's root to check both halves.
 `eigen-contract` checks the TypeScript schemas at emission and reports a JSON
 pointer when a schema falls outside the portable profile. The Dart generator
-then checks which constraints it can enforce. Avoid `pattern`, `multipleOf`
-and `oneOf` in shared payloads. They pass the emitter's keyword check but
-fail Dart generation.
+checks the emitted schema before generating validators. It supports
+`pattern` and positive `multipleOf` constraints.
+
+For actions with different payloads, use a discriminated union.
+
+```ts
+const action = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("pass") }),
+	z.object({ kind: z.literal("bid"), amount: z.int().positive() }),
+]);
+```
+
+The emitted `oneOf` needs a common required property with a distinct string
+constant in every branch. Dart generates a sealed action type and a class
+for each case, such as `BridgeV1ActionPass()` and `BridgeV1ActionBid(amount: 2)`.
+The class supplies its own wire tag. Use an exhaustive switch to handle the
+cases.
 
 Two idioms need the portable spelling rather than the obvious one:
 

@@ -10,7 +10,13 @@ LocalTransitionRow _$LocalTransitionRowFromJson(Map<String, dynamic> json) =>
     $checkedCreate('LocalTransitionRow', json, ($checkedConvert) {
       $checkKeys(
         json,
-        requiredKeys: const ['version', 'state', 'action', 'pending'],
+        requiredKeys: const [
+          'version',
+          'state',
+          'action',
+          'pending',
+          'optional',
+        ],
       );
       final val = LocalTransitionRow(
         version: $checkedConvert('version', (v) => (v as num).toInt()),
@@ -25,6 +31,10 @@ LocalTransitionRow _$LocalTransitionRowFromJson(Map<String, dynamic> json) =>
           'pending',
           (v) => (v as List<dynamic>).map((e) => (e as num).toInt()).toList(),
         ),
+        optional: $checkedConvert(
+          'optional',
+          (v) => (v as List<dynamic>).map((e) => (e as num).toInt()).toList(),
+        ),
       );
       return val;
     });
@@ -35,4 +45,5 @@ Map<String, dynamic> _$LocalTransitionRowToJson(LocalTransitionRow instance) =>
       'state': instance.state,
       'action': instance.action?.toJson(),
       'pending': instance.pending,
+      'optional': instance.optional,
     };

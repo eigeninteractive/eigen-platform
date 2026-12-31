@@ -64,7 +64,7 @@ class _ActiveGameContent extends ConsumerWidget {
     final mySeatIndex = mySeat.index;
 
     final frame = ref.watch(gameFrameProvider(gameId: session.snapshot.gameId));
-    if (frame == null || frame.observation == null) {
+    if (frame == null) {
       return const Center(child: BusyIndicator());
     }
 
@@ -89,27 +89,26 @@ class _ActiveGameContent extends ConsumerWidget {
         children: [
           if (session.status == GameStatus.active)
             _TimingHeader(
-              game: session.snapshot,
               timing: frame.timing,
               pendingPlayers: frame.pendingPlayers,
               myPlayerIndex: mySeatIndex,
             ),
           Expanded(
-            child: rules.buildContent(
-              GameContentContext(
-                config: config,
-                frame: frame,
-                transition: ref.watch(
-                  gameTransitionProvider(gameId: session.snapshot.gameId),
+            child: rules.render(
+              config: config,
+              frame: frame,
+              previous: ref.watch(
+                gameFrameProvider(
+                  gameId: session.snapshot.gameId,
+                  previous: true,
                 ),
-                gameStatus: session.status,
-                outcomes: outcomes,
-                actionPending: isSubmittingAction || readOnly,
-                onAction: (actionJson) => onAction(actionJson, frame.version),
-                onInvalidAction: () =>
-                    unawaited(HapticFeedback.selectionClick()),
-                playersContext: gamePlayers,
               ),
+              gameStatus: session.status,
+              outcomes: outcomes,
+              actionPending: isSubmittingAction || isForfeiting || readOnly,
+              submit: (actionJson) => onAction(actionJson, frame.version),
+              onInvalidAction: () => unawaited(HapticFeedback.selectionClick()),
+              playersContext: gamePlayers,
             ),
           ),
           if (session.status == GameStatus.active)
@@ -117,7 +116,7 @@ class _ActiveGameContent extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 8),
               child: _ForfeitButton(
                 isForfeiting: isForfeiting,
-                enabled: !readOnly,
+                enabled: !readOnly && !isSubmittingAction,
                 onForfeit: onForfeit,
               ),
             ),
@@ -243,13 +242,11 @@ class _NonParticipantContent extends StatelessWidget {
 /// Untimed → empty.
 class _TimingHeader extends StatelessWidget {
   const _TimingHeader({
-    required this.game,
     required this.timing,
     required this.pendingPlayers,
     required this.myPlayerIndex,
   });
 
-  final Session game;
   final TimingContext timing;
   final List<int> pendingPlayers;
   final int myPlayerIndex;
@@ -258,18 +255,19 @@ class _TimingHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    if (game.budgetSeconds != null) {
-      if (timing.playerTimes case final playerTimes?) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: BudgetClock(
-            playerTimes: playerTimes,
-            deadline: timing.deadline,
-            pendingPlayers: pendingPlayers,
-            myPlayerIndex: myPlayerIndex,
-          ),
-        );
-      }
+    if ((timing.playerTimes, timing.turnStartedAt) case (
+      final playerTimes?,
+      final started?,
+    )) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: BudgetClock(
+          playerTimes: playerTimes,
+          turnStartedAt: started,
+          pendingPlayers: pendingPlayers,
+          myPlayerIndex: myPlayerIndex,
+        ),
+      );
     }
 
     if (timing.deadline case final deadline?) {
@@ -286,7 +284,6 @@ class _TimingHeader extends StatelessWidget {
             const SizedBox(width: 6),
             TurnCountdown(
               deadline: deadline,
-              windowMillis: timing.windowMillis,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],

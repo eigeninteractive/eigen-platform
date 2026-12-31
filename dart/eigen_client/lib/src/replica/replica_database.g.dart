@@ -4070,6 +4070,26 @@ class $FramesTable extends Frames with TableInfo<$FramesTable, FrameRow> {
     requiredDuringInsert: true,
   ).withConverter<List<int>>($FramesTable.$converterpendingPlayers);
   @override
+  late final GeneratedColumn<bool> canReact = GeneratedColumn<bool>(
+    'can_react',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("can_react" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumn<int> turnStartedAt = GeneratedColumn<int>(
+    'turn_started_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
   late final GeneratedColumn<int> deadline = GeneratedColumn<int>(
     'deadline',
     aliasedName,
@@ -4111,6 +4131,8 @@ class $FramesTable extends Frames with TableInfo<$FramesTable, FrameRow> {
     version,
     data,
     pendingPlayers,
+    canReact,
+    turnStartedAt,
     deadline,
     playerTimes,
     outcomes,
@@ -4150,6 +4172,14 @@ class $FramesTable extends Frames with TableInfo<$FramesTable, FrameRow> {
           DriftSqlType.string,
           data['${effectivePrefix}pending_players'],
         )!,
+      ),
+      canReact: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}can_react'],
+      )!,
+      turnStartedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}turn_started_at'],
       ),
       deadline: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -4205,6 +4235,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
   final int version;
   final Map<String, dynamic> data;
   final List<int> pendingPlayers;
+  final bool canReact;
+  final int? turnStartedAt;
   final int? deadline;
   final List<int>? playerTimes;
   final List<Outcome>? outcomes;
@@ -4215,6 +4247,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
     required this.version,
     required this.data,
     required this.pendingPlayers,
+    required this.canReact,
+    this.turnStartedAt,
     this.deadline,
     this.playerTimes,
     this.outcomes,
@@ -4233,6 +4267,10 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
       map['pending_players'] = Variable<String>(
         $FramesTable.$converterpendingPlayers.toSql(pendingPlayers),
       );
+    }
+    map['can_react'] = Variable<bool>(canReact);
+    if (!nullToAbsent || turnStartedAt != null) {
+      map['turn_started_at'] = Variable<int>(turnStartedAt);
     }
     if (!nullToAbsent || deadline != null) {
       map['deadline'] = Variable<int>(deadline);
@@ -4262,6 +4300,10 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
       version: Value(version),
       data: Value(data),
       pendingPlayers: Value(pendingPlayers),
+      canReact: Value(canReact),
+      turnStartedAt: turnStartedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(turnStartedAt),
       deadline: deadline == null && nullToAbsent
           ? const Value.absent()
           : Value(deadline),
@@ -4288,6 +4330,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
       version: serializer.fromJson<int>(json['version']),
       data: serializer.fromJson<Map<String, dynamic>>(json['data']),
       pendingPlayers: serializer.fromJson<List<int>>(json['pendingPlayers']),
+      canReact: serializer.fromJson<bool>(json['canReact']),
+      turnStartedAt: serializer.fromJson<int?>(json['turnStartedAt']),
       deadline: serializer.fromJson<int?>(json['deadline']),
       playerTimes: serializer.fromJson<List<int>?>(json['playerTimes']),
       outcomes: serializer.fromJson<List<Outcome>?>(json['outcomes']),
@@ -4303,6 +4347,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
       'version': serializer.toJson<int>(version),
       'data': serializer.toJson<Map<String, dynamic>>(data),
       'pendingPlayers': serializer.toJson<List<int>>(pendingPlayers),
+      'canReact': serializer.toJson<bool>(canReact),
+      'turnStartedAt': serializer.toJson<int?>(turnStartedAt),
       'deadline': serializer.toJson<int?>(deadline),
       'playerTimes': serializer.toJson<List<int>?>(playerTimes),
       'outcomes': serializer.toJson<List<Outcome>?>(outcomes),
@@ -4316,6 +4362,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
     int? version,
     Map<String, dynamic>? data,
     List<int>? pendingPlayers,
+    bool? canReact,
+    Value<int?> turnStartedAt = const Value.absent(),
     Value<int?> deadline = const Value.absent(),
     Value<List<int>?> playerTimes = const Value.absent(),
     Value<List<Outcome>?> outcomes = const Value.absent(),
@@ -4326,6 +4374,10 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
     version: version ?? this.version,
     data: data ?? this.data,
     pendingPlayers: pendingPlayers ?? this.pendingPlayers,
+    canReact: canReact ?? this.canReact,
+    turnStartedAt: turnStartedAt.present
+        ? turnStartedAt.value
+        : this.turnStartedAt,
     deadline: deadline.present ? deadline.value : this.deadline,
     playerTimes: playerTimes.present ? playerTimes.value : this.playerTimes,
     outcomes: outcomes.present ? outcomes.value : this.outcomes,
@@ -4340,6 +4392,10 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
       pendingPlayers: data.pendingPlayers.present
           ? data.pendingPlayers.value
           : this.pendingPlayers,
+      canReact: data.canReact.present ? data.canReact.value : this.canReact,
+      turnStartedAt: data.turnStartedAt.present
+          ? data.turnStartedAt.value
+          : this.turnStartedAt,
       deadline: data.deadline.present ? data.deadline.value : this.deadline,
       playerTimes: data.playerTimes.present
           ? data.playerTimes.value
@@ -4357,6 +4413,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
           ..write('version: $version, ')
           ..write('data: $data, ')
           ..write('pendingPlayers: $pendingPlayers, ')
+          ..write('canReact: $canReact, ')
+          ..write('turnStartedAt: $turnStartedAt, ')
           ..write('deadline: $deadline, ')
           ..write('playerTimes: $playerTimes, ')
           ..write('outcomes: $outcomes, ')
@@ -4372,6 +4430,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
     version,
     data,
     pendingPlayers,
+    canReact,
+    turnStartedAt,
     deadline,
     playerTimes,
     outcomes,
@@ -4386,6 +4446,8 @@ class FrameRow extends DataClass implements Insertable<FrameRow> {
           other.version == this.version &&
           other.data == this.data &&
           other.pendingPlayers == this.pendingPlayers &&
+          other.canReact == this.canReact &&
+          other.turnStartedAt == this.turnStartedAt &&
           other.deadline == this.deadline &&
           other.playerTimes == this.playerTimes &&
           other.outcomes == this.outcomes &&
@@ -4398,6 +4460,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
   final Value<int> version;
   final Value<Map<String, dynamic>> data;
   final Value<List<int>> pendingPlayers;
+  final Value<bool> canReact;
+  final Value<int?> turnStartedAt;
   final Value<int?> deadline;
   final Value<List<int>?> playerTimes;
   final Value<List<Outcome>?> outcomes;
@@ -4409,6 +4473,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
     this.version = const Value.absent(),
     this.data = const Value.absent(),
     this.pendingPlayers = const Value.absent(),
+    this.canReact = const Value.absent(),
+    this.turnStartedAt = const Value.absent(),
     this.deadline = const Value.absent(),
     this.playerTimes = const Value.absent(),
     this.outcomes = const Value.absent(),
@@ -4421,6 +4487,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
     required int version,
     required Map<String, dynamic> data,
     required List<int> pendingPlayers,
+    this.canReact = const Value.absent(),
+    this.turnStartedAt = const Value.absent(),
     this.deadline = const Value.absent(),
     this.playerTimes = const Value.absent(),
     this.outcomes = const Value.absent(),
@@ -4437,6 +4505,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
     Expression<int>? version,
     Expression<String>? data,
     Expression<String>? pendingPlayers,
+    Expression<bool>? canReact,
+    Expression<int>? turnStartedAt,
     Expression<int>? deadline,
     Expression<String>? playerTimes,
     Expression<String>? outcomes,
@@ -4449,6 +4519,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
       if (version != null) 'version': version,
       if (data != null) 'data': data,
       if (pendingPlayers != null) 'pending_players': pendingPlayers,
+      if (canReact != null) 'can_react': canReact,
+      if (turnStartedAt != null) 'turn_started_at': turnStartedAt,
       if (deadline != null) 'deadline': deadline,
       if (playerTimes != null) 'player_times': playerTimes,
       if (outcomes != null) 'outcomes': outcomes,
@@ -4463,6 +4535,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
     Value<int>? version,
     Value<Map<String, dynamic>>? data,
     Value<List<int>>? pendingPlayers,
+    Value<bool>? canReact,
+    Value<int?>? turnStartedAt,
     Value<int?>? deadline,
     Value<List<int>?>? playerTimes,
     Value<List<Outcome>?>? outcomes,
@@ -4475,6 +4549,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
       version: version ?? this.version,
       data: data ?? this.data,
       pendingPlayers: pendingPlayers ?? this.pendingPlayers,
+      canReact: canReact ?? this.canReact,
+      turnStartedAt: turnStartedAt ?? this.turnStartedAt,
       deadline: deadline ?? this.deadline,
       playerTimes: playerTimes ?? this.playerTimes,
       outcomes: outcomes ?? this.outcomes,
@@ -4504,6 +4580,12 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
       map['pending_players'] = Variable<String>(
         $FramesTable.$converterpendingPlayers.toSql(pendingPlayers.value),
       );
+    }
+    if (canReact.present) {
+      map['can_react'] = Variable<bool>(canReact.value);
+    }
+    if (turnStartedAt.present) {
+      map['turn_started_at'] = Variable<int>(turnStartedAt.value);
     }
     if (deadline.present) {
       map['deadline'] = Variable<int>(deadline.value);
@@ -4537,6 +4619,8 @@ class FramesCompanion extends UpdateCompanion<FrameRow> {
           ..write('version: $version, ')
           ..write('data: $data, ')
           ..write('pendingPlayers: $pendingPlayers, ')
+          ..write('canReact: $canReact, ')
+          ..write('turnStartedAt: $turnStartedAt, ')
           ..write('deadline: $deadline, ')
           ..write('playerTimes: $playerTimes, ')
           ..write('outcomes: $outcomes, ')
@@ -4963,6 +5047,16 @@ class $TransitionsTable extends Transitions
         requiredDuringInsert: true,
       ).withConverter<List<int>>($TransitionsTable.$converterpending);
   @override
+  late final GeneratedColumnWithTypeConverter<List<int>, String> optional =
+      GeneratedColumn<String>(
+        'optional',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<int>>($TransitionsTable.$converteroptional);
+  @override
   List<GeneratedColumn> get $columns => [
     accountId,
     gameId,
@@ -4970,6 +5064,7 @@ class $TransitionsTable extends Transitions
     state,
     action,
     pending,
+    optional,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5012,6 +5107,12 @@ class $TransitionsTable extends Transitions
           data['${effectivePrefix}pending'],
         )!,
       ),
+      optional: $TransitionsTable.$converteroptional.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}optional'],
+        )!,
+      ),
     );
   }
 
@@ -5028,6 +5129,8 @@ class $TransitionsTable extends Transitions
       NullAwareTypeConverter.wrap($converteraction);
   static TypeConverter<List<int>, String> $converterpending =
       const IntListConverter();
+  static TypeConverter<List<int>, String> $converteroptional =
+      const IntListConverter();
 }
 
 class TransitionRow extends DataClass implements Insertable<TransitionRow> {
@@ -5037,6 +5140,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
   final Map<String, dynamic> state;
   final Map<String, dynamic>? action;
   final List<int> pending;
+  final List<int> optional;
   const TransitionRow({
     required this.accountId,
     required this.gameId,
@@ -5044,6 +5148,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
     required this.state,
     this.action,
     required this.pending,
+    required this.optional,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5066,6 +5171,11 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
         $TransitionsTable.$converterpending.toSql(pending),
       );
     }
+    {
+      map['optional'] = Variable<String>(
+        $TransitionsTable.$converteroptional.toSql(optional),
+      );
+    }
     return map;
   }
 
@@ -5079,6 +5189,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
           ? const Value.absent()
           : Value(action),
       pending: Value(pending),
+      optional: Value(optional),
     );
   }
 
@@ -5094,6 +5205,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
       state: serializer.fromJson<Map<String, dynamic>>(json['state']),
       action: serializer.fromJson<Map<String, dynamic>?>(json['action']),
       pending: serializer.fromJson<List<int>>(json['pending']),
+      optional: serializer.fromJson<List<int>>(json['optional']),
     );
   }
   @override
@@ -5106,6 +5218,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
       'state': serializer.toJson<Map<String, dynamic>>(state),
       'action': serializer.toJson<Map<String, dynamic>?>(action),
       'pending': serializer.toJson<List<int>>(pending),
+      'optional': serializer.toJson<List<int>>(optional),
     };
   }
 
@@ -5116,6 +5229,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
     Map<String, dynamic>? state,
     Value<Map<String, dynamic>?> action = const Value.absent(),
     List<int>? pending,
+    List<int>? optional,
   }) => TransitionRow(
     accountId: accountId ?? this.accountId,
     gameId: gameId ?? this.gameId,
@@ -5123,6 +5237,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
     state: state ?? this.state,
     action: action.present ? action.value : this.action,
     pending: pending ?? this.pending,
+    optional: optional ?? this.optional,
   );
   TransitionRow copyWithCompanion(TransitionsCompanion data) {
     return TransitionRow(
@@ -5132,6 +5247,7 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
       state: data.state.present ? data.state.value : this.state,
       action: data.action.present ? data.action.value : this.action,
       pending: data.pending.present ? data.pending.value : this.pending,
+      optional: data.optional.present ? data.optional.value : this.optional,
     );
   }
 
@@ -5143,14 +5259,15 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
           ..write('version: $version, ')
           ..write('state: $state, ')
           ..write('action: $action, ')
-          ..write('pending: $pending')
+          ..write('pending: $pending, ')
+          ..write('optional: $optional')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(accountId, gameId, version, state, action, pending);
+      Object.hash(accountId, gameId, version, state, action, pending, optional);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5160,7 +5277,8 @@ class TransitionRow extends DataClass implements Insertable<TransitionRow> {
           other.version == this.version &&
           other.state == this.state &&
           other.action == this.action &&
-          other.pending == this.pending);
+          other.pending == this.pending &&
+          other.optional == this.optional);
 }
 
 class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
@@ -5170,6 +5288,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
   final Value<Map<String, dynamic>> state;
   final Value<Map<String, dynamic>?> action;
   final Value<List<int>> pending;
+  final Value<List<int>> optional;
   final Value<int> rowid;
   const TransitionsCompanion({
     this.accountId = const Value.absent(),
@@ -5178,6 +5297,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
     this.state = const Value.absent(),
     this.action = const Value.absent(),
     this.pending = const Value.absent(),
+    this.optional = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransitionsCompanion.insert({
@@ -5187,6 +5307,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
     required Map<String, dynamic> state,
     this.action = const Value.absent(),
     required List<int> pending,
+    this.optional = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : accountId = Value(accountId),
        gameId = Value(gameId),
@@ -5200,6 +5321,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
     Expression<String>? state,
     Expression<String>? action,
     Expression<String>? pending,
+    Expression<String>? optional,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5209,6 +5331,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
       if (state != null) 'state': state,
       if (action != null) 'action': action,
       if (pending != null) 'pending': pending,
+      if (optional != null) 'optional': optional,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5220,6 +5343,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
     Value<Map<String, dynamic>>? state,
     Value<Map<String, dynamic>?>? action,
     Value<List<int>>? pending,
+    Value<List<int>>? optional,
     Value<int>? rowid,
   }) {
     return TransitionsCompanion(
@@ -5229,6 +5353,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
       state: state ?? this.state,
       action: action ?? this.action,
       pending: pending ?? this.pending,
+      optional: optional ?? this.optional,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5260,6 +5385,11 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
         $TransitionsTable.$converterpending.toSql(pending.value),
       );
     }
+    if (optional.present) {
+      map['optional'] = Variable<String>(
+        $TransitionsTable.$converteroptional.toSql(optional.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5275,6 +5405,7 @@ class TransitionsCompanion extends UpdateCompanion<TransitionRow> {
           ..write('state: $state, ')
           ..write('action: $action, ')
           ..write('pending: $pending, ')
+          ..write('optional: $optional, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

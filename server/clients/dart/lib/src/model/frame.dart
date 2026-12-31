@@ -26,6 +26,10 @@ class Frame {
 
     required this.pendingPlayers,
 
+    required this.canReact,
+
+    required this.turnStartedAt,
+
     required this.deadline,
 
     required this.playerTimes,
@@ -52,6 +56,12 @@ class Frame {
   @JsonKey(name: r'pendingPlayers', required: true, includeIfNull: false)
   final List<int> pendingPlayers;
 
+  @JsonKey(name: r'canReact', required: true, includeIfNull: false)
+  final bool canReact;
+
+  @JsonKey(name: r'turnStartedAt', required: true, includeIfNull: true)
+  final int? turnStartedAt;
+
   @JsonKey(name: r'deadline', required: true, includeIfNull: true)
   final int? deadline;
 
@@ -72,6 +82,8 @@ class Frame {
           other.version == version &&
           other.data == data &&
           other.pendingPlayers == pendingPlayers &&
+          other.canReact == canReact &&
+          other.turnStartedAt == turnStartedAt &&
           other.deadline == deadline &&
           other.playerTimes == playerTimes &&
           other.outcomes == outcomes &&
@@ -83,6 +95,8 @@ class Frame {
       version.hashCode +
       data.hashCode +
       pendingPlayers.hashCode +
+      canReact.hashCode +
+      (turnStartedAt == null ? 0 : turnStartedAt.hashCode) +
       (deadline == null ? 0 : deadline.hashCode) +
       (playerTimes == null ? 0 : playerTimes.hashCode) +
       outcomes.hashCode +

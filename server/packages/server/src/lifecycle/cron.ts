@@ -122,46 +122,29 @@ async function purgeStaleGuests(ops: EngineOps, now: number, opts: Required<Life
 async function reapAbandonedGames(ops: EngineOps, now: number, opts: Required<LifecycleOptions>): Promise<void> {
   const db = orm(ops.d1);
   const abandoned = await db
-    .select({ id: games.id })
+    .select({ id: games.id, seq: games.seq })
     .from(games)
     .where(or(and(inArray(games.status, ["waiting", "ready"]), lt(games.createdAt, now - opts.lobbyTtlMs)), and(eq(games.status, "active"), isNull(games.turnSeconds), isNull(games.budgetSeconds), lt(games.updatedAt, now - opts.untimedActiveTtlMs))))
     .limit(opts.reapBatch)
     .all();
 
-  for (const { id } of abandoned) {
+  for (const { id, seq } of abandoned) {
     // abort() marks the D1 row aborted and compacts game data. It is idempotent,
     // so a partial run is safe to repeat.
     await ops
       .stub(id)
-      .abort(id)
+      .abort(id, seq, now - opts.untimedActiveTtlMs)
       .catch((error) => console.error(`cron: reaping abandoned game ${id} failed`, error));
   }
-  if (abandoned.length > 0) console.log(`cron: reaped ${abandoned.length} abandoned game(s)`);
+  if (abandoned.length > 0) console.log(`cron: checked ${abandoned.length} abandoned game(s)`);
 }
 
 /**
  * Repair games whose D1 read model has fallen behind the Durable Object.
  *
- * Two different defects present identically from D1's side, which is why one
- * sweep covers both. A post-commit mirror write can be lost: `#mirrorD1` retries
- * transient failures and then gives up, because a commit whose truth is already
- * durable must never fail on a read model. And a finish's D1 apply can fail, in
- * which case the DO keeps its outbox row and waits to be asked again — otherwise
- * the game's rating deltas are lost permanently, which is the worst outcome here
- * and the reason this job exists at all.
- *
- * D1 cannot tell which happened, or even that anything did: it holds a plausible
- * row that has simply stopped changing. So the candidates are the two ways a
- * live game can be provably quiet, and the DO decides what was actually wrong:
- *
- * 1. an active game well past its committed turn deadline — its alarm should have
- *    fired and written by now; and
- * 2. any non-terminal game with no D1 update for `mirrorStaleMs` — the only
- *    signal available for an untimed game, which has no deadline to be late for.
- *
- * Oldest first, so a backlog drains in a stable order rather than starving the
- * longest-diverged rows. `reconcile` is idempotent, so a healthy game caught by a
- * coarse predicate costs one wake and changes nothing.
+ * Sweep overdue deadlines, quiet games and incomplete finishes. The
+ * object's own alarm retries finish delivery even if D1 already committed.
+ * Rotate by check time so a healthy idle game cannot starve later rows.
  */
 async function reconcileDivergedGames(ops: EngineOps, now: number, opts: Required<LifecycleOptions>): Promise<void> {
   const db = orm(ops.d1);
@@ -169,8 +152,13 @@ async function reconcileDivergedGames(ops: EngineOps, now: number, opts: Require
   const diverged = await db
     .select({ id: games.id })
     .from(games)
-    .where(and(inArray(games.status, [...live]), or(and(eq(games.status, "active"), lt(games.turnDeadline, now - opts.deadlineGraceMs)), lt(games.updatedAt, now - opts.mirrorStaleMs))))
-    .orderBy(games.updatedAt)
+    .where(
+      or(
+        and(eq(games.status, "finished"), isNull(games.finishId)),
+        and(inArray(games.status, [...live]), or(and(eq(games.status, "active"), lt(games.turnDeadline, now - opts.deadlineGraceMs)), and(lt(games.updatedAt, now - opts.mirrorStaleMs), or(isNull(games.checkedAt), lt(games.checkedAt, now - opts.mirrorStaleMs))))),
+      ),
+    )
+    .orderBy(games.checkedAt, games.updatedAt)
     .limit(opts.reconcileBatch)
     .all();
 
@@ -185,6 +173,7 @@ async function reconcileDivergedGames(ops: EngineOps, now: number, opts: Require
         console.error(`cron: reconciling game ${id} failed`, error);
         return null;
       });
+    if (report !== null) await db.update(games).set({ checkedAt: now }).where(eq(games.id, id)).run();
     // Count only the repairs that recovered something a player would notice. A
     // rewritten mirror is unconditional and says nothing about whether it was
     // wrong, so it is deliberately not counted.

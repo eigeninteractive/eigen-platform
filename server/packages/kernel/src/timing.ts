@@ -4,8 +4,8 @@
  * a clock.
  *
  * The grace window compensates network physics (server time is measured at
- * request arrival, not at the tap). It is ONE constant with exactly two call
- * sites: the kernel accepts an action while `now <= deadline + grace`, and the
+ * request arrival, not at the tap). For every bank the kernel accepts
+ * an action while `now <= deadline + grace`, and the
  * DO arms its alarm one millisecond later, at the first genuinely expired
  * instant. Whichever arrives first, the latent action or the alarm, commits;
  * the loser sees already-advanced state and no-ops.
@@ -21,7 +21,7 @@ import { GameBugError } from "./errors.js";
 /** Grace window (ms) added to every deadline comparison so a player who
  * submits on time is not rejected because network latency carried the request
  * past the deadline. Keep it small relative to per-action `turnSeconds`
- * windows. The client's display-only `kServerDeadlineGrace` mirrors this. */
+ * windows. Clients display the actual deadline. */
 export const DEADLINE_GRACE_MS = 750;
 
 /** TRUE once a turn deadline (plus the grace window) has genuinely passed,
@@ -67,19 +67,16 @@ export interface NextDeadline {
  * `gameOver = true` when the transition ends the game.
  *
  * 1. game over → both null
- * 2. hook returned `turnSeconds` N → now + N s (banks untouched)
+ * 2. decision specified `seconds` N → now + N s (banks untouched)
  * 3. budget mode → now + MIN remaining bank over the new pending set
  * 4. per-action mode → now + configured `turnSeconds`
  * 5. untimed → both null
  *
- * Budget mode allows at most one pending seat, enforced at the source by
- * `assertBudgetPending` before any envelope reaches this; the MIN remains the
- * graceful-degradation safeguard should a multi-pending state arrive anyway.
  */
 export function computeNextDeadline(input: {
   now: number;
   gameOver: boolean;
-  /** The hook's per-action override (envelope `turnSeconds`), else null. */
+  /** Shared override for this decision, else null. */
   actionSeconds: number | null;
   budgetSeconds: number | null;
   turnSeconds: number | null;
@@ -101,7 +98,7 @@ export function computeNextDeadline(input: {
     return { deadline: now + minBank, turnStartedAt: now };
   }
   if (budgetSeconds !== null) {
-    // Budget mode with an empty pending set and no outcome: nothing to time.
+    // A race has no personal clock owner.
     return { deadline: null, turnStartedAt: null };
   }
   if (turnSeconds !== null) {

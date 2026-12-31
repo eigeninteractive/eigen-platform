@@ -38,7 +38,7 @@ export function registerReadRoutes(app: EngineApp, ctx: RouteContext): void {
     async (c) => {
       const { limit, cursor } = c.req.valid("query");
       const page = await readLobby(ctx.d1(c.env), limit, decodeOptionalCursor(cursor), c.var.auth.user.id);
-      return c.json({ games: page.rows.map(gameSummaryOf), nextCursor: page.nextCursor }, 200);
+      return c.json({ games: page.rows.map((g) => gameSummaryOf(g, c.var.auth.user.id)), nextCursor: page.nextCursor }, 200);
     },
   );
 
@@ -54,7 +54,7 @@ export function registerReadRoutes(app: EngineApp, ctx: RouteContext): void {
     async (c) => {
       const game = await readGame(ctx.d1(c.env), c.req.valid("param").gameId);
       if (game === undefined) throw new HttpError(404, "Unknown game", "unknownGame");
-      return c.json(gameSummaryOf(game), 200);
+      return c.json(gameSummaryOf(game, c.var.auth.user.id), 200);
     },
   );
 
@@ -149,8 +149,8 @@ export function registerReadRoutes(app: EngineApp, ctx: RouteContext): void {
           ratings: sync.ratings,
           friends: sync.friends,
           friendRequests: sync.friendRequests,
-          activeGames: sync.activeGames.map(gameSummaryOf),
-          finishedGames: sync.finishedGames.map(gameSummaryOf),
+          activeGames: sync.activeGames.map((g) => gameSummaryOf(g, c.var.auth.user.id)),
+          finishedGames: sync.finishedGames.map((g) => gameSummaryOf(g, c.var.auth.user.id)),
           players: sync.players.map(playerOf),
           finishedCursor: sync.finishedCursor,
           hasMoreFinished: sync.hasMoreFinished,
@@ -175,7 +175,7 @@ export function registerReadRoutes(app: EngineApp, ctx: RouteContext): void {
     async (c) => {
       const { limit, cursor } = c.req.valid("query");
       const page = await readMyFinishedGames(ctx.d1(c.env), c.var.auth.user.id, limit, decodeOptionalCursor(cursor));
-      return c.json({ games: page.rows.map(gameSummaryOf), nextCursor: page.nextCursor }, 200);
+      return c.json({ games: page.rows.map((g) => gameSummaryOf(g, c.var.auth.user.id)), nextCursor: page.nextCursor }, 200);
     },
   );
 
@@ -194,7 +194,7 @@ export function registerReadRoutes(app: EngineApp, ctx: RouteContext): void {
     async (c) => {
       const { limit, cursor } = c.req.valid("query");
       const page = await readPlayerPublicGames(ctx.d1(c.env), c.req.valid("param").playerId, limit, decodeOptionalCursor(cursor));
-      return c.json({ games: page.rows.map(gameSummaryOf), nextCursor: page.nextCursor }, 200);
+      return c.json({ games: page.rows.map((g) => gameSummaryOf(g, c.var.auth.user.id)), nextCursor: page.nextCursor }, 200);
     },
   );
 

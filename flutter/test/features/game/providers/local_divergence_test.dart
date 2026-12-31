@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:checks/checks.dart';
 import 'package:drift/native.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/core/game/game_module.dart';
 import 'package:eigen_flutter/core/replica/replica_providers.dart';
 import 'package:eigen_flutter/features/auth/providers/auth_providers.dart';
@@ -62,14 +62,18 @@ class _LocalRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
+  Map<String, TimingModeConfig> timingOptions(Map<String, dynamic> config) =>
+      const {'Untimed': UntimedConfig()};
+
+  @override
   PlayerLimits playerLimits(Map<String, dynamic> config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  String? ratingPool(RatingPoolArgs<Map<String, dynamic>> args) => null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<Map<String, dynamic>> args) => true;
 }
 
 class _Module extends GameModule {
@@ -77,14 +81,6 @@ class _Module extends GameModule {
 
   @override
   Map<int, GameRules> get versions => const {1: _LocalRules()};
-
-  @override
-  GameCreationSpec get creationSpec => const GameCreationSpec();
-
-  @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => null;
 
   @override
   Widget buildRules(BuildContext context) => const SizedBox.shrink();

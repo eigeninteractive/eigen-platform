@@ -14,12 +14,12 @@ import 'package:eigen_client/src/domain/game_frame.dart';
 /// exactly when animating would be wrong: a cold load, a rejoin, or the opening
 /// frame. In those cases the newest frame is still correct and complete, so
 /// render it statically and treat its cues as history rather than as events.
-class GameTransition {
+class GameTransition<TObs> {
   const GameTransition({required this.from, required this.to});
 
   /// The frame the player was looking at.
-  final GameFrame from;
+  final GameFrame<TObs> from;
 
   /// The frame now on screen, one version later.
-  final GameFrame to;
+  final GameFrame<TObs> to;
 }

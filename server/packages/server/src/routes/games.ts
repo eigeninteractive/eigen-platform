@@ -1121,7 +1121,7 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
           to: versionQuery.optional(),
         }),
       },
-      responses: responses(z.object({ frames: z.array(frameShape) }).openapi("Frames"), "The projected frames, version-ascending"),
+      responses: responses(z.object({ frames: z.array(frameShape), latestVersion: z.number().int().nullable(), finalized: z.boolean() }).openapi("Frames"), "The projected frames, version-ascending"),
     }),
     async (c) => {
       const auth = c.var.auth;
@@ -1150,10 +1150,8 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
       }
       const page = 1000;
       const cappedTo = Math.min(to ?? from + page - 1, from + page - 1);
-      // Finished games replay through the HistoryStore seam: DO-backed
-      // in v1, R2-backed later; live gap recovery stays a direct DO fetch.
-      const frames = finished ? await ctx.history(c.env).replay(gameId, { seat: mySeat, from, to: cappedTo }) : await ctx.stub(c.env, gameId).frames({ seat: mySeat, from, to: cappedTo, isReplay: false });
-      return c.json({ frames }, 200);
+      const result = await ctx.stub(c.env, gameId).frames({ seat: mySeat, from, to: cappedTo, isReplay: finished });
+      return c.json(result, 200);
     },
   );
 

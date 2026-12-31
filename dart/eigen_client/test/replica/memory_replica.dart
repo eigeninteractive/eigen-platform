@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:test/test.dart';
 
 /// A replica database in memory, closed when the test ends.

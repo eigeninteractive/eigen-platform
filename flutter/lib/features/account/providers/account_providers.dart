@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/core/replica/replica_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

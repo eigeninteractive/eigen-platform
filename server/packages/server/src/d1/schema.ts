@@ -93,9 +93,10 @@ export const games = snakeCase.table(
     /** Stamped by the finish apply; history lists sort by it. An aborted game
      * keeps no roster, so it is in no account's history and never gets one. */
     finishedAt: integer(),
-    /** Cold-tier seam: NULL = history lives in the game's DO. V1 never writes
-     * or reads it; the future cold-tier sweep starts stamping it. */
-    archivedAt: integer(),
+    /** A lobby roster can arrive after a newer summary that carries no seats. */
+    rosterSeq: integer().notNull().default(0),
+    /** Repair runs must not extend the gameplay inactivity window. */
+    checkedAt: integer(),
     createdAt: integer().notNull(),
     updatedAt: integer().notNull(),
   },
@@ -456,7 +457,7 @@ export const commerceUsage = snakeCase.table(
   {
     id: text().notNull(),
     userId: text().notNull(),
-    metric: text().$type<"game.create.success" | "games.openCreated" | "bot.game.success" | "analysis.run.success">().notNull(),
+    metric: text().$type<"game.create.success" | "games.openCreated" | "bot.game.success">().notNull(),
     periodKey: text().notNull(),
     slot: integer().notNull(),
     operationId: text().notNull(),

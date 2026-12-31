@@ -38,7 +38,7 @@ const errorCodeDocs: Record<ErrorCode, string> = {
   notActive: "The game is not in a status that accepts this intent",
   notReady: "Start was requested but the game is not ready",
   expired: "The turn deadline (plus grace) had already passed",
-  notPending: "The acting seat is not in the pending set",
+  notPending: "The seat can neither move nor react in this decision",
   stateUpdated: "The board advanced past the version acted against; resync and retry",
   invalidPayload: "The action payload failed the version unit's action schema",
   illegalMove: "The game's applyAction refused the move",
@@ -152,6 +152,8 @@ export const frameShape = z
     /** The seat's projected observation: game-defined, never raw state. */
     data: jsonObjectShape,
     pendingPlayers: z.array(z.number().int()),
+    canReact: z.boolean(),
+    turnStartedAt: z.number().int().nullable(),
     deadline: z.number().int().nullable(),
     playerTimes: z.array(z.number().int()).nullable(),
     outcomes: z.array(outcomeShape).optional(),
@@ -565,6 +567,7 @@ export const localRecordShape = z
           state: jsonObjectShape,
           action: z.union([transitionActionShape, z.null()]),
           pending: z.array(z.number().int()),
+          optional: z.array(z.number().int()),
         })
         .openapi("LocalTransitionRow"),
     ),
@@ -600,7 +603,7 @@ export const forfeitBody = z.object({ seat: z.number().int().min(0) }).openapi("
 
 // ── Projections ───────────────────────────────────────────────────────────────
 
-export function gameSummaryOf(g: GameWithRoster): z.infer<typeof gameSummaryShape> {
+export function gameSummaryOf(g: GameWithRoster, viewerId: string): z.infer<typeof gameSummaryShape> {
   return {
     id: g.id,
     seq: g.seq,
@@ -618,8 +621,10 @@ export function gameSummaryOf(g: GameWithRoster): z.infer<typeof gameSummaryShap
     minPlayers: g.minPlayers,
     maxPlayers: g.maxPlayers,
     shortCode: g.shortCode,
-    pendingPlayers: g.pendingPlayers,
-    turnDeadline: g.turnDeadline,
+    pendingPlayers: g.pendingPlayers?.filter((seat) => g.participants.some((p) => p.userId === viewerId && p.playerIndex === seat)) ?? null,
+    // D1 only knows the earliest expiry. With concurrent banks it may
+    // belong to another seat. The live frame carries the viewer's clock.
+    turnDeadline: g.budgetSeconds !== null && (g.pendingPlayers?.length ?? 0) > 1 ? null : g.turnDeadline,
     outcomes: g.outcomes,
     ...(g.ratings !== undefined ? { ratings: g.ratings } : {}),
     finishedAt: g.finishedAt,

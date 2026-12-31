@@ -16,17 +16,36 @@ part 'frames.g.dart';
 )
 class Frames {
   /// Returns a new [Frames] instance.
-  Frames({required this.frames});
+  Frames({
+    required this.frames,
+
+    required this.latestVersion,
+
+    required this.finalized,
+  });
 
   @JsonKey(name: r'frames', required: true, includeIfNull: false)
   final List<Frame> frames;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is Frames && other.frames == frames;
+  @JsonKey(name: r'latestVersion', required: true, includeIfNull: true)
+  final int? latestVersion;
+
+  @JsonKey(name: r'finalized', required: true, includeIfNull: false)
+  final bool finalized;
 
   @override
-  int get hashCode => frames.hashCode;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Frames &&
+          other.frames == frames &&
+          other.latestVersion == latestVersion &&
+          other.finalized == finalized;
+
+  @override
+  int get hashCode =>
+      frames.hashCode +
+      (latestVersion == null ? 0 : latestVersion.hashCode) +
+      finalized.hashCode;
 
   factory Frames.fromJson(Map<String, dynamic> json) => _$FramesFromJson(json);
 

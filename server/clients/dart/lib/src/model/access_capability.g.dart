@@ -29,7 +29,6 @@ AccessCapability _$AccessCapabilityFromJson(Map<String, dynamic> json) =>
         tier: $checkedConvert('tier', (v) => v as String?),
         collection: $checkedConvert('collection', (v) => v as String?),
         id: $checkedConvert('id', (v) => v as String?),
-        analysisType: $checkedConvert('analysisType', (v) => v as String?),
       );
       return val;
     });
@@ -41,7 +40,6 @@ Map<String, dynamic> _$AccessCapabilityToJson(AccessCapability instance) =>
       'tier': ?instance.tier,
       'collection': ?instance.collection,
       'id': ?instance.id,
-      'analysisType': ?instance.analysisType,
     };
 
 const _$AccessCapabilityKindEnumEnumMap = {
@@ -52,7 +50,6 @@ const _$AccessCapabilityKindEnumEnumMap = {
   AccessCapabilityKindEnum.botPeriodUse: 'bot.use',
   AccessCapabilityKindEnum.contentPeriodUse: 'content.use',
   AccessCapabilityKindEnum.replayPeriodRead: 'replay.read',
-  AccessCapabilityKindEnum.analysisPeriodUse: 'analysis.use',
   AccessCapabilityKindEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
 };
 

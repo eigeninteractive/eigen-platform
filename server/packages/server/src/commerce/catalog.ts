@@ -39,9 +39,6 @@ function validateGrant(catalog: CommerceCatalog, grant: AccessGrant, where: stri
         throw new Error(`createEngine: ${where} references unknown bot tier ${permission.tier}`);
       }
     }
-    if (permission.kind === "analysis.use" && permission.analysisType !== undefined) {
-      assertKey(permission.analysisType, `${where} analysis type`);
-    }
   }
 
   const contentKeys = (grant.content ?? []).map((item) => `${item.collection}/${item.id}`);

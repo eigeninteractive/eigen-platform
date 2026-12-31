@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:eigen_api/eigen_api.dart';
 
@@ -128,15 +127,14 @@ final class LocalGameEngine {
     DateTime Function() clock = DateTime.now,
     String Function()? newGameId,
     String Function()? newSeed,
-    Random? random,
   }) async {
     final game = LocalGame(
-      id: (newGameId ?? () => newLocalGameId(random))(),
+      id: (newGameId ?? newLocalGameId)(),
       createdBy: userId,
       createdAt: clock(),
       schemaVersion: schemaVersion,
       config: config,
-      seed: (newSeed ?? () => newLocalSeed(random))(),
+      seed: (newSeed ?? newLocalSeed)(),
       roster: [
         LocalSeat(
           playerIndex: 0,
@@ -308,6 +306,7 @@ final class LocalGameEngine {
           state: result.nextState.state,
           action: result.action,
           pending: result.nextState.pending,
+          optional: result.nextState.optional,
         );
         final finished = result.outcomes != null;
         final next = _game.copyWith(
@@ -346,16 +345,24 @@ final class LocalGameEngine {
   /// Runs every pending bot seat in turn until a human is pending or the game
   /// ends: the local stand-in for the wake effects the server dispatches.
   Future<void> _driveBots() async {
+    final declined = <int>{};
     while (_game.status == GameStatus.active) {
-      final seat = _nextBotSeat();
+      final seat = _nextBotSeat(declined);
       if (seat == null) return;
+      final version = _game.version;
       if (!await _playBot(seat)) return;
+      if (version == _game.version) {
+        declined.add(seat);
+      } else {
+        declined.clear();
+      }
     }
   }
 
-  /// The lowest pending seat a bot holds, or null when none is waiting.
-  int? _nextBotSeat() {
-    final pending = _game.latest?.pending ?? const <int>[];
+  /// Give each eligible bot one opportunity per version, in seat order.
+  int? _nextBotSeat(Set<int> declined) {
+    final pending = {...?_game.latest?.pending, ...?_game.latest?.optional}
+      ..removeAll(declined);
     final seats = [
       for (final seat in _game.roster)
         if (seat.botId != null && pending.contains(seat.playerIndex))
@@ -405,6 +412,10 @@ final class LocalGameEngine {
           version: version,
         ),
       );
+      if (data == null) {
+        if (_game.latest!.optional.contains(seat)) return true;
+        throw StateError('A required bot must submit a move');
+      }
       await _commit(
         LocalActionIntent(
           seat: seat,

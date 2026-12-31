@@ -68,7 +68,7 @@ member, or type:
   on both the TypeScript and Dart sides.
 - [Rendering](../build-a-game/rendering.md) covers `GameContentContext`,
   actions, optimistic preview, seats, and widget tests.
-- [Creation UI](../build-a-game/creation-ui.md) covers `GameCreationSpec` and
+- [Creation UI](../build-a-game/creation-ui.md) covers `timingOptions`, `defaultConfig` and
   the version-independent module UI.
 - [Monetization](../build-a-game/monetization.md) covers `CommerceRepository`,
   `PurchaseGateway` and `HostedStorefront`, offers, entitlements, access, and

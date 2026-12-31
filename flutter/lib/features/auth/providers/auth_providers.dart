@@ -18,8 +18,7 @@ AuthGateway authService(Ref ref) => const UnavailableAuthGateway();
 /// Riverpod's `==` check means dependents only rebuild when the id actually
 /// changes; token refreshes re-emit the same id and propagate no further.
 @riverpod
-String? currentUserId(Ref ref) =>
-    ref.watch(authStateChangesProvider).value?.user?.id;
+String? currentUserId(Ref ref) => ref.watch(currentUserProvider)?.id;
 
 /// Provider for current authenticated user.
 ///
@@ -39,12 +38,7 @@ Stream<AuthStateChange> authStateChanges(Ref ref) {
 
 /// Whether the current session is an anonymous (guest) session.
 ///
-/// Watches the auth state stream (not [currentUserId]) so it re-evaluates on
-/// `userUpdated` events: the id is unchanged when a guest upgrades, but the
-/// `isAnonymous` claim flips to false. UI gates (social, rated games, upgrade
-/// nudge) watch this; `==` on the bool keeps unrelated token refreshes inert.
+/// A guest upgrade changes the anonymous flag while keeping the player ID.
 @riverpod
-bool isAnonymous(Ref ref) {
-  final user = ref.watch(authStateChangesProvider).value?.user;
-  return user?.isAnonymous ?? false;
-}
+bool isAnonymous(Ref ref) =>
+    ref.watch(currentUserProvider)?.isAnonymous ?? false;

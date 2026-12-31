@@ -21,10 +21,10 @@
 import { env, exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { applyFinish, createGame, mirrorRoster, updateSummary } from "../src/d1/apply.js";
 import { orm } from "../src/d1/orm.js";
 import { gameFinishes, games, participants, users } from "../src/d1/schema.js";
 import { SYNC_FINISHED_PAGE } from "../src/d1/sync.js";
-import { applyFinish, createGame, mirrorRoster, updateSummary } from "../src/index.js";
 import { testBearer as bearer, testMutationHeaders as mutationHeaders, withCreationId } from "../src/testing.js";
 import { userRow } from "./factories.js";
 
@@ -45,6 +45,7 @@ async function json<T>(res: Response, status = 200): Promise<T> {
 }
 
 interface Summary {
+  pendingPlayers: number[] | null;
   id: string;
   seq: number;
   finishedAt: number | null;
@@ -86,7 +87,7 @@ const seats = (a: string, b: string) => [
 ];
 
 /** A two-seat game between `a` and `b`, created ready and not yet finished. */
-async function readyGame(a: string, b: string, at: number): Promise<string> {
+async function readyGame(a: string, b: string, at: number, budgetSeconds: number | null = null): Promise<string> {
   const gameId = `sync-${crypto.randomUUID()}`;
   await createGame(env.DB, {
     gameId,
@@ -97,7 +98,7 @@ async function readyGame(a: string, b: string, at: number): Promise<string> {
     schemaVersion: 1,
     config: {},
     turnSeconds: null,
-    budgetSeconds: null,
+    budgetSeconds,
     incrementSeconds: null,
     rated: false,
     ratingPool: null,
@@ -153,12 +154,24 @@ async function drainHistory(uid: string, from: string, limit: number): Promise<s
 }
 
 describe("mirror ordering", () => {
+  it("only returns the caller's required status in both sync and summary reads", async () => {
+    const { a, b } = await pair();
+    const gameId = await readyGame(a, b, Date.now(), 120);
+    const deadline = Date.now() + 60000;
+    await updateSummary(env.DB, { gameId, pendingPlayers: [0, 1], turnDeadline: deadline, seq: 2, now: Date.now() });
+    expect((await sync(a)).activeGames.find((g) => g.id === gameId)).toMatchObject({ pendingPlayers: [0], turnDeadline: null });
+    expect((await json<Summary>(await api(b, "GET", `/games/${gameId}`))).pendingPlayers).toEqual([1]);
+    await updateSummary(env.DB, { gameId, pendingPlayers: [1], turnDeadline: deadline, seq: 3, now: Date.now() });
+    expect(await json<Summary>(await api(b, "GET", `/games/${gameId}`))).toMatchObject({ pendingPlayers: [1], turnDeadline: deadline });
+    expect((await json<Summary>(await api(a, "GET", `/games/${gameId}`))).pendingPlayers).toEqual([]);
+  });
+
   it("an older summary write lands after a newer one and changes nothing", async () => {
     const { a, b } = await pair();
     const gameId = await readyGame(a, b, Date.now());
-    await updateSummary(env.DB, { gameId, status: "active", pendingPlayers: [1], turnDeadline: null, seq: 5, now: Date.now() });
+    await updateSummary(env.DB, { gameId, pendingPlayers: [1], turnDeadline: null, seq: 5, now: Date.now() });
     // The retry of an earlier commit's mirror, arriving late.
-    await updateSummary(env.DB, { gameId, status: "active", pendingPlayers: [0], turnDeadline: null, seq: 4, now: Date.now() });
+    await updateSummary(env.DB, { gameId, pendingPlayers: [0], turnDeadline: null, seq: 4, now: Date.now() });
 
     const row = await db.select().from(games).where(eq(games.id, gameId)).get();
     expect(row?.seq).toBe(5);
@@ -183,7 +196,7 @@ describe("mirror ordering", () => {
     await mirrorRoster(env.DB, { gameId, status: "ready", seats: seats(a, b), seq: 3, now: 1 });
     await mirrorRoster(env.DB, { gameId, status: "ready", seats: seats(a, b), seq: 3, now: 2 });
     const row = await db.select().from(games).where(eq(games.id, gameId)).get();
-    expect(row?.updatedAt).toBe(2);
+    expect(row?.updatedAt).toBe(1);
     expect(await db.select().from(participants).where(eq(participants.gameId, gameId)).all()).toHaveLength(2);
   });
 
@@ -358,4 +371,16 @@ describe("account sync", () => {
     expect(kept?.participants).toHaveLength(1);
     expect(kept?.seq).toBeGreaterThan(1);
   });
+});
+
+it("start delivered before join preserves the new player's seat", async () => {
+  const { a, b } = await pair();
+  const gameId = await readyGame(a, b, Date.now());
+  await mirrorRoster(env.DB, { gameId, status: "waiting", seats: seats(a, b).slice(0, 1), seq: 1, now: 1 });
+  // The start summary wins the race against the last lobby write.
+  await updateSummary(env.DB, { gameId, pendingPlayers: [0], turnDeadline: null, seq: 3, now: 3 });
+  await mirrorRoster(env.DB, { gameId, status: "ready", seats: seats(a, b), seq: 2, now: 2 });
+  const roster = await db.select().from(participants).where(eq(participants.gameId, gameId)).all();
+  expect(roster.map((s) => s.userId).sort()).toEqual([a, b].sort());
+  expect((await db.select().from(games).where(eq(games.id, gameId)).get())?.status).toBe("active");
 });

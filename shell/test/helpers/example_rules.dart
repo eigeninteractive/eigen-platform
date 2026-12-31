@@ -7,6 +7,7 @@
 /// Dart twin takes.
 library;
 
+import 'package:eigen_client/eigen_client.dart';
 import 'package:flutter/widgets.dart';
 import 'package:eigen_flutter/shell_support.dart';
 
@@ -51,6 +52,11 @@ class ExampleRules
   const ExampleRules();
 
   @override
+  Map<String, TimingModeConfig> timingOptions(ExampleConfig config) => const {
+    'Untimed': UntimedConfig(),
+  };
+
+  @override
   PlayerLimits playerLimits(ExampleConfig config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
@@ -93,8 +99,8 @@ class ExampleRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  String? ratingPool(RatingPoolArgs<ExampleConfig> args) => null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<ExampleConfig> args) => true;
 }

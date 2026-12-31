@@ -20,7 +20,7 @@ does not erase existing rows. Deployment never runs the local seed.
 Add a function to the game module's `botActions` map under the registered username.
 
 ```ts
-readonly botActions: Record<string, BotAction<Action, Config>> = {
+readonly botActions: Record<string, BotAction<Action, Observation, Config>> = {
   // keyed by the bot's registry `username`
   "rps-random": ({ rng }) => {
     const moves: Move[] = ["rock", "paper", "scissors"];
@@ -28,6 +28,11 @@ readonly botActions: Record<string, BotAction<Action, Config>> = {
   },
 };
 ```
+
+A required bot must return a legal move. An optional bot can return `null` to
+decline without committing an action. Check whether the bot's seat is in
+`observation.pendingPlayers` to distinguish the two. External wake payloads
+include `canReact`.
 
 When a seated engine bot is due, the engine resolves its row → `username` → this
 function, runs it post-commit, and self-applies the returned move as that seat's

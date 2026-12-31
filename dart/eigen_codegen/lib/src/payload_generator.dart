@@ -52,14 +52,7 @@ String generatePayloadLibrary(Map<String, dynamic> contract) {
       ..emitRoot('Observation')
       ..emitRoot('Action')
       ..emitRoot('Config');
-    declarations.add(
-      _PayloadRulesBase(
-        name: '${prefix}RulesBase',
-        observation: '${prefix}Observation',
-        action: '${prefix}Action',
-        config: '${prefix}Config',
-      ),
-    );
+    declarations.add(_PayloadRulesBase(prefix));
     declarations.add(
       _PayloadLocalRulesBase(
         name: '${prefix}LocalRulesBase',
@@ -207,6 +200,29 @@ final class _GenerationContext {
       return;
     }
     _emittedSchemas[name] = signature;
+    if (schema['oneOf'] case final List<dynamic> branches) {
+      final variants = branches.cast<Map<String, dynamic>>();
+      final tag = _discriminator(name, variants);
+      final cases = <String, String>{};
+      for (final variant in variants) {
+        final value = variant['properties'][tag]['const'] as String;
+        final subtype = '$name${_pascal(value)}';
+        if (_emittedSchemas.containsKey(subtype)) {
+          throw FormatException('$name.oneOf: duplicate Dart class $subtype');
+        }
+        _emittedSchemas[subtype] = jsonEncode(_canonical(variant));
+        cases[value] = subtype;
+        _declarations.add(
+          _emitClass(
+            subtype,
+            variant,
+            tag: (base: name, key: tag, value: value),
+          ),
+        );
+      }
+      _declarations.add(_PayloadUnion(name, tag, cases));
+      return;
+    }
     if (_isStringEnum(schema)) {
       _declarations.add(_emitEnum(name, schema));
       return;
@@ -243,7 +259,11 @@ final class _GenerationContext {
     );
   }
 
-  _PayloadClass _emitClass(String name, Map<String, dynamic> schema) {
+  _PayloadClass _emitClass(
+    String name,
+    Map<String, dynamic> schema, {
+    _VariantTag? tag,
+  }) {
     final properties =
         (schema['properties'] as Map<String, dynamic>? ?? const {});
     final required = (schema['required'] as List<dynamic>? ?? const {})
@@ -253,6 +273,7 @@ final class _GenerationContext {
     final fieldNames = <String>{};
 
     for (final entry in properties.entries) {
+      if (entry.key == tag?.key) continue;
       final fieldSchema = entry.value as Map<String, dynamic>;
       final fieldName = _uniqueIdentifier(
         fieldNames,
@@ -306,6 +327,7 @@ final class _GenerationContext {
     return _PayloadClass(
       name: name,
       fields: fields,
+      tag: tag,
       rejectUnknownFields: schema['additionalProperties'] == false,
       minProperties: schema['minProperties'] as int?,
       maxProperties: schema['maxProperties'] as int?,
@@ -327,11 +349,10 @@ final class _GenerationContext {
     }
     if (_isStringEnum(schema)) {
       final inlineName = suggestedName;
-      _definitions.putIfAbsent('__inline__$inlineName', () => schema);
       _emitNamed(inlineName, schema);
       return _DartType(inlineName);
     }
-    if (schema['type'] == 'object') {
+    if (schema['type'] == 'object' || schema.containsKey('oneOf')) {
       _emitNamed(suggestedName, schema);
       return _DartType(suggestedName);
     }
@@ -345,7 +366,6 @@ final class _GenerationContext {
       'number' => const _DartType('num'),
       'string' => const _DartType('String'),
       'boolean' => const _DartType('bool'),
-      _ when _numericConstants(schema) => const _DartType('int'),
       _ => throw FormatException(
         'Unsupported schema for $suggestedName: ${jsonEncode(schema)}',
       ),
@@ -389,7 +409,7 @@ final class _GenerationContext {
     if (_isStringEnum(schema)) {
       return '$suggestedName.fromJson($value, $path)';
     }
-    if (schema['type'] == 'object') {
+    if (schema['type'] == 'object' || schema.containsKey('oneOf')) {
       return '$suggestedName.fromJson(_payloadMap($value, $path))';
     }
     if (schema['type'] == 'array') {
@@ -405,16 +425,21 @@ final class _GenerationContext {
           'final index = entry.\$1; final item = entry.\$2; '
           'return $itemDecode; }).toList()';
     }
-    return switch (schema['type']) {
+    final decoded = switch (schema['type']) {
       'integer' => _constrainedNumber(schema, value, path, integer: true),
       'number' => _constrainedNumber(schema, value, path, integer: false),
       'string' => _constrainedString(schema, value, path),
       'boolean' => '_payloadBool($value, $path)',
-      _ when _numericConstants(schema) =>
-        '_payloadIntChoice(_payloadInt($value, $path), $path, '
-            'const ${jsonEncode(_numericConstantValues(schema))})',
       _ => throw FormatException('Unsupported decoder for $suggestedName'),
     };
+    final choices = schema.containsKey('const')
+        ? [schema['const']]
+        : schema['enum'] as List?;
+    if (choices == null) return decoded;
+    final literals = choices
+        .map((v) => v is String ? _dartString(v) : jsonEncode(v))
+        .join(', ');
+    return '_payloadChoice($decoded, $path, const [$literals])';
   }
 
   String _encode(
@@ -427,12 +452,12 @@ final class _GenerationContext {
       return '$value == null ? null : ${_encode(nullable, '$value!', suggestedName: suggestedName)}';
     }
     final reference = schema[r'$ref'] as String?;
-    if (reference != null) {
-      final target = _definitions[reference.split('/').last]!;
-      return _isStringEnum(target) ? '$value.toJson()' : '$value.toJson()';
+    if (reference != null ||
+        _isStringEnum(schema) ||
+        schema['type'] == 'object' ||
+        schema.containsKey('oneOf')) {
+      return '$value.toJson()';
     }
-    if (_isStringEnum(schema)) return '$value.toJson()';
-    if (schema['type'] == 'object') return '$value.toJson()';
     if (schema['type'] == 'array') {
       final item = _arrayItemSchema(schema);
       return '$value.map((item) => ${_encode(item, 'item', suggestedName: '${suggestedName}Item')}).toList()';
@@ -462,7 +487,8 @@ final class _GenerationContext {
         '${_numberLiteral(schema['minimum'])}, '
         '${_numberLiteral(schema['maximum'])}, '
         '${_numberLiteral(schema['exclusiveMinimum'])}, '
-        '${_numberLiteral(schema['exclusiveMaximum'])})';
+        '${_numberLiteral(schema['exclusiveMaximum'])}, '
+        '${_numberLiteral(schema['multipleOf'])})';
   }
 
   String _constrainedString(
@@ -471,7 +497,8 @@ final class _GenerationContext {
     String path,
   ) =>
       '_payloadStringBounds(_payloadString($value, $path), $path, '
-      '${schema['minLength'] ?? 'null'}, ${schema['maxLength'] ?? 'null'})';
+      '${schema['minLength'] ?? 'null'}, ${schema['maxLength'] ?? 'null'}, '
+      '${schema['pattern'] == null ? 'null' : _dartString(schema['pattern'] as String)})';
 
   String _constrainedList(
     Map<String, dynamic> schema,
@@ -483,13 +510,29 @@ final class _GenerationContext {
       '${schema['uniqueItems'] == true})';
 }
 
-String _numberLiteral(Object? value) => value == null ? 'null' : '$value';
+String _discriminator(String path, List<Map<String, dynamic>> variants) {
+  if (variants.length >= 2) {
+    for (final key in variants.first['required'] as List? ?? const []) {
+      final values = <String>{};
+      for (final branch in variants) {
+        final tag = branch['properties']?[key]?['const'];
+        if (branch['type'] != 'object' ||
+            !(branch['required'] as List? ?? const []).contains(key) ||
+            tag is! String ||
+            tag.isEmpty) {
+          break;
+        }
+        values.add(tag);
+      }
+      if (values.length == variants.length) return key as String;
+    }
+  }
+  throw FormatException(
+    '$path.oneOf needs objects with a common required tag and distinct string constants',
+  );
+}
 
-List<int> _numericConstantValues(Map<String, dynamic> schema) =>
-    (schema['anyOf'] as List<dynamic>)
-        .cast<Map<String, dynamic>>()
-        .map((branch) => (branch['const'] as num).toInt())
-        .toList(growable: false);
+String _numberLiteral(Object? value) => value == null ? 'null' : '$value';
 
 void _validateSchemaProfile(
   Map<String, dynamic> schema, {
@@ -511,6 +554,9 @@ void _validateSchemaProfile(
     'minItems',
     'maxItems',
     'uniqueItems',
+    'oneOf',
+    'pattern',
+    'multipleOf',
     'anyOf',
     'enum',
     'const',
@@ -570,22 +616,39 @@ void _validateSchemaProfile(
       throw FormatException('$path supports only boolean additionalProperties');
     }
   }
+  if (schema.containsKey('pattern') && schema['pattern'] is! String) {
+    throw FormatException('$path.pattern must be a string');
+  }
+  if (schema.containsKey('const') && schema.containsKey('enum')) {
+    throw FormatException('$path cannot combine const and enum');
+  }
+  if (schema['pattern'] case final String pattern) {
+    try {
+      RegExp(pattern, unicode: true);
+    } on FormatException {
+      throw FormatException('$path.pattern: invalid regular expression');
+    }
+  }
+  if (schema.containsKey('multipleOf') &&
+      !(schema['multipleOf'] is num && schema['multipleOf'] > 0)) {
+    throw FormatException('$path.multipleOf must be positive');
+  }
+  if (schema['oneOf'] case final List<dynamic> branches) {
+    for (final (index, variant) in branches.indexed) {
+      _validateSchemaProfile(
+        variant as Map<String, dynamic>,
+        path: '$path.oneOf[$index]',
+      );
+    }
+  }
   if (schema['anyOf'] case final List<dynamic> branches) {
     final typed = branches.cast<Map<String, dynamic>>();
     final nullable =
         typed.length == 2 &&
         typed.where((branch) => branch['type'] == 'null').length == 1;
-    final integerConstants =
-        typed.isNotEmpty &&
-        typed.every(
-          (branch) =>
-              branch['const'] is num &&
-              (branch['const'] as num).toInt() == branch['const'],
-        );
-    if (!nullable && !integerConstants) {
+    if (!nullable) {
       throw FormatException(
-        '$path uses unsupported anyOf; only nullable values and integer '
-        'constant unions are in the portable profile',
+        '$path uses unsupported anyOf; only nullable pairs are portable',
       );
     }
     for (var index = 0; index < typed.length; index++) {
@@ -642,6 +705,10 @@ final class _DartType {
 }
 
 Map<String, dynamic>? _nullableBranch(Map<String, dynamic> schema) {
+  if (schema['type'] case final List types
+      when types.length == 2 && types.contains('null')) {
+    return {...schema, 'type': types.firstWhere((t) => t != 'null')};
+  }
   final anyOf = schema['anyOf'] as List<dynamic>?;
   if (anyOf == null || anyOf.length != 2) return null;
   final branches = anyOf.cast<Map<String, dynamic>>();
@@ -649,30 +716,12 @@ Map<String, dynamic>? _nullableBranch(Map<String, dynamic> schema) {
   return nullIndex == -1 ? null : branches[1 - nullIndex];
 }
 
-bool _numericConstants(Map<String, dynamic> schema) {
-  final anyOf = schema['anyOf'] as List<dynamic>?;
-  return anyOf != null &&
-      anyOf.isNotEmpty &&
-      anyOf.every(
-        (branch) =>
-            branch is Map<String, dynamic> &&
-            branch['const'] is num &&
-            (branch['const'] as num).toInt() == branch['const'],
-      );
-}
-
 bool _usesIdentityEncoding(Map<String, dynamic> schema) {
   final nullable = _nullableBranch(schema);
   if (nullable != null) return _usesIdentityEncoding(nullable);
   return schema[r'$ref'] == null &&
       !_isStringEnum(schema) &&
-      (const {
-            'integer',
-            'number',
-            'string',
-            'boolean',
-          }.contains(schema['type']) ||
-          _numericConstants(schema));
+      const {'integer', 'number', 'string', 'boolean'}.contains(schema['type']);
 }
 
 bool _isStringEnum(Map<String, dynamic> schema) =>

@@ -27,12 +27,17 @@ before=()
 args=()
 for path in "${paths[@]}"; do
   name=$(awk '/^name:/ { print $2; exit }' "$path/pubspec.yaml")
-  before+=("$(cider --project-root="$path" version)")
+  current=$(cider --project-root="$path" version)
+  before+=("$current")
   changes=$(cider --project-root="$path" describe --only-body)
   [[ -n "${changes//[[:space:]]/}" ]] || continue
   bump=patch
   # Below 1.0 Melos calls a breaking (0.x -> 0.y) bump major.
-  if [[ "$changes" == *"BREAKING:"* ]]; then bump=major; fi
+  if [[ "$changes" == *"BREAKING:"* ]]; then
+    bump=major
+  elif [[ "$current" != 0.* && "$changes" == *"### Added"* ]]; then
+    bump=minor
+  fi
   args+=("--manual-version=$name:$bump")
 done
 

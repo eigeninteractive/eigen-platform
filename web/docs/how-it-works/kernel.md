@@ -22,12 +22,11 @@ commit({ game, state, roster, intent, now, rules, staleViews }) →
 - **`rules`** is the game's `GameRules` unit for this game's `schemaVersion`.
   The kernel invokes the game's hooks but owns everything around them.
 - A **`CommitPlan`** carries: the next `StateRow` (version, opaque state,
-  pending set, deadline, per-player clocks), the per-seat projected
-  `frames`, the `action` to log, any `outcomes` (if the game ended), the
-  `alarm` time to arm, and named **effects** (`wakeBot`, `notifyTurn`,
+  required and optional actors, decision version, deadline and banks), the per-seat projected
+  `frames`, the `action` to log, any `outcomes` and named **effects** (`wakeBot`, `notifyTurn`,
   `notifyFinished`) for the runtime to deliver post-commit.
 - A **`Rejected`** is a value, not an exception: a stable `code`
-  (`illegalMove`, `notParticipant`, `board_updated`, …) plus a message. The
+  (`illegalMove`, `notParticipant`, `stateUpdated`, …) plus a message. The
   DO returns it; the Worker maps it to an HTTP status.
 
 The kernel owns four things worth calling out:

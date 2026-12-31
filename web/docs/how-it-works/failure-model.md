@@ -17,18 +17,18 @@ values re-derivable from the DO at any time, and they have no reconciliation
 ambiguity: a single transient blip would otherwise leave the read model stale
 until reconciliation.
 
-Client game mutations are single-attempt. A response proves acceptance or
-rejection. A transport failure after sending is unconfirmed: the client drops
-optimistic UI and reloads the authoritative session. It does not blindly replay
-an action that may already have committed. Creation may remain ambiguous; after
-resynchronizing the player can create again.
+The client sends a game command once. A timeout, lost response or server
+failure can follow a commit. For an existing game the client requests the
+authoritative session and feeds it through the same queue as socket updates.
+It preserves the original error if the refresh also fails. Retrying the same
+creation from the dialog reuses its `creationId`.
 
 The remaining recovery paths are operation-specific:
 
 - A lost **bot wake** or **push** is backstopped by the turn deadline / the app
   catching up on open; neither is a correctness dependency.
-- A failed **D1 finish-apply** leaves the DO's `outbox` row in place; a gated
-  admin re-poke re-runs it, idempotent via `finish_id`.
+- A failed **D1 finish-apply** leaves the outbox row in place. The alarm or
+  reconciliation retries delivery with the same `finish_id`.
 - A **duplicate finish-apply** is a no-op through its internal `finish_id`.
 - Start, cancel, join, and leave converge on their lifecycle or membership
   state rather than storing generic command results.

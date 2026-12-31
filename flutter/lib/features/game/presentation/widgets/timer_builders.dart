@@ -9,25 +9,16 @@ import 'package:material_ui/material_ui.dart';
 /// The timer self-cancels once the deadline passes. Use this as the
 /// computation layer beneath any styled countdown widget.
 ///
-/// Set [isPaused] to freeze the displayed value without cancelling the
-/// underlying timer; the frozen duration resumes from the correct wall-clock
-/// value as soon as [isPaused] becomes false again.
-///
-/// [softMargin] shifts the *displayed* zero point earlier than [deadline] so
-/// the player is nudged to submit before the true server deadline (absorbing
-/// network latency). It is display-only; the server stays authoritative and
-/// the expiry trigger uses the true deadline. Defaults to no margin.
+/// [isPaused] freezes the displayed value until the clock resumes.
 class TurnTimerBuilder extends StatefulWidget {
   const TurnTimerBuilder({
     super.key,
     required this.deadline,
     required this.builder,
-    this.softMargin = Duration.zero,
     this.isPaused = false,
   });
 
   final DateTime deadline;
-  final Duration softMargin;
   final bool isPaused;
 
   /// Called every second with the remaining duration (clamped to zero).
@@ -41,57 +32,36 @@ class _TurnTimerBuilderState extends State<TurnTimerBuilder> {
   Timer? _timer;
   Duration _remaining = Duration.zero;
 
-  /// The displayed deadline, pulled earlier by [TurnTimerBuilder.softMargin].
-  DateTime get _effectiveDeadline =>
-      widget.deadline.subtract(widget.softMargin);
-
   @override
   void initState() {
     super.initState();
-    // Always compute the initial value so the widget is visible even when
-    // created while paused (e.g. device is already offline on first render).
-    _tickForced();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _sync();
   }
 
   @override
   void didUpdateWidget(TurnTimerBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.deadline != widget.deadline ||
-        oldWidget.softMargin != widget.softMargin) {
-      _timer?.cancel();
-      _tickForced();
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-      return;
-    }
-    // Resync immediately when unpausing so the displayed value reflects the
-    // wall-clock elapsed time rather than the frozen snapshot.
-    if (oldWidget.isPaused && !widget.isPaused) _tickForced();
-  }
-
-  /// Updates [_remaining] regardless of [isPaused]. Used for the initial
-  /// render and on deadline change so the widget is never invisibly blank.
-  void _tickForced() {
-    final r = _effectiveDeadline.difference(DateTime.now());
-    if (!mounted) return;
-    if (r.isNegative) {
-      _timer?.cancel();
-      setState(() => _remaining = Duration.zero);
-    } else {
-      setState(() => _remaining = r);
+    if (widget.isPaused != oldWidget.isPaused ||
+        widget.deadline != oldWidget.deadline) {
+      if (widget.isPaused) {
+        _timer?.cancel();
+      } else {
+        _sync();
+      }
     }
   }
 
-  void _tick() {
-    if (widget.isPaused) return;
-    final r = _effectiveDeadline.difference(DateTime.now());
-    if (!mounted) return;
-    if (r.isNegative) {
-      _timer?.cancel();
-      setState(() => _remaining = Duration.zero);
-    } else {
-      setState(() => _remaining = r);
-    }
+  // Align updates with the displayed second, including a short last tick.
+  void _sync() {
+    _timer?.cancel();
+    final left = widget.deadline.difference(DateTime.now());
+    _remaining = left.isNegative ? Duration.zero : left;
+    if (widget.isPaused || _remaining == Duration.zero) return;
+    final micros = _remaining.inMicroseconds % Duration.microsecondsPerSecond;
+    final delay = micros == 0
+        ? const Duration(seconds: 1)
+        : Duration(milliseconds: (micros + 999) ~/ 1000);
+    _timer = Timer(delay, () => setState(_sync));
   }
 
   @override
@@ -111,13 +81,10 @@ class _TurnTimerBuilderState extends State<TurnTimerBuilder> {
 /// receive their static [playerTimes] value. Use this as the computation layer
 /// beneath any styled clock cell.
 ///
-/// Only one bank drains at a time: budget mode permits a single pending seat,
-/// so the turn deadline and the acting seat's remaining bank are the same
-/// quantity. That is why the deadline alone is enough here, with no separate
-/// turn-start to track and drift against.
+/// Pass the deadline for this seat, computed from its bank and start time.
 ///
 /// Set [isPaused] to freeze the displayed value while offline.
-class PlayerTimerBuilder extends StatefulWidget {
+class PlayerTimerBuilder extends StatelessWidget {
   const PlayerTimerBuilder({
     super.key,
     required this.playerTimes,
@@ -149,43 +116,17 @@ class PlayerTimerBuilder extends StatefulWidget {
   builder;
 
   @override
-  State<PlayerTimerBuilder> createState() => _PlayerTimerBuilderState();
-}
-
-class _PlayerTimerBuilderState extends State<PlayerTimerBuilder> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      // Only rebuild when active and not paused; inactive players return a
-      // static value so rebuilding every second is wasteful. Parent rebuilds
-      // (new observation) still update inactive cells immediately via the
-      // widget getters.
-      if (mounted && _isActive && !widget.isPaused) setState(() {});
-    });
+  Widget build(BuildContext context) {
+    final base = playerTimes[playerIndex];
+    final end = deadline;
+    if (end == null || !pendingPlayers.contains(playerIndex)) {
+      return builder(context, base, false);
+    }
+    return TurnTimerBuilder(
+      deadline: end,
+      isPaused: isPaused,
+      builder: (context, remaining) =>
+          builder(context, min(base, remaining.inMilliseconds), true),
+    );
   }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  bool get _isActive => widget.pendingPlayers.contains(widget.playerIndex);
-
-  int get _remainingMs {
-    final base = widget.playerTimes[widget.playerIndex];
-    final deadline = widget.deadline;
-    if (!_isActive || deadline == null) return base;
-    // Clamped to the frame's value as well as to zero: a clock skew correction
-    // landing mid-turn must never make a bank appear to grow.
-    final left = deadline.difference(DateTime.now()).inMilliseconds;
-    return max(0, min(base, left));
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      widget.builder(context, _remainingMs, _isActive);
 }

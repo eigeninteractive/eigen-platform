@@ -45,7 +45,6 @@ import { registerCommerceRoutes, registerCommerceWebhookRoutes } from "./commerc
 import type { CommerceConfig, ResolvedCommerce } from "./commerce/types.js";
 import type { BaseGameDO } from "./do/game-do.js";
 import { FirebaseAdminConfigurationError, type FirebaseAdminEffects, firebaseAdminFromEnv } from "./firebase/admin-effects.js";
-import { doHistoryStore, type HistoryStore } from "./history/store.js";
 import { HttpError } from "./http.js";
 import { type LifecycleOptions, runScheduled } from "./lifecycle/cron.js";
 import type { EngineOps } from "./lifecycle/purge.js";
@@ -191,9 +190,6 @@ export interface RouteContext {
   opsToken(env: unknown): string | null;
   /** Optional Firebase messaging. */
   firebaseAdmin(env: unknown): FirebaseAdminEffects;
-  /** The finished-game replay backend (seam #2). V1 is DO-backed; the
-   * cold tier swaps the implementation without touching the route. */
-  history(env: unknown): HistoryStore;
   /** Native deep-link verification and store config, or null when the
    * deployment serves web only. Browser `/join` and `/game` routes can still
    * use the Flutter asset binding. */
@@ -530,7 +526,6 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
       return typeof secret === "string" && secret.length > 0 ? secret : null;
     },
     firebaseAdmin: (env) => cfg.testing?.firebaseAdmin(env as TEnv) ?? firebaseAdminFromEnv(env),
-    history: (env) => doHistoryStore((gameId) => ctx.stub(env, gameId)),
     deepLink: cfg.deepLink ?? null,
     avatars:
       cfg.avatars === undefined
@@ -617,7 +612,6 @@ export function openApiDocument(version: string): OpenAPIObject {
     botSigningSecret: () => null,
     opsToken: () => null,
     firebaseAdmin: inert,
-    history: inert,
     deepLink: null,
     avatars: null,
     commerce: resolveCommerce({ catalog: { free: {}, entitlements: [], offers: [] }, providers: [] }),

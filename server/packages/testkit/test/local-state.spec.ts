@@ -34,13 +34,13 @@ function writeD1(f: Fixture, overrides: Partial<{ status: string; pendingPlayers
     create table games (id text primary key, created_by text, status text not null, access text not null, schema_version integer not null,
       config text not null, turn_seconds integer, budget_seconds integer, increment_seconds integer, rated integer not null, rating_pool text,
       min_players integer not null, max_players integer not null, short_code text not null, pending_players text, turn_deadline integer,
-      outcomes text, finish_id text, finished_at integer, archived_at integer, created_at integer not null, updated_at integer not null);
+      outcomes text, finish_id text, finished_at integer, created_at integer not null, updated_at integer not null);
     create table participants (id text primary key, game_id text not null, user_id text, bot_id text, player_index integer not null, type text not null, created_at integer not null);
     create table users (id text primary key, username text not null, email text, display_name text not null, avatar_url text, is_anonymous integer not null, created_at integer not null, updated_at integer not null);
     create table bots (id text primary key, username text not null, display_name text not null, avatar_url text, schema_version integer not null, type text not null, webhook_url text, rated_eligible integer not null, config text not null, created_at integer not null);
   `);
   const now = Date.now();
-  db.prepare("insert into games values (?, 'user-a', ?, 'private', 1, '{\"target\":10}', null, null, null, 0, null, 2, 2, 'ABC123', ?, null, null, null, null, null, ?, ?)").run(GAME_ID, overrides.status ?? "ready", overrides.pendingPlayers ?? null, now, now);
+  db.prepare("insert into games values (?, 'user-a', ?, 'private', 1, '{\"target\":10}', null, null, null, 0, null, 2, 2, 'ABC123', ?, null, null, null, null, ?, ?)").run(GAME_ID, overrides.status ?? "ready", overrides.pendingPlayers ?? null, now, now);
   for (let seat = 0; seat < (overrides.seats ?? 2); seat += 1) {
     db.prepare("insert into participants values (?, ?, ?, null, ?, 'human', ?)").run(`p${seat}`, GAME_ID, `user-${seat === 0 ? "a" : "b"}`, seat, now);
   }
@@ -49,7 +49,7 @@ function writeD1(f: Fixture, overrides: Partial<{ status: string; pendingPlayers
   db.close();
 }
 
-function writeGameDO(f: Fixture, options: { status: string; named?: boolean; transitions?: { version: number; action: unknown; pending: number[]; deadline?: number | null }[]; outbox?: boolean } = { status: "ready" }): void {
+function writeGameDO(f: Fixture, options: { status: string; named?: boolean; transitions?: { version: number; action: unknown; pending: number[]; optional?: number[]; deadline?: number | null }[]; outbox?: boolean } = { status: "ready" }): void {
   const db = new DatabaseSync(join(f.root, "do", "my-game-GameDO", "deadbeef.sqlite"));
   db.exec(`
     create table __miniflare_do_name (id integer primary key, name text);
@@ -57,7 +57,7 @@ function writeGameDO(f: Fixture, options: { status: string; named?: boolean; tra
       config text not null, turn_seconds integer, budget_seconds integer, increment_seconds integer, rated integer not null, rating_pool text,
       min_players integer not null, max_players integer not null, created_by text, rng_seed text);
     create table roster (player_index integer primary key, user_id text, bot_id text, type text not null);
-    create table transitions (version integer primary key, state text not null, action text, pending text not null, deadline integer, player_times text, turn_started_at integer);
+    create table transitions (version integer primary key, state text not null, action text, pending text not null, deadline integer, player_times text, turn_started_at integer, optional text not null,decision_version integer not null);
     create table frames (version integer not null, player_index integer not null, data text not null, pending_players text not null, primary key (version, player_index));
     create table commands (command_id text primary key, response text not null, created_at integer not null);
     create table outbox (finish_id text primary key, outcomes text not null, created_at integer not null);
@@ -67,7 +67,15 @@ function writeGameDO(f: Fixture, options: { status: string; named?: boolean; tra
   db.prepare("insert into roster values (0, 'user-a', null, 'human')").run();
   db.prepare("insert into roster values (1, 'user-b', null, 'human')").run();
   for (const transition of options.transitions ?? []) {
-    db.prepare("insert into transitions values (?, ?, ?, ?, ?, null, null)").run(transition.version, JSON.stringify({ count: transition.version }), transition.action === null ? null : JSON.stringify(transition.action), JSON.stringify(transition.pending), transition.deadline ?? null);
+    db.prepare("insert into transitions values (?, ?, ?, ?, ?, null, null, ?, ?)").run(
+      transition.version,
+      JSON.stringify({ count: transition.version }),
+      transition.action === null ? null : JSON.stringify(transition.action),
+      JSON.stringify(transition.pending),
+      transition.deadline ?? null,
+      JSON.stringify(transition.optional ?? []),
+      transition.version,
+    );
     for (const seat of [0, 1]) db.prepare("insert into frames values (?, ?, ?, ?)").run(transition.version, seat, JSON.stringify({ count: transition.version }), JSON.stringify(transition.pending));
   }
   if (options.outbox === true) db.prepare("insert into outbox values ('finish-1', '[]', ?)").run(Date.now());
@@ -140,6 +148,13 @@ describe("LocalStore", () => {
     expect(view?.meta?.rngSeed).toBeNull();
     expect(view?.diagnosis.summary).toContain("creator");
     expect(view?.diagnosis.mirrorDrift).toEqual([]);
+  });
+
+  it("recognizes an open decision with no required responses", () => {
+    const f = fixture();
+    writeD1(f, { status: "active", pendingPlayers: "[]" });
+    writeGameDO(f, { status: "active", transitions: [{ version: 0, action: null, pending: [], optional: [0, 1] }] });
+    expect(open(f).game(GAME_ID)?.diagnosis.summary).toContain("optional response from seat(s) 0, 1");
   });
 
   it("decodes the transition log and reports who is on the clock", () => {

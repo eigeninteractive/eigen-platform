@@ -24,6 +24,8 @@ class LocalTransitionRow {
     required this.action,
 
     required this.pending,
+
+    required this.optional,
   });
 
   @JsonKey(name: r'version', required: true, includeIfNull: false)
@@ -38,6 +40,9 @@ class LocalTransitionRow {
   @JsonKey(name: r'pending', required: true, includeIfNull: false)
   final List<int> pending;
 
+  @JsonKey(name: r'optional', required: true, includeIfNull: false)
+  final List<int> optional;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -45,14 +50,16 @@ class LocalTransitionRow {
           other.version == version &&
           other.state == state &&
           other.action == action &&
-          other.pending == pending;
+          other.pending == pending &&
+          other.optional == optional;
 
   @override
   int get hashCode =>
       version.hashCode +
       state.hashCode +
       (action == null ? 0 : action.hashCode) +
-      pending.hashCode;
+      pending.hashCode +
+      optional.hashCode;
 
   factory LocalTransitionRow.fromJson(Map<String, dynamic> json) =>
       _$LocalTransitionRowFromJson(json);

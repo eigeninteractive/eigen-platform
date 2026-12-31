@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart' show defaultKeptReplays;
+import 'package:eigen_client/runtime.dart' show defaultKeptReplays;
 import 'package:eigen_flutter/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';

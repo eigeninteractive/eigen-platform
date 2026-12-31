@@ -9,14 +9,29 @@ description: The return shape of every hook, the RNG contract, and what to throw
 
 ## The Envelope
 
-Every hook returns `Envelope<State>`:
+`initialState`, `applyAction` and `applyLifecycle` return an `Envelope<State>`.
+Return `{ state, next }` for ongoing play or `{ state, outcome }` to finish.
+The engine validates the game payload and requires one result per roster seat,
+including eliminated players.
 
-| Field            | Meaning                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `state`          | The new pure game payload, validated against your `state` schema before commit. Never carries whose-turn or winner metadata.   |
-| `pendingPlayers` | 0-based seats that may act next. **Empty ⇒ the game is over** (with `outcome`).                                                |
-| `outcome?`       | Present **only** on the ending transition: one `OutcomeEntry` per seat (`result`, `placement`, `teamIndex`, optional `score`). |
-| `turnSeconds?`   | Override the deadline for _this action only_; omit for the game's configured timing.                                           |
+Import the decision helpers from `@eigeninteractive/rules`.
+
+| Decision                            | Who may act                                         | What advances the clock                                       |
+| ----------------------------------- | --------------------------------------------------- | ------------------------------------------------------------- |
+| `turn(i)`                           | One required actor                                  | A new decision starts a fresh clock.                          |
+| `collect([a, b])`                   | Each named actor owes an answer                     | Players share one deadline or spend their own banks.          |
+| `open(seats)`                       | Anyone listed may respond                           | No personal bank runs. A fixed deadline can close the window. |
+| `continueWith(remaining, optional)` | Subsets of the previous required and optional seats | The existing deadline or running banks continue.              |
+
+Every active decision needs at least one actor. Seats are zero-based, distinct
+and occupied. `turn` and `collect` accept extra actors via `{ optional: [i] }`.
+Optional actors can submit a legal action without owing one. Omit the second
+argument of `continueWith` to retain no optional actors.
+
+A fresh decision accepts `{ seconds: 5 }` for a shared deadline or
+`{ seconds: null }` for an untimed decision. Omit `seconds` to use the game's
+settings. See [game recipes](../build-a-game/recipes.md) and
+[timing](../build-a-game/timing.md).
 
 The generated types are in the [`@eigeninteractive/rules` reference](./typescript/rules.md).
 

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/core/game/game_module.dart';
 import 'package:eigen_flutter/core/local/isolate_bot_runner.dart';
 import 'package:eigen_flutter/core/replica/replica_host.dart';
@@ -205,17 +205,16 @@ List<Bot> usableLocalBots(
   final rules = module.latestRules;
   final local = rules.local;
   if (local == null) return const [];
+  final gameConfig = rules.parseConfig(config);
   return [
     for (final bot in bots)
       if (bot.type != BotType.external_ &&
           bot.supportsGameSchema(module.latestSchemaVersion) &&
           local.hasBotAction(bot.username) &&
-          rules.botSeatable(
-            BotSeatableArgs(
-              gameConfig: config,
-              botConfig: (bot.config as Map).cast<String, dynamic>(),
-            ),
-          ))
+          rules.botSeatable((
+            gameConfig: gameConfig,
+            botConfig: (bot.config as Map).cast<String, dynamic>(),
+          )))
         bot,
   ];
 }
@@ -234,16 +233,13 @@ bool localPlayAvailable(Ref ref) {
   }
   final module = ref.watch(currentGameModuleProvider);
   if (module.latestRules.local == null) return false;
-  final untimed = module.creationSpec.timingConfigs.values.any(
-    (config) => config is UntimedConfig,
-  );
+  final untimed = module
+      .timingForConfig(module.defaultConfig)
+      .values
+      .any((config) => config is UntimedConfig);
   if (!untimed) return false;
   final bots = ref.watch(availableBotsProvider).value ?? const [];
-  return usableLocalBots(
-    bots,
-    module,
-    config: module.creationSpec.defaultConfig,
-  ).isNotEmpty;
+  return usableLocalBots(bots, module, config: module.defaultConfig).isNotEmpty;
 }
 
 /// Creates and starts a game on the device, and answers with its id.

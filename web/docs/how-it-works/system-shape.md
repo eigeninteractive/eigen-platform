@@ -13,9 +13,8 @@ The server ships as four npm packages. The split is by **trust and purity**, not
 by feature:
 
 ```text
-@eigeninteractive/rules    The implementor contract: GameRules, GameModule, the seven hooks,
-                the JSON/Envelope/Observation types. Pure types + 2 helpers.
-                Zero engine dependencies; a game author reads only this.
+@eigeninteractive/rules    The game contract. GameRules, GameModule, decision helpers,
+                payload schemas and observation types. No runtime dependencies.
 
 @eigeninteractive/kernel   The pure decision core. Given (game, state, roster, intent, now)
                 it returns a commit plan or a rejection. No I/O, no platform

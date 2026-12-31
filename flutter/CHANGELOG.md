@@ -14,6 +14,16 @@ Pre-1.0, breaking changes land in a **MINOR** bump: `^0.1.0` resolves to
 [Versions and compatibility](https://eigeninteractive.com/docs/reference/compatibility)
 for how this package, the engine and the generated `eigen_api` client pair up.
 
+## [Unreleased]
+### Changed
+- BREAKING: Use `signInWithGoogle` for both sign-in and guest registration. Google and `verifyCode` return `AuthSignInResult`. Await `switchToExistingAccount` without checking a result.
+- BREAKING: Render personal clocks for simultaneous responses and use explicit decisions in local rules and fixtures.
+- Use GameContentContext.canAct to gate input. TurnTimerBuilder counts down to the actual deadline without a softMargin override.
+- BREAKING: Use the generated context for typed observations, transitions, config and actions. Supply defaultConfig on the module and timingOptions on each rules version.
+- The board rejects submissions when canAct is false. Games can omit buildCreationConfig when the shared controls suffice.
+- BREAKING: Keep storage and repository wiring out of the game import. Reuse hosted checkout IDs when retrying a lost response.
+- BREAKING: Use RatingPoolArgs<TConfig> and BotSeatableArgs<TConfig> records for typed game settings. Check timingOptions with shared fixtures.
+
 ## [0.20.2] - 2026-12-31
 ### Fixed
 - Bound the time spent waiting for browser storage detection.
@@ -407,6 +417,7 @@ server-side concern now live in the engine.
 - `google_fonts`, which fetched Inter at runtime, replaced by the bundled
 package font above.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.2...HEAD
 [0.20.2]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.1...eigen_flutter-v0.20.2
 [0.20.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.0...eigen_flutter-v0.20.1
 [0.20.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.19.1...eigen_flutter-v0.20.0

@@ -9,6 +9,8 @@ import 'package:eigen_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **frames** | [**List&lt;Frame&gt;**](Frame.md) |  | 
+**latestVersion** | **int** |  | 
+**finalized** | **bool** |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

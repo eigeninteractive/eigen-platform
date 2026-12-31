@@ -4,9 +4,9 @@ The game-rules contract for the
 [EigenInteractive engine](https://eigeninteractive.com), a server-authoritative
 engine for turn-based multiplayer games.
 
-This package is **pure types plus two helpers**, with zero engine dependencies.
-A game author reads only this: `GameRules`, `GameModule`, the seven hooks, and the
-`Envelope` / `Observation` types.
+This package provides the rules types and decision helpers without engine
+dependencies. Declare each version's schemas, transitions, observations and
+creation settings on its `GameRules` unit.
 
 ```ts
 import type { GameModule, GameRules, Envelope } from "@eigeninteractive/rules";

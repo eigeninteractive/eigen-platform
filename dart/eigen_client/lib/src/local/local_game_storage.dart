@@ -336,6 +336,7 @@ final class LocalGameStorage {
     state: transition.state,
     action: Value(transition.action?.toJson()),
     pending: transition.pending,
+    optional: Value(transition.optional),
   );
 
   /// The human's frame. Outcomes ride the frame that ended the game, exactly as
@@ -350,6 +351,7 @@ final class LocalGameStorage {
     version: version,
     data: frame.data,
     pendingPlayers: frame.pendingPlayers,
+    canReact: Value(frame.canReact),
     outcomes: Value(version == game.version ? game.outcomes : null),
   );
 
@@ -393,5 +395,6 @@ final class LocalGameStorage {
         ? null
         : LocalTransitionAction.fromJson(row.action!),
     pending: row.pending,
+    optional: row.optional,
   );
 }

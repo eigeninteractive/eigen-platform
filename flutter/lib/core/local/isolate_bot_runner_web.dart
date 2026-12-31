@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 
 /// Runs a bot's brain on the main thread, because Flutter has no isolates on
 /// the web.
@@ -12,6 +12,6 @@ final class IsolateBotRunner implements BotRunner {
   const IsolateBotRunner();
 
   @override
-  Future<Map<String, dynamic>> run(LocalBotJob job) =>
+  Future<Map<String, dynamic>?> run(LocalBotJob job) =>
       const InlineBotRunner().run(job);
 }

@@ -2,39 +2,55 @@
 
 sidebar_position: 13
 title: Recipes for common game shapes
-description: Sequential, simultaneous, team, elimination and phased games, all expressed through pendingPlayers and computeObservation.
+description: Turns, simultaneous choices, races and reactions with the same rules contract.
 ---
 
 # Recipes for common game shapes
 
-The whole game is expressed through `pendingPlayers` and what
-`computeObservation` reveals. A few canonical shapes:
+Use the [decision helpers](../reference/envelope.md) to tell Eigen who can
+act and when. Keep game phases, priorities and legal actions in your rules.
 
 ## Sequential (perfect information)
 
-Checkers, Connect Four. One seat pending at a time; each move hands the turn to
-the next seat. Use `passthroughObservation` (everyone sees everything). The
-same-view rule is automatically strict; no stale move survives an opponent's
-turn.
-
 ```ts
-applyAction({ state, playerIndex, data }) {
-  const next = applyMove(state, playerIndex, data);
-  return next.won
-    ? { state: next, pendingPlayers: [], outcome: win(playerIndex) }
-    : { state: next, pendingPlayers: [(playerIndex + 1) % playerCount] };
-}
-computeObservation: passthroughObservation,
+const updated = applyMove(state, playerIndex, data);
+if (updated.won) return { state: updated, outcome: win(playerIndex) };
+return { state: updated, next: turn((playerIndex + 1) % playerCount) };
 ```
+
+A multi-step capture can be one action containing a path. If a separate
+submission is necessary, use `continueWith([playerIndex])` between steps to
+preserve the original clock and award a single increment on completion.
+Use `turn(playerIndex)` for a genuinely new turn by the same player.
 
 ## Simultaneous (hidden commitment)
 
-RPS, blind bidding. _All_ actors pending each round; store each commit in the
-state and hide the opponents' commits in `computeObservation`, also masking their
-pending status so a hidden commit doesn't change anyone else's view (that's what
-lets both submissions land in either order; see
-[the same-view rule](./hidden-information.md)). Resolve when the last commit
-arrives.
+Start with `collect([0, 1])`. Store each answer privately and return
+`continueWith([other])` after the first answer. Resolve and reveal after the
+second. Start a fresh collection even when the next round looks identical.
+
+Hide other players' answers and pending status in `computeObservation` to let
+concurrent responses land in either order. See [hidden information](./hidden-information.md).
+
+## Races
+
+For a shared tableau, return `open(activeSeats)`. The first legal claim in
+server commit order can reserve the selection with `turn(playerIndex)`.
+An invalid claim need not reserve anything. Rules define penalties and how to
+replace an unplayable tableau. There is no latency ranking.
+
+## Optional reactions
+
+Store the unresolved effect in game state and return
+`open(activeSeats, { seconds: 5 })`. On timeout, apply the effect. A counter
+can replace it and open a fresh window. Offer every eligible seat the same
+window to avoid revealing which player holds a counter.
+
+For an optional response during someone else's turn, use
+`turn(owner, { optional: others })`. If a side action leaves that turn intact,
+return `continueWith([owner], others)`. Only the owner spends a bank.
+For untimed play, use a collection with an explicit pass when everyone needs
+a guaranteed opportunity to respond.
 
 ## Team games
 
@@ -43,9 +59,8 @@ teammates together. `placement` is the team's finish.
 
 ## Elimination / multiplayer
 
-Shrink `pendingPlayers` as seats bust out; give an eliminated seat
-`result: "eliminated"` with its `placement`. The game ends when
-`pendingPlayers` empties; the final `outcome` ranks everyone by placement.
+Exclude eliminated players from future decisions. Keep their placements in
+game state until the final outcome ranks everyone, including eliminated seats.
 
 ## Reveal for animation
 
@@ -55,5 +70,5 @@ clients can animate the transition. Decide per seat what that reveal shows using
 
 ## Phased turns / variable clocks
 
-A phase that needs longer returns `turnSeconds: N` on its envelope to widen just
-that action's deadline, leaving every player's bank untouched.
+A setup phase can use `collect(seats, { seconds: 90 })`, followed by
+`turn(firstPlayer)` to start the normal bank clock. See [Timing](./timing.md).

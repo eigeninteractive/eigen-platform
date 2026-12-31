@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:checks/checks.dart';
 import 'package:dio/dio.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:test/test.dart';
 
 /// One frame's wire JSON. Only the fields the pipeline reasons about matter.
@@ -15,6 +15,8 @@ Map<String, dynamic> _frameJson(int version) => {
   'pendingPlayers': <int>[0],
   'deadline': null,
   'playerTimes': null,
+  'turnStartedAt': null,
+  'canReact': false,
 };
 
 /// One snapshot's wire JSON: the immutable header plus what moves.
@@ -63,6 +65,10 @@ class _FramesAdapter implements HttpClientAdapter {
   /// Versions the server would return.
   final List<int> available;
   Map<String, dynamic>? commandSession;
+  int commandStatus = 200;
+  final methods = <String>[];
+  int? latestVersion;
+  bool finalized = true;
 
   /// Every `[from, to]` the repository asked for, in order.
   final requests = <({int from, int? to})>[];
@@ -73,10 +79,18 @@ class _FramesAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    if (options.method == 'POST') {
+    methods.add(options.method);
+    if (options.method == 'POST' || options.path.endsWith('/session')) {
+      final status = options.method == 'POST' ? commandStatus : 200;
       return ResponseBody.fromString(
-        jsonEncode({'session': commandSession}),
-        200,
+        jsonEncode(
+          status != 200
+              ? {'error': 'failed'}
+              : options.method == 'POST'
+              ? {'session': commandSession}
+              : commandSession,
+        ),
+        status,
         headers: {
           Headers.contentTypeHeader: [Headers.jsonContentType],
         },
@@ -89,10 +103,15 @@ class _FramesAdapter implements HttpClientAdapter {
 
     final frames = available
         .where((v) => v >= from && (to == null || v <= to))
+        .take(1000)
         .map(_frameJson)
         .toList();
     return ResponseBody.fromString(
-      jsonEncode({'frames': frames}),
+      jsonEncode({
+        'frames': frames,
+        'latestVersion': latestVersion ?? available.lastOrNull,
+        'finalized': finalized,
+      }),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -157,6 +176,72 @@ Future<List<GameSession>> _emitted(
 }
 
 void main() {
+  test(
+    'replay stops at the authoritative end, including exact pages',
+    () async {
+      for (final count in [1000, 1002]) {
+        final t = _build(available: List.generate(count, (i) => i));
+        final frames = await t.repo.getFrames('g', replay: true);
+        expect(frames.last.version, count - 1);
+        expect(t.adapter.requests.length, count == 1000 ? 1 : 2);
+      }
+      final t = _build(available: [0, 1]);
+      t.adapter.finalized = false;
+      await expectLater(t.repo.getFrames('g', replay: true), throwsStateError);
+      t.adapter.finalized = true;
+      t.adapter.latestVersion = 2;
+      await expectLater(t.repo.getFrames('g', replay: true), throwsStateError);
+    },
+  );
+
+  test('live gaps span multiple server pages', () async {
+    final t = _build(available: List.generate(1001, (i) => i + 1));
+    final seen = t.repo.sessions('g').take(1003).toList();
+    t.socket.emit(_session(seq: 1, version: 0));
+    t.socket.emit(_session(seq: 1003, version: 1002));
+    expect((await seen).last.version, 1002);
+    expect(t.adapter.requests.last, (from: 1001, to: 1001));
+  });
+
+  test(
+    'ambiguous commands refresh once without resending, refusals do not',
+    () async {
+      for (final (status, version) in [
+        (502, 1),
+        (502, 0),
+        (408, 0),
+        (422, 0),
+      ]) {
+        final t = _build();
+        t.adapter.commandStatus = status;
+        t.adapter.commandSession = _sessionJson(
+          seq: version + 1,
+          status: 'active',
+          version: version,
+        );
+        final seen = await _emitted(t.repo.sessions('g'), () async {
+          await expectLater(
+            t.repo.submitAction(
+              gameId: 'g',
+              seat: 0,
+              expectedVersion: 0,
+              data: {},
+            ),
+            throwsA(
+              isA<EngineException>().having(
+                (e) => e.isRejection,
+                'rejection',
+                status == 422,
+              ),
+            ),
+          );
+        });
+        expect(t.adapter.methods, ['POST', if (status != 422) 'GET']);
+        expect(seen.map((s) => s.version), [if (status != 422) version]);
+      }
+    },
+  );
+
   test('same-seq reconnect clears an error without replaying a move', () async {
     final harness = _build();
     final captured = await _captured(harness.repo.sessions('g'), () async {

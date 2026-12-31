@@ -3,7 +3,7 @@ import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.dart';
 import 'package:eigen_shell/features/store/providers/store_providers.dart';
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
@@ -43,9 +43,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   late int _totalPlayers;
   // Resolved timing from the shared TimingSelector; seeded with its default.
   late ResolvedTiming _timing;
-  // The mode the picker opens in, computed from the (warm) bot catalog so it has
-  // opponents. Held to pass the same key to TimingSelector and its seed.
-  late final String? _initialTimingKey;
+  late Map<String, TimingModeConfig> _options;
   // Sparse per-seat overrides: only seats the user explicitly changed. Every
   // other seat derives the default (first available bot) at build time, so there
   // is no list to keep sized and no state mutation during build.
@@ -53,26 +51,37 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   bool _creating = false;
   String? _creationId;
 
+  void _changeSettings(VoidCallback change) {
+    _creationId = null;
+    setState(change);
+  }
+
   @override
   void initState() {
     super.initState();
     final module = ref.read(currentGameModuleProvider);
-    _config = Map.of(module.creationSpec.defaultConfig);
+    _config = Map.of(module.defaultConfig);
     final (min, max) = module.playersForConfig(_config);
     _minPlayers = min;
     _maxPlayers = max;
     _totalPlayers = min;
     // Open in a mode that actually has opponents. The bot catalog is already warm
     // (prewarmed at auth + keepAlive), so we can decide here rather than guess.
-    _initialTimingKey = _bestTimingKey(module);
+    _options = module.timingForConfig(_config);
     _timing = TimingSelector.initial(
-      module.creationSpec.timingConfigs,
-      initialKey: _initialTimingKey,
+      _options,
+      initialKey: _bestTimingKey(module),
     );
     _creationConfigWidget = module.buildCreationConfig(
       onChanged: (config) {
-        setState(() {
+        _changeSettings(() {
           _config = config;
+          _options = module.timingForConfig(config);
+          _timing = TimingSelector.initial(
+            _options,
+            current: _timing,
+            initialKey: _bestTimingKey(module),
+          );
           final (newMin, newMax) = module.playersForConfig(config);
           _minPlayers = newMin;
           _maxPlayers = newMax;
@@ -88,10 +97,9 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   /// server bot is usable, else `null` (TimingSelector falls back to the first
   /// declared mode).
   String? _bestTimingKey(GameModule module) {
-    final configs = module.creationSpec.timingConfigs;
     String? untimedKey;
     String? timedKey;
-    for (final entry in configs.entries) {
+    for (final entry in _options.entries) {
       if (entry.value is UntimedConfig) {
         untimedKey ??= entry.key;
       } else {
@@ -127,6 +135,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
       return usableLocalBots(bots, module, config: _config);
     }
     final rules = module.latestRules;
+    final gameConfig = rules.parseConfig(_config);
     return bots.where((b) {
       // Solo creation always targets the latest rules unit.
       if (!b.supportsGameSchema(module.latestSchemaVersion)) return false;
@@ -137,12 +146,10 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
       // the chosen config (the Dart twin of the server's GameRules.botSeatable,
       // which enforces it at seating). Local UX only, with no network
       // round-trip per config.
-      return rules.botSeatable(
-        BotSeatableArgs(
-          gameConfig: _config,
-          botConfig: b.config as Map<String, dynamic>,
-        ),
-      );
+      return rules.botSeatable((
+        gameConfig: gameConfig,
+        botConfig: b.config as Map<String, dynamic>,
+      ));
     }).toList();
   }
 
@@ -196,15 +203,16 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                     max: _maxPlayers,
                     value: _totalPlayers,
                     enabled: !_creating,
-                    onChanged: (n) => setState(() => _totalPlayers = n),
+                    onChanged: (n) => _changeSettings(() => _totalPlayers = n),
                   ),
                   const SizedBox(height: 16),
                 ],
                 TimingSelector(
-                  configs: module.creationSpec.timingConfigs,
+                  configs: _options,
                   enabled: !_creating,
-                  initialKey: _initialTimingKey,
-                  onChanged: (timing) => setState(() => _timing = timing),
+                  value: _timing,
+                  onChanged: (timing) =>
+                      _changeSettings(() => _timing = timing),
                 ),
                 const SizedBox(height: 16),
                 // Opponent selectors, filtered locally by module.botSeatable, so
@@ -226,7 +234,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                           locked: locked,
                           enabled: !_creating,
                           onChanged: (id) =>
-                              setState(() => _seatOverrides[i] = id),
+                              _changeSettings(() => _seatOverrides[i] = id),
                         ),
                     ],
                   ),
@@ -303,7 +311,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
     } catch (e) {
       // Preserve an ambiguous operation across transport retry, but start a
       // fresh identity after a definitive server rejection.
-      if (e is EngineException) _creationId = null;
+      if (e is EngineException && e.isRejection) _creationId = null;
       if (!mounted) return;
       setState(() => _creating = false);
       // A refusal a purchase could lift carries the way to lift it.

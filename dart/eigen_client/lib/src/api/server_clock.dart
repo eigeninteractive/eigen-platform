@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:http_parser/http_parser.dart';
 
 /// Server time, as best the client can tell.
 ///
@@ -6,7 +7,7 @@ import 'package:dio/dio.dart';
 /// countdown means subtracting *server* now, not device now. A device whose
 /// clock is minutes off would otherwise show a turn timer that disagrees with
 /// when the turn actually expires, and the server is the authority: its alarm
-/// fires on exactly the deadline it sent.
+/// targets the earliest running clock plus the server grace window.
 ///
 /// The offset comes free from the `Date` header every HTTP response carries, so
 /// this needs no wire change and no extra request. Until the first response
@@ -46,7 +47,7 @@ class ServerClock {
   /// every tick, where handing them a raw server timestamp would bake the skew
   /// into every frame.
   DateTime deviceTimeFor(int serverEpochMs) =>
-      DateTime.now().add(remainingUntil(serverEpochMs));
+      DateTime.fromMillisecondsSinceEpoch(serverEpochMs).subtract(_offset);
 
   /// Records the server time reported by one response.
   void _observe(DateTime serverTime) {
@@ -83,48 +84,10 @@ class _ServerClockInterceptor extends Interceptor {
   void _sync(Headers headers) {
     final raw = headers.value('date');
     if (raw == null) return;
-    final parsed = HttpDate.tryParse(raw);
-    if (parsed != null) _clock._observe(parsed.toUtc());
+    try {
+      _clock._observe(parseHttpDate(raw));
+    } on FormatException {
+      // Ignore malformed proxy dates and keep the last good offset.
+    }
   }
-}
-
-/// Parses the RFC 1123 dates HTTP uses.
-///
-/// `dart:io`'s `HttpDate` is not available on web, and this runs on both.
-abstract final class HttpDate {
-  static DateTime? tryParse(String value) {
-    // `Sun, 06 Nov 1994 08:49:37 GMT`: the only format CF emits, and the only
-    // one HTTP/1.1 requires a client to generate.
-    final match = RegExp(
-      r'^\w{3}, (\d{2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$',
-    ).firstMatch(value.trim());
-    if (match == null) return null;
-
-    final month = _months.indexOf(match.group(2)!) + 1;
-    if (month == 0) return null;
-
-    return DateTime.utc(
-      int.parse(match.group(3)!),
-      month,
-      int.parse(match.group(1)!),
-      int.parse(match.group(4)!),
-      int.parse(match.group(5)!),
-      int.parse(match.group(6)!),
-    );
-  }
-
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
 }

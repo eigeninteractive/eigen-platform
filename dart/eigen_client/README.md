@@ -3,7 +3,7 @@
 The pure Dart runtime for EigenInteractive clients. It owns the protocol-facing
 domain model, generated HTTP resources, repositories, server clock, typed error
 mapping, socket-ticket exchange, and live-session gap recovery. It has no
-dependency on Flutter, Riverpod, Firebase, navigation, analytics, storage, or
+dependency on Flutter, Riverpod, Firebase, navigation, analytics, or
 widgets.
 
 Game implementors normally depend on
@@ -11,8 +11,12 @@ Game implementors normally depend on
 package with Flutter presentation adapters. Depend on `eigen_client` directly
 for a non-Flutter client or for pure Dart tests and tooling.
 
-Configure authentication and transport once, then use the repositories exposed
-by `EigenClient`:
+Import `package:eigen_client/eigen_client.dart` for the game contract and
+`EigenClient`. Adapter packages use `runtime.dart` for the underlying socket,
+Drift replica and repository implementations. Keep those details out of game
+rules and boards.
+
+Configure authentication and transport once, then use `EigenClient`.
 
 ```dart
 final clock = ServerClock();
@@ -23,7 +27,7 @@ http.interceptors
 
 final client = EigenClient(http: http, baseUrl: engineOrigin);
 final lobby = await client.games.getLobby();
-final profile = await client.profile.getProfile();
+final profile = await client.account.getProfile();
 ```
 
 The caller owns the Dio instance, including its timeouts, retry policy, token

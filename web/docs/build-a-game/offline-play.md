@@ -21,7 +21,9 @@ history and replay show it beside online games with nothing merging the two.
 This is opt-in, per `schemaVersion`. A version that ships no Dart local unit
 simply offers no on-device bots for that version; nothing else about the game
 changes. There is nothing to write on the TypeScript side — those hooks are
-already authoritative, and import runs them unchanged.
+already authoritative, and import runs them unchanged. Import ignores online
+decision timers. A response window needs an explicit way to close on-device,
+such as a pass action.
 
 ## Opt in: the local unit
 
@@ -45,173 +47,26 @@ the same contract. It already implements the seven payload codecs the local
 kernel needs (`parseState`/`serializeState`, plus the config/action/observation
 pair the wire base also has), so your subclass supplies only game behavior:
 the same four hooks that are authoritative in TypeScript, transcribed
-parameter for parameter, plus `botActions`. Compare this to
-`server/examples/rps/src/module/v1.ts`, which it transcribes line for line,
-down to its two small helpers:
+parameter for parameter, plus `botActions`. The [RPS local rules](https://github.com/eigeninteractive/eigen-platform/blob/main/flutter/example/lib/src/v1/local_rules.dart)
+show a complete implementation. For example, this is the decision sequence
+for a round.
 
 ```dart
-bool _beats(RpsV1Move a, RpsV1Move b) =>
-    (a == RpsV1Move.rock && b == RpsV1Move.scissors) ||
-    (a == RpsV1Move.scissors && b == RpsV1Move.paper) ||
-    (a == RpsV1Move.paper && b == RpsV1Move.rock);
+// Start a round.
+return Envelope(state: initial, next: const Decision.collect([0, 1]));
 
-List<Outcome> _matchOutcome(int winner) => [
-  Outcome(playerIndex: winner, result: OutcomeResultEnum.win, placement: 1, teamIndex: winner),
-  Outcome(playerIndex: 1 - winner, result: OutcomeResultEnum.loss, placement: 2, teamIndex: 1 - winner),
-];
+// After one player commits.
+return Envelope(state: updated, next: Decision.continueWith([other]));
 
-List<Outcome> _drawOutcome() => [
-  Outcome(playerIndex: 0, result: OutcomeResultEnum.draw, placement: 1, teamIndex: 0),
-  Outcome(playerIndex: 1, result: OutcomeResultEnum.draw, placement: 1, teamIndex: 1),
-];
-
-class RpsLocalRulesV1 extends RpsV1LocalRulesBase {
-  const RpsLocalRulesV1();
-
-  @override
-  Envelope<RpsV1State> initialState({
-    required RpsV1Config config,
-    required Rng rng,
-    required int playerCount,
-  }) => Envelope(
-    state: RpsV1State(round: 1, wins: [0, 0], commits: [null, null], lastRound: null),
-    pendingPlayers: [0, 1],
-  );
-
-  @override
-  Envelope<RpsV1State> applyAction({
-    required RpsV1State state,
-    required List<int> pending,
-    required RpsV1Action data,
-    required int playerIndex,
-    required Rng rng,
-    required RpsV1Config config,
-  }) {
-    final other = 1 - playerIndex;
-    final otherMove = state.commits[other];
-    if (otherMove == null) {
-      // First commit of the round: record it, wait for the opponent.
-      final commits = List<RpsV1Move?>.filled(2, null);
-      commits[playerIndex] = data.move;
-      return Envelope(
-        state: RpsV1State(
-          round: state.round,
-          wins: state.wins,
-          commits: commits,
-          lastRound: state.lastRound,
-        ),
-        pendingPlayers: [other],
-      );
-    }
-    // Second commit: resolve the round, and maybe the match.
-    final pair = playerIndex == 0
-        ? [data.move, otherMove]
-        : [otherMove, data.move];
-    final winner = _beats(pair[0], pair[1])
-        ? 0
-        : _beats(pair[1], pair[0])
-            ? 1
-            : null;
-    final wins = [...state.wins];
-    if (winner != null) wins[winner] += 1;
-    final lastRound = RpsV1Round(moves: pair, winner: winner);
-
-    if (winner != null && wins[winner] >= config.targetWins) {
-      return Envelope(
-        state: RpsV1State(
-          round: state.round,
-          wins: wins,
-          commits: const [null, null],
-          lastRound: lastRound,
-        ),
-        pendingPlayers: const [],
-        outcome: _matchOutcome(winner),
-      );
-    }
-    return Envelope(
-      state: RpsV1State(
-        round: state.round + 1,
-        wins: wins,
-        commits: const [null, null],
-        lastRound: lastRound,
-      ),
-      pendingPlayers: const [0, 1],
-    );
-  }
-
-  @override
-  Envelope<RpsV1State> applyLifecycle({
-    required RpsV1State state,
-    required List<int> pending,
-    required LifecycleType type,
-    required LifecycleAction data,
-    required Rng rng,
-    required RpsV1Config config,
-  }) {
-    if (type == LifecycleType.timeout) {
-      // Every pending seat failed to commit. Both idle ⇒ a draw; one idle ⇒
-      // the seat that did commit takes the match.
-      if (pending.length == 2) {
-        return Envelope(state: state, pendingPlayers: const [], outcome: _drawOutcome());
-      }
-      return Envelope(
-        state: state,
-        pendingPlayers: const [],
-        outcome: _matchOutcome(1 - pending[0]),
-      );
-    }
-    final loser = data.playerIndex!;
-    return Envelope(
-      state: state,
-      pendingPlayers: const [],
-      outcome: _matchOutcome(1 - loser),
-    );
-  }
-
-  @override
-  ObservationSlice<RpsV1Observation> computeObservation({
-    required RpsV1State state,
-    required List<int> pending,
-    required int? playerIndex,
-    required int participantCount,
-    required TransitionCause<RpsV1Action> cause,
-    required bool isReplay,
-    required RpsV1Config config,
-  }) {
-    if (isReplay || playerIndex == null) {
-      // Post-game: reveal everything.
-      return ObservationSlice(
-        data: RpsV1Observation(
-          round: state.round,
-          wins: state.wins,
-          lastRound: state.lastRound,
-          commits: state.commits,
-        ),
-        pendingPlayers: pending,
-      );
-    }
-    // Live: the opponent's commit and pending status stay hidden.
-    return ObservationSlice(
-      data: RpsV1Observation(
-        round: state.round,
-        wins: state.wins,
-        lastRound: state.lastRound,
-        yourMove: state.commits[playerIndex],
-      ),
-      pendingPlayers: pending.where((seat) => seat == playerIndex).toList(),
-    );
-  }
-
-  @override
-  Map<String, LocalBotAction<RpsV1Action, RpsV1Observation, RpsV1Config>>
-  get botActions => {
-    'rps-random': (args) {
-      const moves = [RpsV1Move.rock, RpsV1Move.paper, RpsV1Move.scissors];
-      return RpsV1Action(move: moves[(args.rng.next() * moves.length).floor()]);
-    },
-  };
-}
+// At the end of the match.
+return Envelope.finished(state: finalState, outcome: results);
 ```
+
+Use `Decision.turn(seat)` for sequential moves and `Decision.open(seats)`
+for open claims. Local games have no timeouts. If silence would stall a
+reaction window, give every player an explicit act-or-pass choice in both
+implementations. Local bot brains may decline an optional action by returning
+`null`. Avoid a bot that immediately claims every new board.
 
 `botActions` is keyed by the bot registry's `username`, exactly like the
 TypeScript map on the same version unit. A username present in **both** maps

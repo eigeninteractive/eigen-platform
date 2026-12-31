@@ -53,6 +53,11 @@ class SampleRules
   const SampleRules();
 
   @override
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) => const {
+    'Untimed': UntimedConfig(),
+  };
+
+  @override
   PlayerLimits playerLimits(SampleConfig config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
@@ -100,11 +105,11 @@ class SampleRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
-  String? ratingPool(RatingPoolArgs args) =>
+  String? ratingPool(RatingPoolArgs<SampleConfig> args) =>
       args.access == GameAccess.public ? 'casual' : null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<SampleConfig> args) => true;
 }
 
 /// A minimal [GameModule] for use as a `currentGameModuleProvider` override.
@@ -113,14 +118,6 @@ class SampleModule extends GameModule {
 
   @override
   Map<int, GameRules> get versions => const {1: SampleRules()};
-
-  @override
-  GameCreationSpec get creationSpec => const GameCreationSpec();
-
-  @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => null;
 
   @override
   Widget buildRules(BuildContext context) => const Text('Sample rules');

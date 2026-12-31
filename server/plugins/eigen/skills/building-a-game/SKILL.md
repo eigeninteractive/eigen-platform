@@ -1,7 +1,7 @@
 ---
 
 name: building-a-game
-description: Write or review a game on the EigenInteractive engine, covering the GameRules/GameModule contract, the seven hooks, hidden information and the same-view rule, twin fixtures, and wiring a Worker. Use when implementing game rules against @eigeninteractive/rules, adding a schema version, writing an engine bot brain, debugging a rejected move (illegalMove, stateUpdated), or reviewing a game module for determinism and observation-projection mistakes.
+description: Write or review a game on the EigenInteractive engine, covering the GameRules/GameModule contract, game decisions, hidden information and the same-view rule, twin fixtures, and wiring a Worker. Use when implementing game rules against @eigeninteractive/rules, adding a schema version, writing an engine bot brain, debugging a rejected move (illegalMove, stateUpdated), or reviewing a game module for determinism and observation-projection mistakes.
 ---
 
 # Building a game on EigenInteractive
@@ -71,7 +71,11 @@ export of `src/module/index.ts`:
 export default { versions: { 1: rulesV1 } } satisfies GameModule;
 ```
 
-A `GameRules` unit is schemas + seven hooks (+ optional bot brains):
+Implement all four creation hooks as functions in TypeScript and Dart, even
+when the answer is constant. Use shared fixtures to check agreement. Use the
+generated versioned context for `buildContent` and pass typed actions to `onAction`.
+
+A rules unit declares these members:
 
 ```ts
 interface GameRules<TState, TObservation, TAction, TConfig> {
@@ -81,22 +85,25 @@ interface GameRules<TState, TObservation, TAction, TConfig> {
 	applyAction(args): Envelope<TState>;
 	applyLifecycle(args): Envelope<TState>; // timeout / forfeit / autoForfeit
 	computeObservation(args): ObservationSlice; // per-seat projection
-	playerLimits(args): PlayerLimits; // seats these rules can play
-	ratingPool(args): string | null;
-	botSeatable(args): boolean;
+	playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
+	timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
+	ratingPool(args: RatingPoolArgs<TConfig>): string | null;
+	botSeatable(args: BotSeatableArgs<TConfig>): boolean;
 
-	botActions?: Record<string, BotAction<TAction, TConfig>>;
+	botActions?: Record<string, BotAction<TAction, TObservation, TConfig>>;
 }
 ```
 
-Every hook returns an **`Envelope`**: `state`, `pendingPlayers` (empty ⇒ game
-over), optional `outcome` (only on the ending transition), optional
-`turnSeconds` (overrides the deadline for this one action).
+For state transitions return `{state, next}` or `{state, outcome}`. Import
+`turn(seat)`, `collect(seats)`, `open(seats)` and `continueWith(remaining)`
+from `@eigeninteractive/rules`. Continue a partial collection to preserve the
+deadline. In a timeout, `data.expired` identifies the affected seats.
+See the decision examples in the [recipes](https://eigeninteractive.com/docs/build-a-game/recipes.md).
 
 ## Rules that are easy to get wrong
 
 **Do not re-validate what the engine already enforced.** Before `applyAction`
-runs, the engine has confirmed it is this seat's turn, at the expected version,
+runs, the engine has confirmed this seat may act at the submitted version,
 within the deadline, by a player who holds that seat. Validate _move legality_
 only.
 
@@ -104,9 +111,10 @@ only.
 (400 `illegalMove`) and an expected outcome. Any _other_ throw is treated as a
 game bug and surfaces as a 500. Never use exceptions for control flow.
 
-**`computeObservation` silently sets the simultaneous-move policy.** A
-stale-version action is accepted **iff** the acting seat's projected observation
-is byte-identical between the version it expected and the current version. So:
+**Keep concurrent answers within one collection.** Use `continueWith` after
+a partial answer. Only a still-required seat with an unchanged projected
+observation and pending list can submit against an earlier version in the
+same collection.
 
 - Hiding an opponent's commit _and masking their pending status_ is what lets
   two simultaneous submissions land in either order.
@@ -190,7 +198,7 @@ When reviewing a game module, check in this order:
 - [ ] `IllegalMoveError` for illegal moves; nothing else thrown deliberately
 - [ ] `computeObservation` strips every hidden field, and masks pending status
       where a hidden commit would otherwise leak
-- [ ] `outcome` present **only** on the transition where `pendingPlayers` is empty
+- [ ] Each transition returns exactly one of `next` and `outcome`
 - [ ] State carries no whose-turn / winner metadata
 - [ ] Schemas are `type` + `z.infer`, transform-free, synchronous
 - [ ] Fixtures exist for hidden-info reveals and masking, and match the client repo

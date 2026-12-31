@@ -317,7 +317,7 @@ final class SoloPlayAvailableProvider
   }
 }
 
-String _$soloPlayAvailableHash() => r'9270da426e6cbab532b8cc97e4e4a0e5c4acf964';
+String _$soloPlayAvailableHash() => r'8609eb81fae08052433a96cd9a4b592c68846fb8';
 
 /// The caller's games still in play, "your turn" first then most recently
 /// changed.
@@ -1030,109 +1030,6 @@ final class GamePlayersFamily extends $Family
 
   @override
   String toString() => r'gamePlayersProvider';
-}
-
-/// Joins a game by invite code, answering with the seated session.
-///
-/// The session carries the game's id, which is the only place a by-code caller
-/// learns it. Auto-disposes once the join screen navigates away. The screen uses
-/// [ref.listen] to react to the result rather than watching the value directly,
-/// so navigation happens exactly once.
-
-@ProviderFor(joinByCode)
-final joinByCodeProvider = JoinByCodeFamily._();
-
-/// Joins a game by invite code, answering with the seated session.
-///
-/// The session carries the game's id, which is the only place a by-code caller
-/// learns it. Auto-disposes once the join screen navigates away. The screen uses
-/// [ref.listen] to react to the result rather than watching the value directly,
-/// so navigation happens exactly once.
-
-final class JoinByCodeProvider
-    extends $FunctionalProvider<AsyncValue<Session>, Session, FutureOr<Session>>
-    with $FutureModifier<Session>, $FutureProvider<Session> {
-  /// Joins a game by invite code, answering with the seated session.
-  ///
-  /// The session carries the game's id, which is the only place a by-code caller
-  /// learns it. Auto-disposes once the join screen navigates away. The screen uses
-  /// [ref.listen] to react to the result rather than watching the value directly,
-  /// so navigation happens exactly once.
-  JoinByCodeProvider._({
-    required JoinByCodeFamily super.from,
-    required String super.argument,
-  }) : super(
-         retry: null,
-         name: r'joinByCodeProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$joinByCodeHash();
-
-  @override
-  String toString() {
-    return r'joinByCodeProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $FutureProviderElement<Session> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<Session> create(Ref ref) {
-    final argument = this.argument as String;
-    return joinByCode(ref, code: argument);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is JoinByCodeProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$joinByCodeHash() => r'4f697b9f5509bdce2c19ba31d656622a3233c319';
-
-/// Joins a game by invite code, answering with the seated session.
-///
-/// The session carries the game's id, which is the only place a by-code caller
-/// learns it. Auto-disposes once the join screen navigates away. The screen uses
-/// [ref.listen] to react to the result rather than watching the value directly,
-/// so navigation happens exactly once.
-
-final class JoinByCodeFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Session>, String> {
-  JoinByCodeFamily._()
-    : super(
-        retry: null,
-        name: r'joinByCodeProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// Joins a game by invite code, answering with the seated session.
-  ///
-  /// The session carries the game's id, which is the only place a by-code caller
-  /// learns it. Auto-disposes once the join screen navigates away. The screen uses
-  /// [ref.listen] to react to the result rather than watching the value directly,
-  /// so navigation happens exactly once.
-
-  JoinByCodeProvider call({required String code}) =>
-      JoinByCodeProvider._(argument: code, from: this);
-
-  @override
-  String toString() => r'joinByCodeProvider';
 }
 
 /// A finished game's outcomes.

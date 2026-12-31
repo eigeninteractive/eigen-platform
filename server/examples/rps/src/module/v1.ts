@@ -1,6 +1,6 @@
 /**
  * Schema version 1 of Rock–Paper–Scissors: one self-contained
- * {@link GameRules} unit: the Zod payload contracts plus all seven hooks, typed
+ * {@link GameRules} unit: the Zod payload contracts and creation settings, typed
  * to this version's shapes.
  *
  * RPS is the engine's hardest-case-first example: a simultaneous-commitment
@@ -29,7 +29,23 @@
  * running against this unit until they drain.
  */
 
-import { type AnyGameRules, type ApplyActionArgs, type ApplyLifecycleArgs, type BotAction, type ComputeObservationArgs, type Envelope, type GameRules, IllegalMoveError, type InitialStateArgs, type ObservationSlice, type OutcomeEntry, type PlayerLimits, type RatingPoolArgs } from "@eigeninteractive/rules";
+import {
+  type AnyGameRules,
+  type ApplyActionArgs,
+  type ApplyLifecycleArgs,
+  type BotAction,
+  type ComputeObservationArgs,
+  collect,
+  continueWith,
+  type Envelope,
+  type GameRules,
+  IllegalMoveError,
+  type InitialStateArgs,
+  type ObservationSlice,
+  type OutcomeEntry,
+  type PlayerLimits,
+  type RatingPoolArgs,
+} from "@eigeninteractive/rules";
 import { z } from "zod";
 
 const moveSchema = z.enum(["rock", "paper", "scissors"]).meta({ id: "Move" });
@@ -107,7 +123,7 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
   initialState(_args: InitialStateArgs<Config>): Envelope<State> {
     return {
       state: { round: 1, wins: [0, 0], commits: [null, null], lastRound: null },
-      pendingPlayers: [0, 1],
+      next: collect([0, 1]),
     };
   }
 
@@ -127,7 +143,7 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
       commits[seat] = data.move;
       return {
         state: { ...state, commits },
-        pendingPlayers: [other],
+        next: continueWith([other]),
       };
     }
 
@@ -141,7 +157,6 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
     if (winner !== null && wins[winner] >= config.targetWins) {
       return {
         state: { ...state, wins, commits: [null, null], lastRound },
-        pendingPlayers: [],
         outcome: matchOutcome(winner),
       };
     }
@@ -152,24 +167,22 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
         commits: [null, null],
         lastRound,
       },
-      pendingPlayers: [0, 1],
+      next: collect([0, 1]),
     };
   }
 
-  applyLifecycle({ state, pending, type, data }: ApplyLifecycleArgs<State, Config>): Envelope<State> {
-    if (type === "timeout") {
-      // Every pending seat failed to commit in time. Both idle ⇒ a drawn
-      // match; one idle ⇒ the seat that did commit takes the match.
-      if (pending.length === 2) {
-        return { state, pendingPlayers: [], outcome: drawOutcome() };
+  applyLifecycle({ state, data }: ApplyLifecycleArgs<State, Config>): Envelope<State> {
+    if (data.type === "timeout") {
+      // Equal expiries draw. A single expired bank loses.
+      if (data.expired.length === 2) {
+        return { state, outcome: drawOutcome() };
       }
-      const winner = (1 - pending[0]) as 0 | 1;
-      return { state, pendingPlayers: [], outcome: matchOutcome(winner) };
+      const winner = (1 - data.expired[0]) as 0 | 1;
+      return { state, outcome: matchOutcome(winner) };
     }
-    const loser = (data as { playerIndex: number }).playerIndex as 0 | 1;
+    const loser = data.playerIndex as 0 | 1;
     return {
       state,
-      pendingPlayers: [],
       outcome: matchOutcome((1 - loser) as 0 | 1),
     };
   }
@@ -212,7 +225,7 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
   }
 
   timingOptions() {
-    return [{ mode: "perAction", minSeconds: 30, maxSeconds: 300 }, { mode: "untimed" }] as const;
+    return [{ mode: "perAction", minSeconds: 30, maxSeconds: 300 }, { mode: "budget", minBudgetSeconds: 120, maxBudgetSeconds: 600, minIncrementSeconds: 0, maxIncrementSeconds: 60 }, { mode: "untimed" }] as const;
   }
 
   ratingPool({ access }: RatingPoolArgs<Config>): string | null {

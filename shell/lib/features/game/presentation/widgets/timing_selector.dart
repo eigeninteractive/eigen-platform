@@ -4,87 +4,82 @@ import 'package:eigen_flutter/shell_support.dart';
 
 /// Timing values resolved from a [TimingSelector], ready for the create RPCs.
 typedef ResolvedTiming = ({
+  String key,
   String mode, // 'untimed' | 'per_action' | 'budget'
   int? turnSeconds,
   int? budgetSeconds,
   int? incrementSeconds,
 });
 
-/// Timing-mode picker shared by the New Game and Play-vs-AI dialogs.
-///
-/// Renders the "Timing" header, a mode selector (only when the game offers more
-/// than one mode), and the per-mode sliders/presets. Owns its own slider state
-/// and reports the resolved values via [onChanged]. Seed a parent's state with
-/// [TimingSelector.initial] so there is no null window before the first change.
-class TimingSelector extends StatefulWidget {
+/// A controlled picker shared by the lobby and bot dialogs.
+class TimingSelector extends StatelessWidget {
   const TimingSelector({
     super.key,
     required this.configs,
+    required this.value,
     required this.onChanged,
     this.enabled = true,
-    this.initialKey,
   });
 
   final Map<String, TimingModeConfig> configs;
+  final ResolvedTiming value;
   final ValueChanged<ResolvedTiming> onChanged;
   final bool enabled;
 
-  /// The mode to select initially (a key of [configs]). `null` or an unknown key
-  /// falls back to the first declared mode. Lets a caller that knows more than
-  /// this widget (e.g. the solo picker, which inspects the bot catalog) open it
-  /// in a mode that actually has opponents, without coupling this widget to bots.
-  final String? initialKey;
-
-  /// The resolved timing for the initial selection, matching what the widget
-  /// would emit before any interaction, so a parent can seed its state without a
-  /// null window. Pass the same [initialKey] used on the widget.
+  /// Retain the selected band and values across settings changes when possible.
+  /// A new band starts at its first preset or its lower bounds.
   static ResolvedTiming initial(
     Map<String, TimingModeConfig> configs, {
     String? initialKey,
+    ResolvedTiming? current,
   }) {
-    final config = configs[_resolveKey(configs, initialKey)]!;
-    final (turn, budget, increment) = _defaults(config);
-    return _resolve(config, turn, budget, increment);
+    final key = configs.containsKey(current?.key)
+        ? current!.key
+        : configs.containsKey(initialKey)
+        ? initialKey!
+        : configs.keys.first;
+    final prior = current?.key == key ? current : null;
+    return switch (configs[key]!) {
+      UntimedConfig() => (
+        key: key,
+        mode: 'untimed',
+        turnSeconds: null,
+        budgetSeconds: null,
+        incrementSeconds: null,
+      ),
+      final PerActionConfig c => (
+        key: key,
+        mode: 'per_action',
+        turnSeconds:
+            (prior?.turnSeconds ?? c.presets.firstOrNull ?? c.minSeconds).clamp(
+              c.minSeconds,
+              c.maxSeconds,
+            ),
+        budgetSeconds: null,
+        incrementSeconds: null,
+      ),
+      final BudgetConfig c => (
+        key: key,
+        mode: 'budget',
+        turnSeconds: null,
+        budgetSeconds:
+            (prior?.budgetSeconds ??
+                    c.presets.firstOrNull?.budget ??
+                    c.minBudgetSeconds)
+                .clamp(c.minBudgetSeconds, c.maxBudgetSeconds),
+        incrementSeconds:
+            (prior?.incrementSeconds ??
+                    c.presets.firstOrNull?.increment ??
+                    c.minIncrementSeconds)
+                .clamp(c.minIncrementSeconds, c.maxIncrementSeconds),
+      ),
+    };
   }
-
-  @override
-  State<TimingSelector> createState() => _TimingSelectorState();
-}
-
-class _TimingSelectorState extends State<TimingSelector> {
-  late String _key;
-  late double _turnSeconds;
-  late double _budgetSeconds;
-  late double _incrementSeconds;
-
-  @override
-  void initState() {
-    super.initState();
-    _key = _resolveKey(widget.configs, widget.initialKey);
-    _applyDefaults(widget.configs[_key]!);
-  }
-
-  void _applyDefaults(TimingModeConfig config) {
-    final (turn, budget, increment) = _defaults(config);
-    _turnSeconds = turn;
-    _budgetSeconds = budget;
-    _incrementSeconds = increment;
-  }
-
-  void _emit() => widget.onChanged(
-    _resolve(
-      widget.configs[_key]!,
-      _turnSeconds,
-      _budgetSeconds,
-      _incrementSeconds,
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final configs = widget.configs;
-    final selected = configs[_key]!;
+    final selected = configs[value.key]!;
 
     // Nothing to choose when the game offers only untimed play (the default
     // spec); don't render a lone "Timing" header with no control under it.
@@ -103,14 +98,10 @@ class _TimingSelectorState extends State<TimingSelector> {
               for (final key in configs.keys)
                 AdaptiveChoice(value: key, label: key),
             ],
-            value: _key,
-            enabled: widget.enabled,
+            value: value.key,
+            enabled: enabled,
             label: 'Timing mode',
-            onChanged: (selection) => setState(() {
-              _key = selection;
-              _applyDefaults(configs[_key]!);
-              _emit();
-            }),
+            onChanged: (key) => onChanged(initial(configs, initialKey: key)),
           ),
           const SizedBox(height: 12),
         ],
@@ -118,95 +109,34 @@ class _TimingSelectorState extends State<TimingSelector> {
           UntimedConfig() => const SizedBox.shrink(),
           final PerActionConfig c => _PerActionPanel(
             config: c,
-            value: _turnSeconds,
-            enabled: widget.enabled,
-            onChanged: (v) => setState(() {
-              _turnSeconds = v;
-              _emit();
-            }),
+            value: value.turnSeconds!.toDouble(),
+            enabled: enabled,
+            onChanged: (v) => onChanged((
+              key: value.key,
+              mode: value.mode,
+              turnSeconds: v.round(),
+              budgetSeconds: null,
+              incrementSeconds: null,
+            )),
           ),
           final BudgetConfig c => _BudgetPanel(
             config: c,
-            budgetSeconds: _budgetSeconds,
-            incrementSeconds: _incrementSeconds,
-            enabled: widget.enabled,
-            onBudgetChanged: (v) => setState(() {
-              _budgetSeconds = v;
-              _emit();
-            }),
-            onIncrementChanged: (v) => setState(() {
-              _incrementSeconds = v;
-              _emit();
-            }),
+            budgetSeconds: value.budgetSeconds!.toDouble(),
+            incrementSeconds: value.incrementSeconds!.toDouble(),
+            enabled: enabled,
+            onChanged: (budget, increment) => onChanged((
+              key: value.key,
+              mode: value.mode,
+              turnSeconds: null,
+              budgetSeconds: budget.round(),
+              incrementSeconds: increment.round(),
+            )),
           ),
         },
       ],
     );
   }
 }
-
-/// [initialKey] if it names a real mode, otherwise the first declared mode.
-String _resolveKey(Map<String, TimingModeConfig> configs, String? initialKey) {
-  if (initialKey != null && configs.containsKey(initialKey)) return initialKey;
-  return configs.keys.first;
-}
-
-/// Default `(turn, budget, increment)` seconds for [config]'s mode.
-(double, double, double) _defaults(TimingModeConfig config) => switch (config) {
-  UntimedConfig() => (
-    kMinTurnSeconds.toDouble(),
-    kMinBudgetSeconds.toDouble(),
-    0,
-  ),
-  PerActionConfig(:final presets, :final minSeconds) => (
-    (presets.isNotEmpty ? presets.first : minSeconds).toDouble(),
-    kMinBudgetSeconds.toDouble(),
-    0,
-  ),
-  BudgetConfig(
-    :final presets,
-    :final minBudgetSeconds,
-    :final minIncrementSeconds,
-  ) =>
-    (
-      kMinTurnSeconds.toDouble(),
-      presets.isNotEmpty
-          ? presets.first.budget.toDouble()
-          : minBudgetSeconds.toDouble(),
-      presets.isNotEmpty
-          ? presets.first.increment.toDouble()
-          : minIncrementSeconds.toDouble(),
-    ),
-};
-
-/// Resolves the per-mode slider values into the timing the create RPCs expect.
-ResolvedTiming _resolve(
-  TimingModeConfig config,
-  double turn,
-  double budget,
-  double increment,
-) => switch (config) {
-  UntimedConfig() => (
-    mode: 'untimed',
-    turnSeconds: null,
-    budgetSeconds: null,
-    incrementSeconds: null,
-  ),
-  PerActionConfig() => (
-    mode: 'per_action',
-    turnSeconds: turn.round(),
-    budgetSeconds: null,
-    incrementSeconds: null,
-  ),
-  BudgetConfig() => (
-    mode: 'budget',
-    turnSeconds: null,
-    budgetSeconds: budget.round(),
-    incrementSeconds: increment.round(),
-  ),
-};
-
-// ── Per-action timing panel ──────────────────────────────────────────────────
 
 class _PerActionPanel extends StatelessWidget {
   const _PerActionPanel({
@@ -225,14 +155,17 @@ class _PerActionPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
+    final presets = config.presets.where(
+      (seconds) => seconds >= config.minSeconds && seconds <= config.maxSeconds,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (config.presets.isNotEmpty) ...[
+        if (presets.isNotEmpty) ...[
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: config.presets.map((p) {
+            children: presets.map((p) {
               return ChoiceChip(
                 label: Text(_formatDuration(p)),
                 selected: value.round() == p,
@@ -242,16 +175,17 @@ class _PerActionPanel extends StatelessWidget {
           ),
           const SizedBox(height: 4),
         ],
-        Slider(
-          min: config.minSeconds.toDouble(),
-          max: config.maxSeconds.toDouble(),
-          value: value.clamp(
-            config.minSeconds.toDouble(),
-            config.maxSeconds.toDouble(),
+        if (config.maxSeconds > config.minSeconds)
+          Slider(
+            min: config.minSeconds.toDouble(),
+            max: config.maxSeconds.toDouble(),
+            value: value.clamp(
+              config.minSeconds.toDouble(),
+              config.maxSeconds.toDouble(),
+            ),
+            divisions: _sliderDivisions(config.minSeconds, config.maxSeconds),
+            onChanged: enabled ? onChanged : null,
           ),
-          divisions: _sliderDivisions(config.minSeconds, config.maxSeconds),
-          onChanged: enabled ? onChanged : null,
-        ),
         Center(
           child: Text(
             '${_formatDuration(value.round())} per turn',
@@ -271,16 +205,14 @@ class _BudgetPanel extends StatelessWidget {
     required this.budgetSeconds,
     required this.incrementSeconds,
     required this.enabled,
-    required this.onBudgetChanged,
-    required this.onIncrementChanged,
+    required this.onChanged,
   });
 
   final BudgetConfig config;
   final double budgetSeconds;
   final double incrementSeconds;
   final bool enabled;
-  final ValueChanged<double> onBudgetChanged;
-  final ValueChanged<double> onIncrementChanged;
+  final void Function(double, double) onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -288,15 +220,22 @@ class _BudgetPanel extends StatelessWidget {
     final hasIncrementRange =
         config.maxIncrementSeconds > config.minIncrementSeconds;
 
+    final presets = config.presets.where(
+      (p) =>
+          p.budget >= config.minBudgetSeconds &&
+          p.budget <= config.maxBudgetSeconds &&
+          p.increment >= config.minIncrementSeconds &&
+          p.increment <= config.maxIncrementSeconds,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Preset pairs: each chip sets both sliders.
-        if (config.presets.isNotEmpty) ...[
+        if (presets.isNotEmpty) ...[
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: config.presets.map((p) {
+            children: presets.map((p) {
               final label = p.increment > 0
                   ? '${_formatDuration(p.budget)}+${p.increment}s'
                   : _formatDuration(p.budget);
@@ -307,8 +246,7 @@ class _BudgetPanel extends StatelessWidget {
                     incrementSeconds.round() == p.increment,
                 onSelected: enabled
                     ? (_) {
-                        onBudgetChanged(p.budget.toDouble());
-                        onIncrementChanged(p.increment.toDouble());
+                        onChanged(p.budget.toDouble(), p.increment.toDouble());
                       }
                     : null,
               );
@@ -319,19 +257,20 @@ class _BudgetPanel extends StatelessWidget {
 
         // Bank slider.
         Text('Bank', style: textTheme.labelMedium),
-        Slider(
-          min: config.minBudgetSeconds.toDouble(),
-          max: config.maxBudgetSeconds.toDouble(),
-          value: budgetSeconds.clamp(
-            config.minBudgetSeconds.toDouble(),
-            config.maxBudgetSeconds.toDouble(),
+        if (config.maxBudgetSeconds > config.minBudgetSeconds)
+          Slider(
+            min: config.minBudgetSeconds.toDouble(),
+            max: config.maxBudgetSeconds.toDouble(),
+            value: budgetSeconds.clamp(
+              config.minBudgetSeconds.toDouble(),
+              config.maxBudgetSeconds.toDouble(),
+            ),
+            divisions: _sliderDivisions(
+              config.minBudgetSeconds,
+              config.maxBudgetSeconds,
+            ),
+            onChanged: enabled ? (v) => onChanged(v, incrementSeconds) : null,
           ),
-          divisions: _sliderDivisions(
-            config.minBudgetSeconds,
-            config.maxBudgetSeconds,
-          ),
-          onChanged: enabled ? onBudgetChanged : null,
-        ),
         Center(
           child: Text(
             _formatDuration(budgetSeconds.round()),
@@ -351,7 +290,7 @@ class _BudgetPanel extends StatelessWidget {
               config.maxIncrementSeconds.toDouble(),
             ),
             divisions: config.maxIncrementSeconds - config.minIncrementSeconds,
-            onChanged: enabled ? onIncrementChanged : null,
+            onChanged: enabled ? (v) => onChanged(budgetSeconds, v) : null,
           ),
           Center(
             child: Text(
@@ -379,6 +318,7 @@ class _BudgetPanel extends StatelessWidget {
 /// Number of discrete steps for a slider spanning [min]–[max] seconds.
 int _sliderDivisions(int min, int max) {
   final range = max - min;
+  if (range < 30) return range;
   if (range <= 300) return range ~/ 30;
   if (range <= 7200) return range ~/ 60;
   if (range <= 86400) return range ~/ 1800;

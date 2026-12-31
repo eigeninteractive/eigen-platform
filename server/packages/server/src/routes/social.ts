@@ -62,7 +62,7 @@ export function registerSocialRoutes(app: EngineApp, ctx: RouteContext): void {
     async (c) => {
       const { limit, cursor } = c.req.valid("query");
       const page = await friendsOpenGames(ctx.d1(c.env), c.var.auth.user.id, limit, decodeOptionalCursor(cursor));
-      return c.json({ games: page.rows.map(gameSummaryOf), nextCursor: page.nextCursor }, 200);
+      return c.json({ games: page.rows.map((g) => gameSummaryOf(g, c.var.auth.user.id)), nextCursor: page.nextCursor }, 200);
     },
   );
 

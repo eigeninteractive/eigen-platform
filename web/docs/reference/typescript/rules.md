@@ -127,7 +127,7 @@ Defined in: [server/packages/rules/src/portable-schema.ts:66](https://github.com
 
 ### ApplyActionArgs
 
-Defined in: [server/packages/rules/src/contract.ts:122](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L122)
+Defined in: [server/packages/rules/src/contract.ts:137](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L137)
 
 #### Extends
 
@@ -149,7 +149,7 @@ Defined in: [server/packages/rules/src/contract.ts:122](https://github.com/eigen
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L113)
+Defined in: [server/packages/rules/src/contract.ts:128](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L128)
 
 ###### Inherited from
 
@@ -161,7 +161,7 @@ Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigen
 data: TAction;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:125](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L125)
+Defined in: [server/packages/rules/src/contract.ts:140](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L140)
 
 ##### pending
 
@@ -169,7 +169,7 @@ Defined in: [server/packages/rules/src/contract.ts:125](https://github.com/eigen
 pending: number[];
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:124](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L124)
+Defined in: [server/packages/rules/src/contract.ts:139](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L139)
 
 ##### playerIndex
 
@@ -177,7 +177,7 @@ Defined in: [server/packages/rules/src/contract.ts:124](https://github.com/eigen
 playerIndex: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:126](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L126)
+Defined in: [server/packages/rules/src/contract.ts:141](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L141)
 
 ##### rng
 
@@ -185,7 +185,7 @@ Defined in: [server/packages/rules/src/contract.ts:126](https://github.com/eigen
 rng: Rng;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:128](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L128)
+Defined in: [server/packages/rules/src/contract.ts:143](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L143)
 
 Deterministic per-transition RNG. See [Rng](#rng-4).
 
@@ -195,13 +195,13 @@ Deterministic per-transition RNG. See [Rng](#rng-4).
 state: TState;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:123](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L123)
+Defined in: [server/packages/rules/src/contract.ts:138](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L138)
 
 ***
 
 ### ApplyLifecycleArgs
 
-Defined in: [server/packages/rules/src/contract.ts:140](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L140)
+Defined in: [server/packages/rules/src/contract.ts:155](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L155)
 
 #### Extends
 
@@ -222,7 +222,7 @@ Defined in: [server/packages/rules/src/contract.ts:140](https://github.com/eigen
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L113)
+Defined in: [server/packages/rules/src/contract.ts:128](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L128)
 
 ###### Inherited from
 
@@ -234,7 +234,7 @@ Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigen
 data: LifecycleAction;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:149](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L149)
+Defined in: [server/packages/rules/src/contract.ts:160](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L160)
 
 ##### pending
 
@@ -242,12 +242,10 @@ Defined in: [server/packages/rules/src/contract.ts:149](https://github.com/eigen
 pending: number[];
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:146](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L146)
+Defined in: [server/packages/rules/src/contract.ts:159](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L159)
 
-Seats awaiting an action. For `timeout` these are exactly the seats that
-ran out of time, so resolve the whole set in one envelope (you may declare a
-draw). For `forfeit`/`autoForfeit`, the target seat is in
-`data.playerIndex`.
+All outstanding responses. For timeout, data.expired identifies the
+affected subset. For a forfeit, data.playerIndex identifies the actor.
 
 ##### rng
 
@@ -255,7 +253,7 @@ draw). For `forfeit`/`autoForfeit`, the target seat is in
 rng: Rng;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:151](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L151)
+Defined in: [server/packages/rules/src/contract.ts:162](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L162)
 
 Deterministic per-transition RNG. See [Rng](#rng-4).
 
@@ -265,23 +263,13 @@ Deterministic per-transition RNG. See [Rng](#rng-4).
 state: TState;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:141](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L141)
-
-##### type
-
-```ts
-type: LifecycleType;
-```
-
-Defined in: [server/packages/rules/src/contract.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L148)
-
-The trigger, always equal to `data.type`.
+Defined in: [server/packages/rules/src/contract.ts:156](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L156)
 
 ***
 
 ### BotActionArgs
 
-Defined in: [server/packages/rules/src/contract.ts:271](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L271)
+Defined in: [server/packages/rules/src/contract.ts:282](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L282)
 
 A seated engine bot's turn to move, passed to the matching entry in
 [GameRules.botActions](#botactions). The brain runs inside the game's Durable
@@ -313,7 +301,7 @@ pure (replay uses the recorded action, never re-runs the brain).
 botConfig: JsonObject;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:273](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L273)
+Defined in: [server/packages/rules/src/contract.ts:284](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L284)
 
 ##### config
 
@@ -321,7 +309,7 @@ Defined in: [server/packages/rules/src/contract.ts:273](https://github.com/eigen
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L113)
+Defined in: [server/packages/rules/src/contract.ts:128](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L128)
 
 ###### Inherited from
 
@@ -333,7 +321,7 @@ Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigen
 observation: ObservationSlice<TObservation>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:272](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L272)
+Defined in: [server/packages/rules/src/contract.ts:283](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L283)
 
 ##### playerIndex
 
@@ -341,7 +329,7 @@ Defined in: [server/packages/rules/src/contract.ts:272](https://github.com/eigen
 playerIndex: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:274](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L274)
+Defined in: [server/packages/rules/src/contract.ts:285](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L285)
 
 ##### rng
 
@@ -349,13 +337,13 @@ Defined in: [server/packages/rules/src/contract.ts:274](https://github.com/eigen
 rng: Rng;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:275](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L275)
+Defined in: [server/packages/rules/src/contract.ts:286](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L286)
 
 ***
 
 ### BotSeatableArgs
 
-Defined in: [server/packages/rules/src/contract.ts:244](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L244)
+Defined in: [server/packages/rules/src/contract.ts:255](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L255)
 
 A candidate bot seating, passed to [GameRules.botSeatable](#botseatable).
 `gameConfig` is parsed against the game's version schema; `botConfig` is the
@@ -376,7 +364,7 @@ schemas, so it stays opaque.
 botConfig: JsonObject;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:246](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L246)
+Defined in: [server/packages/rules/src/contract.ts:257](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L257)
 
 ##### gameConfig
 
@@ -384,13 +372,13 @@ Defined in: [server/packages/rules/src/contract.ts:246](https://github.com/eigen
 gameConfig: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:245](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L245)
+Defined in: [server/packages/rules/src/contract.ts:256](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L256)
 
 ***
 
 ### ComputeObservationArgs
 
-Defined in: [server/packages/rules/src/contract.ts:170](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L170)
+Defined in: [server/packages/rules/src/contract.ts:181](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L181)
 
 #### Extends
 
@@ -412,7 +400,7 @@ Defined in: [server/packages/rules/src/contract.ts:170](https://github.com/eigen
 cause: TransitionCause<TAction>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L182)
+Defined in: [server/packages/rules/src/contract.ts:193](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L193)
 
 What produced `state`. See [TransitionCause](#transitioncause). Shared across the
 per-seat fan-out; per-seat filtering of what it reveals is this hook's
@@ -424,7 +412,7 @@ job.
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L113)
+Defined in: [server/packages/rules/src/contract.ts:128](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L128)
 
 ###### Inherited from
 
@@ -436,7 +424,7 @@ Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigen
 isReplay: boolean;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:185](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L185)
+Defined in: [server/packages/rules/src/contract.ts:196](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L196)
 
 TRUE only when projecting a finished game for replay, where hidden-info games
 may reveal opponent state.
@@ -447,7 +435,7 @@ may reveal opponent state.
 participantCount: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:178](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L178)
+Defined in: [server/packages/rules/src/contract.ts:189](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L189)
 
 ##### pending
 
@@ -455,7 +443,7 @@ Defined in: [server/packages/rules/src/contract.ts:178](https://github.com/eigen
 pending: number[];
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L172)
+Defined in: [server/packages/rules/src/contract.ts:183](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L183)
 
 ##### playerIndex
 
@@ -463,7 +451,7 @@ Defined in: [server/packages/rules/src/contract.ts:172](https://github.com/eigen
 playerIndex: number | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:177](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L177)
+Defined in: [server/packages/rules/src/contract.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L188)
 
 The seat this projection is for, or `null` for a viewer (a non-participant
 replaying a public game). A viewer projection only ever occurs with
@@ -476,13 +464,13 @@ full post-game view for it.
 state: TState;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:171](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L171)
+Defined in: [server/packages/rules/src/contract.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L182)
 
 ***
 
 ### ContentForCreateArgs
 
-Defined in: [server/packages/rules/src/contract.ts:257](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L257)
+Defined in: [server/packages/rules/src/contract.ts:268](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L268)
 
 Input to the pure commercial-content extraction hook.
 
@@ -500,13 +488,13 @@ Input to the pure commercial-content extraction hook.
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:258](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L258)
+Defined in: [server/packages/rules/src/contract.ts:269](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L269)
 
 ***
 
 ### ContentForCreateResult
 
-Defined in: [server/packages/rules/src/contract.ts:250](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L250)
+Defined in: [server/packages/rules/src/contract.ts:261](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L261)
 
 A game-owned content resource selected by validated creation config.
 
@@ -518,7 +506,7 @@ A game-owned content resource selected by validated creation config.
 collection: string;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:251](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L251)
+Defined in: [server/packages/rules/src/contract.ts:262](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L262)
 
 ##### id
 
@@ -526,7 +514,7 @@ Defined in: [server/packages/rules/src/contract.ts:251](https://github.com/eigen
 id: string;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:252](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L252)
+Defined in: [server/packages/rules/src/contract.ts:263](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L263)
 
 ##### ownership
 
@@ -534,73 +522,40 @@ Defined in: [server/packages/rules/src/contract.ts:252](https://github.com/eigen
 ownership: "creator" | "eachParticipant" | "viewer";
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:253](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L253)
+Defined in: [server/packages/rules/src/contract.ts:264](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L264)
 
 ***
 
-### Envelope
+### DecisionOptions
 
-Defined in: [server/packages/rules/src/contract.ts:81](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L81)
+Defined in: [server/packages/rules/src/contract.ts:79](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L79)
 
-The result of advancing the game by one transition: the return of
-`initialState`, `applyAction`, and `applyLifecycle`.
-
-#### Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| <a id="type-parameter-tstate-3"></a> `TState` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
+Timing for a fresh decision. Omit seconds to use the game timing, or
+pass null to leave it untimed. Optional actors never drain a bank.
 
 #### Properties
 
-##### outcome?
+##### optional?
 
 ```ts
-outcome?: OutcomeEntry[];
+optional?: number[];
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:89](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L89)
+Defined in: [server/packages/rules/src/contract.ts:81](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L81)
 
-Present **only** when the game ends. Absent/undefined means ongoing.
-
-##### pendingPlayers
+##### seconds?
 
 ```ts
-pendingPlayers: number[];
+seconds?: number | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:87](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L87)
-
-0-based seats that may act next. Empty ⇒ game over.
-
-##### state
-
-```ts
-state: TState;
-```
-
-Defined in: [server/packages/rules/src/contract.ts:85](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L85)
-
-New pure game payload (board, deck, fog…). Never carries whose-turn or
-winner info; those are engine-owned fields. Must match the game's
-`schemaVersion` schema, which the engine validates before committing.
-
-##### turnSeconds?
-
-```ts
-turnSeconds?: number;
-```
-
-Defined in: [server/packages/rules/src/contract.ts:92](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L92)
-
-Optional per-action deadline override for *this action only* (does not
-touch any player's bank). Omit to use the game's configured timing.
+Defined in: [server/packages/rules/src/contract.ts:80](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L80)
 
 ***
 
 ### GameModule
 
-Defined in: [server/packages/rules/src/contract.ts:422](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L422)
+Defined in: [server/packages/rules/src/contract.ts:434](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L434)
 
 The complete game-specific surface: the same-named twin of the Dart
 `GameModule` (whose extras are client-only creation/about UI). Implement
@@ -617,7 +572,7 @@ branches on version.
 versions: Record<number, AnyGameRules>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:431](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L431)
+Defined in: [server/packages/rules/src/contract.ts:443](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L443)
 
 The [GameRules](#gamerules) units keyed by `schemaVersion`: exactly the
 contiguous prefix `1..latest` this build ships. New games always use the
@@ -632,7 +587,7 @@ each payload with the same entry's schemas before invoking its hooks.
 
 ### GameRules
 
-Defined in: [server/packages/rules/src/contract.ts:314](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L314)
+Defined in: [server/packages/rules/src/contract.ts:326](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L326)
 
 Everything one `schemaVersion` of a game needs: the payload contracts plus
 all hooks, narrowly typed to that version's shapes.
@@ -649,7 +604,7 @@ change incompatibly, ship a new `GameRules` under the next version key
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| <a id="type-parameter-tstate-4"></a> `TState` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
+| <a id="type-parameter-tstate-3"></a> `TState` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
 | <a id="type-parameter-tobservation-1"></a> `TObservation` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
 | <a id="type-parameter-taction-2"></a> `TAction` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
 | <a id="type-parameter-tconfig-6"></a> `TConfig` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
@@ -662,7 +617,7 @@ change incompatibly, ship a new `GameRules` under the next version key
 botActions?: Record<string, BotAction<TAction, TObservation, TConfig>>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:393](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L393)
+Defined in: [server/packages/rules/src/contract.ts:405](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L405)
 
 Optional: the in-DO bot brains, **keyed by bot username**. When a
 seated `engine`-type bot's turn starts, the engine resolves its registry
@@ -682,7 +637,7 @@ rejected exactly like a human's, so a buggy brain fails that seat's turn
 schemas: GameSchemas<TState, TObservation, TAction, TConfig>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:316](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L316)
+Defined in: [server/packages/rules/src/contract.ts:328](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L328)
 
 The payload contracts for this version.
 
@@ -694,7 +649,7 @@ The payload contracts for this version.
 applyAction(args): Envelope<TState>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:327](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L327)
+Defined in: [server/packages/rules/src/contract.ts:339](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L339)
 
 Apply a player's move. The engine has already confirmed it is this
 seat's turn at the expected version, so do not re-check turn order. Only
@@ -718,7 +673,7 @@ bug and surfaces as a server error.
 applyLifecycle(args): Envelope<TState>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:334](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L334)
+Defined in: [server/packages/rules/src/contract.ts:346](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L346)
 
 Resolve a lifecycle action (`forfeit`/`timeout`) into an envelope.
 Lifecycle actions operate on the game from outside its rules. They may
@@ -742,7 +697,7 @@ it cannot be "illegal"; it always resolves.
 botSeatable(args): boolean;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:375](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L375)
+Defined in: [server/packages/rules/src/contract.ts:387](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L387)
 
 Decide whether a bot's declared capabilities (`botConfig`) support a
 game with `gameConfig`. The engine gates seating on this before
@@ -765,14 +720,14 @@ Return `true` to allow.
 computeObservation(args): ObservationSlice<TObservation>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:342](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L342)
+Defined in: [server/packages/rules/src/contract.ts:354](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L354)
 
 Project the state into one seat's view, including what that seat may
 see of the transition that produced it (`args.cause`), so the client can
 animate. Perfect-info games can use the `passthroughObservation` helper
-(which ignores the cause). What this hook reveals also implicitly sets
-the simultaneous-move policy: a stale submission survives exactly while
-the acting seat's projected view is unchanged (the same-view rule).
+(which ignores the cause). Within a continued collection, a still-required
+seat can answer against an older version only if its projected data
+and pending seats are unchanged (the same-view rule).
 
 ###### Parameters
 
@@ -790,7 +745,7 @@ the acting seat's projected view is unchanged (the same-view rule).
 contentForCreate?(args): readonly ContentForCreateResult[];
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:380](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L380)
+Defined in: [server/packages/rules/src/contract.ts:392](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L392)
 
 Optional commercial content selected by this version's validated config.
 The engine resolves ownership; this hook never sees accounts, purchases,
@@ -812,7 +767,7 @@ readonly [`ContentForCreateResult`](#contentforcreateresult)[]
 initialState(args): Envelope<TState>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:320](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L320)
+Defined in: [server/packages/rules/src/contract.ts:332](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L332)
 
 Starting envelope. Draw any setup randomness (deck shuffle, first
 player…) from `args.rng`.
@@ -833,7 +788,7 @@ player…) from `args.rng`.
 playerLimits(args): PlayerLimits;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:355](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L355)
+Defined in: [server/packages/rules/src/contract.ts:367](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L367)
 
 Declare how many seats a game with this config may have. The engine
 derives the bounds here and validates the caller's chosen `minPlayers`/
@@ -863,7 +818,7 @@ the create dialog; a disagreement is refused rather than coerced.
 ratingPool(args): string | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:369](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L369)
+Defined in: [server/packages/rules/src/contract.ts:381](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L381)
 
 Decide whether, and in which pool, a game with these settings is
 rated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
@@ -888,7 +843,7 @@ the Rated/Casual toggle and send the same value.
 timingOptions(args): readonly TimingOption[];
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:361](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L361)
+Defined in: [server/packages/rules/src/contract.ts:373](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L373)
 
 Declare every timing band this config accepts. The engine validates a
 create against these versioned rules after parsing config; the Flutter
@@ -909,7 +864,7 @@ readonly [`TimingOption`](#timingoption)[]
 
 ### GameSchemas
 
-Defined in: [server/packages/rules/src/contract.ts:291](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L291)
+Defined in: [server/packages/rules/src/contract.ts:303](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L303)
 
 The declarative payload contracts for one `schemaVersion`: the Standard
 Schemas the engine uses to parse (and validate) every game payload crossing
@@ -923,7 +878,7 @@ bug.
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| <a id="type-parameter-tstate-5"></a> `TState` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
+| <a id="type-parameter-tstate-4"></a> `TState` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
 | <a id="type-parameter-tobservation-2"></a> `TObservation` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
 | <a id="type-parameter-taction-3"></a> `TAction` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
 | <a id="type-parameter-tconfig-7"></a> `TConfig` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
@@ -936,7 +891,7 @@ bug.
 action: GamePayloadSchema<TAction>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:297](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L297)
+Defined in: [server/packages/rules/src/contract.ts:309](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L309)
 
 A player move's `data`, as submitted by clients and bots.
 
@@ -946,7 +901,7 @@ A player move's `data`, as submitted by clients and bots.
 config: GamePayloadSchema<TConfig>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:299](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L299)
+Defined in: [server/packages/rules/src/contract.ts:311](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L311)
 
 The per-instance creation config stored on the game.
 
@@ -956,7 +911,7 @@ The per-instance creation config stored on the game.
 observation: GamePayloadSchema<TObservation>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:295](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L295)
+Defined in: [server/packages/rules/src/contract.ts:307](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L307)
 
 One participant's projected view, as returned by `computeObservation`.
 
@@ -966,7 +921,7 @@ One participant's projected view, as returned by `computeObservation`.
 state: GamePayloadSchema<TState>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:293](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L293)
+Defined in: [server/packages/rules/src/contract.ts:305](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L305)
 
 The pure game payload stored per transition.
 
@@ -974,7 +929,7 @@ The pure game payload stored per transition.
 
 ### InitialStateArgs
 
-Defined in: [server/packages/rules/src/contract.ts:116](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L116)
+Defined in: [server/packages/rules/src/contract.ts:131](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L131)
 
 #### Extends
 
@@ -994,7 +949,7 @@ Defined in: [server/packages/rules/src/contract.ts:116](https://github.com/eigen
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L113)
+Defined in: [server/packages/rules/src/contract.ts:128](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L128)
 
 ###### Inherited from
 
@@ -1006,7 +961,7 @@ Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigen
 playerCount: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L119)
+Defined in: [server/packages/rules/src/contract.ts:134](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L134)
 
 ##### rng
 
@@ -1014,7 +969,7 @@ Defined in: [server/packages/rules/src/contract.ts:119](https://github.com/eigen
 rng: Rng;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:118](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L118)
+Defined in: [server/packages/rules/src/contract.ts:133](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L133)
 
 Deterministic RNG for this transition. See [Rng](#rng-4).
 
@@ -1041,7 +996,7 @@ implicit index signature this constraint relies on.
 
 ### ObservationSlice
 
-Defined in: [server/packages/rules/src/contract.ts:96](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L96)
+Defined in: [server/packages/rules/src/contract.ts:111](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L111)
 
 One participant's view of the state, produced by `computeObservation`.
 
@@ -1059,7 +1014,7 @@ One participant's view of the state, produced by `computeObservation`.
 data: TObservation;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:98](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L98)
+Defined in: [server/packages/rules/src/contract.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L113)
 
 What this seat is permitted to see.
 
@@ -1069,9 +1024,9 @@ What this seat is permitted to see.
 pendingPlayers: number[];
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:103](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L103)
+Defined in: [server/packages/rules/src/contract.ts:118](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L118)
 
-Pending set as this seat sees it. May be narrowed from the true set for
+Required responders as this seat sees them. May be narrowed from the true set for
 hidden-info games (e.g. a Nope window, or a simultaneous-commit round
 where revealing that the opponent moved would leak information). It must
 stay truthful about the seat *itself*, which the engine enforces.
@@ -1080,7 +1035,7 @@ stay truthful about the seat *itself*, which the engine enforces.
 
 ### PlayerLimits
 
-Defined in: [server/packages/rules/src/contract.ts:191](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L191)
+Defined in: [server/packages/rules/src/contract.ts:202](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L202)
 
 The rules-authoritative player bounds for one config, returned by
 [GameRules.playerLimits](#playerlimits). `maxPlayers` must be at least `minPlayers`;
@@ -1094,7 +1049,7 @@ a fixed-size game returns the same number twice.
 maxPlayers: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:195](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L195)
+Defined in: [server/packages/rules/src/contract.ts:206](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L206)
 
 Most seats this config can be played with.
 
@@ -1104,7 +1059,7 @@ Most seats this config can be played with.
 minPlayers: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:193](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L193)
+Defined in: [server/packages/rules/src/contract.ts:204](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L204)
 
 Fewest seats this config can be played with.
 
@@ -1112,7 +1067,7 @@ Fewest seats this config can be played with.
 
 ### PlayerLimitsArgs
 
-Defined in: [server/packages/rules/src/contract.ts:201](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L201)
+Defined in: [server/packages/rules/src/contract.ts:212](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L212)
 
 A create's chosen config, passed to [GameRules.playerLimits](#playerlimits).
 `config` is already parsed against the requested version's config schema, so
@@ -1132,7 +1087,7 @@ a config-driven bound (a "4 or 6 players" choice) can read it directly.
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:202](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L202)
+Defined in: [server/packages/rules/src/contract.ts:213](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L213)
 
 ***
 
@@ -1168,7 +1123,7 @@ What the profile requires instead.
 
 ### RatingPoolArgs
 
-Defined in: [server/packages/rules/src/contract.ts:230](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L230)
+Defined in: [server/packages/rules/src/contract.ts:241](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L241)
 
 The chosen game settings, passed to [GameRules.ratingPool](#ratingpool) at
 creation so the game can decide its rating pool (or that the game is
@@ -1189,7 +1144,7 @@ schema.
 access: GameAccess;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:231](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L231)
+Defined in: [server/packages/rules/src/contract.ts:242](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L242)
 
 ##### budgetSeconds
 
@@ -1197,7 +1152,7 @@ Defined in: [server/packages/rules/src/contract.ts:231](https://github.com/eigen
 budgetSeconds: number | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:233](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L233)
+Defined in: [server/packages/rules/src/contract.ts:244](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L244)
 
 ##### config
 
@@ -1205,7 +1160,7 @@ Defined in: [server/packages/rules/src/contract.ts:233](https://github.com/eigen
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:237](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L237)
+Defined in: [server/packages/rules/src/contract.ts:248](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L248)
 
 ##### incrementSeconds
 
@@ -1213,7 +1168,7 @@ Defined in: [server/packages/rules/src/contract.ts:237](https://github.com/eigen
 incrementSeconds: number | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:234](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L234)
+Defined in: [server/packages/rules/src/contract.ts:245](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L245)
 
 ##### maxPlayers
 
@@ -1221,7 +1176,7 @@ Defined in: [server/packages/rules/src/contract.ts:234](https://github.com/eigen
 maxPlayers: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:236](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L236)
+Defined in: [server/packages/rules/src/contract.ts:247](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L247)
 
 ##### minPlayers
 
@@ -1229,7 +1184,7 @@ Defined in: [server/packages/rules/src/contract.ts:236](https://github.com/eigen
 minPlayers: number;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:235](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L235)
+Defined in: [server/packages/rules/src/contract.ts:246](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L246)
 
 ##### turnSeconds
 
@@ -1237,7 +1192,7 @@ Defined in: [server/packages/rules/src/contract.ts:235](https://github.com/eigen
 turnSeconds: number | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:232](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L232)
+Defined in: [server/packages/rules/src/contract.ts:243](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L243)
 
 ***
 
@@ -1270,7 +1225,7 @@ Defined in: [server/packages/rules/src/contract.ts:54](https://github.com/eigeni
 
 ### TimingOptionsArgs
 
-Defined in: [server/packages/rules/src/contract.ts:222](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L222)
+Defined in: [server/packages/rules/src/contract.ts:233](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L233)
 
 #### Type Parameters
 
@@ -1286,7 +1241,7 @@ Defined in: [server/packages/rules/src/contract.ts:222](https://github.com/eigen
 config: TConfig;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:223](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L223)
+Defined in: [server/packages/rules/src/contract.ts:234](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L234)
 
 ## Type Aliases
 
@@ -1326,7 +1281,7 @@ Who performed a logged action.
 type AnyGameRules = GameRules<any, any, any, any>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:412](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L412)
+Defined in: [server/packages/rules/src/contract.ts:424](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L424)
 
 A [GameRules](#gamerules) unit with its payload types erased: the type of a rules
 entry once it is stored in a [GameModule.versions](#versions) registry that holds
@@ -1347,13 +1302,14 @@ with no `as`-cast, because `any` disables the variance check at this seam.
 ### BotAction
 
 ```ts
-type BotAction<TAction, TObservation, TConfig> = (args) => TAction;
+type BotAction<TAction, TObservation, TConfig> = (args) => TAction | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:280](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L280)
+Defined in: [server/packages/rules/src/contract.ts:292](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L292)
 
 One engine bot's move function: the value type in
-[GameRules.botActions](#botactions).
+[GameRules.botActions](#botactions). An optional actor may return null to decline
+without a transition.
 
 #### Type Parameters
 
@@ -1371,7 +1327,73 @@ One engine bot's move function: the value type in
 
 #### Returns
 
-`TAction`
+`TAction` \| `null`
+
+***
+
+### Decision
+
+```ts
+type Decision = {
+  required: number[];
+} & (
+  | DecisionOptions & {
+  continuing?: false;
+}
+  | {
+  continuing: true;
+  optional?: number[];
+  seconds?: never;
+});
+```
+
+Defined in: [server/packages/rules/src/contract.ts:85](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L85)
+
+A fresh decision or the remaining obligations of the current one.
+
+#### Type Declaration
+
+##### required
+
+```ts
+required: number[];
+```
+
+***
+
+### Envelope
+
+```ts
+type Envelope<TState> = {
+  state: TState;
+} & (
+  | {
+  next: Decision;
+  outcome?: never;
+}
+  | {
+  next?: never;
+  outcome: OutcomeEntry[];
+});
+```
+
+Defined in: [server/packages/rules/src/contract.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L108)
+
+Each transition either asks for a decision or finishes with one result per seat.
+
+#### Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-tstate-5"></a> `TState` *extends* [`JsonObject`](#jsonobject) | [`JsonObject`](#jsonobject) |
+
+#### Type Declaration
+
+##### state
+
+```ts
+state: TState;
+```
 
 ***
 
@@ -1438,6 +1460,7 @@ survives serialization.
 ```ts
 type LifecycleAction =
   | {
+  expired: number[];
   type: "timeout";
 }
   | {
@@ -1446,22 +1469,22 @@ type LifecycleAction =
 };
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:138](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L138)
+Defined in: [server/packages/rules/src/contract.ts:153](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L153)
 
 The engine-constructed payload of a lifecycle action, recorded verbatim in
 the action log (with `kind = 'lifecycle'`). Engine-owned and
 version-independent: every game gets these transitions for free, without
 declaring them in its schemas. `forfeit` carries the forfeiting seat (a
 voluntary resign); `autoForfeit` is the engine-driven variant (account
-purge); `timeout` carries no seat, and the affected seats are
-[ApplyLifecycleArgs.pending](#pending-1).
+purge). A timeout records the expired banks, all required seats for a
+shared deadline, or an empty list when a reaction window closes.
 
 ***
 
 ### LifecycleType
 
 ```ts
-type LifecycleType = "timeout" | "forfeit" | "autoForfeit";
+type LifecycleType = LifecycleAction["type"];
 ```
 
 Defined in: [server/packages/rules/src/contract.ts:25](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L25)
@@ -1565,7 +1588,7 @@ type TimingOption =
 };
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L211)
+Defined in: [server/packages/rules/src/contract.ts:222](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L222)
 
 One server-authoritative timing band accepted when creating a game.
 
@@ -1592,7 +1615,7 @@ type TransitionCause<TAction> =
   | null;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:168](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L168)
+Defined in: [server/packages/rules/src/contract.ts:179](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L179)
 
 The action that produced the state being projected: a `game` action
 (`applyAction`), a `lifecycle` action (`applyLifecycle`), or `null` for
@@ -1621,7 +1644,7 @@ them as animation only when it has the frame's predecessor, and as static
 function assertPortableSchema(schema, label): void;
 ```
 
-Defined in: [server/packages/rules/src/portable-schema.ts:175](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L175)
+Defined in: [server/packages/rules/src/portable-schema.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L184)
 
 Throw [PortableSchemaError](#portableschemaerror) unless `schema` is inside the profile.
 
@@ -1635,6 +1658,75 @@ Throw [PortableSchemaError](#portableschemaerror) unless `schema` is inside the 
 #### Returns
 
 `void`
+
+***
+
+### collect()
+
+```ts
+function collect(required, options?): Decision;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:93](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L93)
+
+Each named actor owes a response.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `required` | `number`[] |
+| `options?` | [`DecisionOptions`](#decisionoptions) |
+
+#### Returns
+
+[`Decision`](#decision)
+
+***
+
+### continueWith()
+
+```ts
+function continueWith(required, optional?): Decision;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:103](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L103)
+
+Preserve the clock while narrowing the outstanding and optional sets.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `required` | `number`[] |
+| `optional?` | `number`[] |
+
+#### Returns
+
+[`Decision`](#decision)
+
+***
+
+### open()
+
+```ts
+function open(optional, options?): Decision;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:98](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L98)
+
+A race or interrupt window. No individual owes a response.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `optional` | `number`[] |
+| `options?` | `Pick`\<[`DecisionOptions`](#decisionoptions), `"seconds"`\> |
+
+#### Returns
+
+[`Decision`](#decision)
 
 ***
 
@@ -1697,3 +1789,26 @@ build at a time is miserable.
 #### Returns
 
 [`PortableSchemaViolation`](#portableschemaviolation)[]
+
+***
+
+### turn()
+
+```ts
+function turn(seat, options?): Decision;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:88](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L88)
+
+One actor owes a move.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `seat` | `number` |
+| `options?` | [`DecisionOptions`](#decisionoptions) |
+
+#### Returns
+
+[`Decision`](#decision)

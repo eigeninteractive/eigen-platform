@@ -125,27 +125,21 @@ final class GameRulesFamily extends $Family
 
 /// The parsed game config, produced once from the immutable config payload.
 ///
-/// Config is set at creation and never mutated, so this is long-lived and
-/// stands apart from the per-frame [GameFrame]. Erased to [Object] here - the
-/// game casts to its concrete type.
+/// The resolved rules unit restores its concrete type when rendering.
 
 @ProviderFor(gameConfig)
 final gameConfigProvider = GameConfigFamily._();
 
 /// The parsed game config, produced once from the immutable config payload.
 ///
-/// Config is set at creation and never mutated, so this is long-lived and
-/// stands apart from the per-frame [GameFrame]. Erased to [Object] here - the
-/// game casts to its concrete type.
+/// The resolved rules unit restores its concrete type when rendering.
 
 final class GameConfigProvider
     extends $FunctionalProvider<AsyncValue<Object>, Object, FutureOr<Object>>
     with $FutureModifier<Object>, $FutureProvider<Object> {
   /// The parsed game config, produced once from the immutable config payload.
   ///
-  /// Config is set at creation and never mutated, so this is long-lived and
-  /// stands apart from the per-frame [GameFrame]. Erased to [Object] here - the
-  /// game casts to its concrete type.
+  /// The resolved rules unit restores its concrete type when rendering.
   GameConfigProvider._({
     required GameConfigFamily super.from,
     required String super.argument,
@@ -193,9 +187,7 @@ String _$gameConfigHash() => r'6be246f6f929069813046eaa21c2730502538a23';
 
 /// The parsed game config, produced once from the immutable config payload.
 ///
-/// Config is set at creation and never mutated, so this is long-lived and
-/// stands apart from the per-frame [GameFrame]. Erased to [Object] here - the
-/// game casts to its concrete type.
+/// The resolved rules unit restores its concrete type when rendering.
 
 final class GameConfigFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Object>, String> {
@@ -210,9 +202,7 @@ final class GameConfigFamily extends $Family
 
   /// The parsed game config, produced once from the immutable config payload.
   ///
-  /// Config is set at creation and never mutated, so this is long-lived and
-  /// stands apart from the per-frame [GameFrame]. Erased to [Object] here - the
-  /// game casts to its concrete type.
+  /// The resolved rules unit restores its concrete type when rendering.
 
   GameConfigProvider call({required String gameId}) =>
       GameConfigProvider._(argument: gameId, from: this);
@@ -221,41 +211,25 @@ final class GameConfigFamily extends $Family
   String toString() => r'gameConfigProvider';
 }
 
-/// The per-frame [GameFrame] the game renders from.
-///
-/// Null before the game is under way: frames only exist from v0 of an active
-/// game onward, and there is nothing to project in the waiting room or after an
-/// abort.
-///
-/// The parsed config is intentionally not part of this; consume it separately
-/// via [gameConfig].
+/// Decode each version's current and previous frames once for rendering.
 
 @ProviderFor(gameFrame)
 final gameFrameProvider = GameFrameFamily._();
 
-/// The per-frame [GameFrame] the game renders from.
-///
-/// Null before the game is under way: frames only exist from v0 of an active
-/// game onward, and there is nothing to project in the waiting room or after an
-/// abort.
-///
-/// The parsed config is intentionally not part of this; consume it separately
-/// via [gameConfig].
+/// Decode each version's current and previous frames once for rendering.
 
 final class GameFrameProvider
-    extends $FunctionalProvider<GameFrame?, GameFrame?, GameFrame?>
-    with $Provider<GameFrame?> {
-  /// The per-frame [GameFrame] the game renders from.
-  ///
-  /// Null before the game is under way: frames only exist from v0 of an active
-  /// game onward, and there is nothing to project in the waiting room or after an
-  /// abort.
-  ///
-  /// The parsed config is intentionally not part of this; consume it separately
-  /// via [gameConfig].
+    extends
+        $FunctionalProvider<
+          GameFrame<dynamic>?,
+          GameFrame<dynamic>?,
+          GameFrame<dynamic>?
+        >
+    with $Provider<GameFrame<dynamic>?> {
+  /// Decode each version's current and previous frames once for rendering.
   GameFrameProvider._({
     required GameFrameFamily super.from,
-    required String super.argument,
+    required ({String gameId, bool previous}) super.argument,
   }) : super(
          retry: null,
          name: r'gameFrameProvider',
@@ -271,25 +245,26 @@ final class GameFrameProvider
   String toString() {
     return r'gameFrameProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
   @override
-  $ProviderElement<GameFrame?> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<GameFrame<dynamic>?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
-  GameFrame? create(Ref ref) {
-    final argument = this.argument as String;
-    return gameFrame(ref, gameId: argument);
+  GameFrame<dynamic>? create(Ref ref) {
+    final argument = this.argument as ({String gameId, bool previous});
+    return gameFrame(ref, gameId: argument.gameId, previous: argument.previous);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GameFrame? value) {
+  Override overrideWithValue(GameFrame<dynamic>? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<GameFrame?>(value),
+      providerOverride: $SyncValueProvider<GameFrame<dynamic>?>(value),
     );
   }
 
@@ -304,19 +279,16 @@ final class GameFrameProvider
   }
 }
 
-String _$gameFrameHash() => r'2c3bc7b88d6e3f90efbc150c6e975adb2c6d2a16';
+String _$gameFrameHash() => r'f8c851d63f8d7bd2aa7a73574b6973f74c6cb4db';
 
-/// The per-frame [GameFrame] the game renders from.
-///
-/// Null before the game is under way: frames only exist from v0 of an active
-/// game onward, and there is nothing to project in the waiting room or after an
-/// abort.
-///
-/// The parsed config is intentionally not part of this; consume it separately
-/// via [gameConfig].
+/// Decode each version's current and previous frames once for rendering.
 
 final class GameFrameFamily extends $Family
-    with $FunctionalFamilyOverride<GameFrame?, String> {
+    with
+        $FunctionalFamilyOverride<
+          GameFrame<dynamic>?,
+          ({String gameId, bool previous})
+        > {
   GameFrameFamily._()
     : super(
         retry: null,
@@ -326,140 +298,14 @@ final class GameFrameFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The per-frame [GameFrame] the game renders from.
-  ///
-  /// Null before the game is under way: frames only exist from v0 of an active
-  /// game onward, and there is nothing to project in the waiting room or after an
-  /// abort.
-  ///
-  /// The parsed config is intentionally not part of this; consume it separately
-  /// via [gameConfig].
+  /// Decode each version's current and previous frames once for rendering.
 
-  GameFrameProvider call({required String gameId}) =>
-      GameFrameProvider._(argument: gameId, from: this);
+  GameFrameProvider call({required String gameId, bool previous = false}) =>
+      GameFrameProvider._(
+        argument: (gameId: gameId, previous: previous),
+        from: this,
+      );
 
   @override
   String toString() => r'gameFrameProvider';
-}
-
-/// The step from the frame the player last saw to the one on screen now, or
-/// null when there is no step to animate.
-///
-/// This is the input a game animates from, so that "did I render the
-/// predecessor" stops being something every game re-derives in widget state. It
-/// is null exactly when animating would be wrong: a cold load, a rejoin, or the
-/// opening frame, where the cue is history rather than an event and belongs on
-/// screen statically.
-
-@ProviderFor(gameTransition)
-final gameTransitionProvider = GameTransitionFamily._();
-
-/// The step from the frame the player last saw to the one on screen now, or
-/// null when there is no step to animate.
-///
-/// This is the input a game animates from, so that "did I render the
-/// predecessor" stops being something every game re-derives in widget state. It
-/// is null exactly when animating would be wrong: a cold load, a rejoin, or the
-/// opening frame, where the cue is history rather than an event and belongs on
-/// screen statically.
-
-final class GameTransitionProvider
-    extends
-        $FunctionalProvider<GameTransition?, GameTransition?, GameTransition?>
-    with $Provider<GameTransition?> {
-  /// The step from the frame the player last saw to the one on screen now, or
-  /// null when there is no step to animate.
-  ///
-  /// This is the input a game animates from, so that "did I render the
-  /// predecessor" stops being something every game re-derives in widget state. It
-  /// is null exactly when animating would be wrong: a cold load, a rejoin, or the
-  /// opening frame, where the cue is history rather than an event and belongs on
-  /// screen statically.
-  GameTransitionProvider._({
-    required GameTransitionFamily super.from,
-    required String super.argument,
-  }) : super(
-         retry: null,
-         name: r'gameTransitionProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$gameTransitionHash();
-
-  @override
-  String toString() {
-    return r'gameTransitionProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $ProviderElement<GameTransition?> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  GameTransition? create(Ref ref) {
-    final argument = this.argument as String;
-    return gameTransition(ref, gameId: argument);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GameTransition? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<GameTransition?>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is GameTransitionProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$gameTransitionHash() => r'93071bc725434be86c94655b2fc5e3b236fe4dc5';
-
-/// The step from the frame the player last saw to the one on screen now, or
-/// null when there is no step to animate.
-///
-/// This is the input a game animates from, so that "did I render the
-/// predecessor" stops being something every game re-derives in widget state. It
-/// is null exactly when animating would be wrong: a cold load, a rejoin, or the
-/// opening frame, where the cue is history rather than an event and belongs on
-/// screen statically.
-
-final class GameTransitionFamily extends $Family
-    with $FunctionalFamilyOverride<GameTransition?, String> {
-  GameTransitionFamily._()
-    : super(
-        retry: null,
-        name: r'gameTransitionProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// The step from the frame the player last saw to the one on screen now, or
-  /// null when there is no step to animate.
-  ///
-  /// This is the input a game animates from, so that "did I render the
-  /// predecessor" stops being something every game re-derives in widget state. It
-  /// is null exactly when animating would be wrong: a cold load, a rejoin, or the
-  /// opening frame, where the cue is history rather than an event and belongs on
-  /// screen statically.
-
-  GameTransitionProvider call({required String gameId}) =>
-      GameTransitionProvider._(argument: gameId, from: this);
-
-  @override
-  String toString() => r'gameTransitionProvider';
 }

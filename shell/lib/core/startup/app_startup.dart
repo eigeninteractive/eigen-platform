@@ -174,7 +174,7 @@ class _AppStartupState extends ConsumerState<AppStartup> {
   }
 
   void _onAuthStateChange(
-    AsyncValue<AuthStateChange>? _,
+    AsyncValue<AuthStateChange>? previous,
     AsyncValue<AuthStateChange> next,
   ) {
     next.whenOrNull(
@@ -185,8 +185,6 @@ class _AppStartupState extends ConsumerState<AppStartup> {
             if (authState.user case final user?) {
               unawaited(_claimHostedCheckoutReturn());
               unawaited(analytics.identify(user.id));
-              // Segment all metrics by guest vs registered. The upgrade flow
-              // tags the player again after successful registration.
               unawaited(analytics.setAccountType(isGuest: user.isAnonymous));
               // Register this install for push under the now-signed-in user.
               // Driven here (not in the service's one-time initialize) so an
@@ -198,7 +196,18 @@ class _AppStartupState extends ConsumerState<AppStartup> {
           case AuthEvent.signedOut:
             unawaited(analytics.reset());
           case AuthEvent.userUpdated:
-            break;
+            final guest = previous?.value?.user;
+            final user = authState.user;
+            if (guest != null &&
+                guest.isAnonymous &&
+                user != null &&
+                !user.isAnonymous &&
+                guest.id == user.id) {
+              // Registration keeps the player ID, so refresh its existing replica.
+              unawaited(ref.read(syncCoordinatorProvider.notifier).run());
+              unawaited(analytics.guestUpgraded());
+              unawaited(analytics.setAccountType(isGuest: false));
+            }
         }
       },
     );

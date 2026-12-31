@@ -53,6 +53,7 @@ export {
   type RngCase,
   type RngFixtureCaseOptions,
   rngFixtureCase,
+  type TimingOptionsCase,
   type TranscriptCase,
   type TranscriptTransition,
   type TwinFixtureCase,

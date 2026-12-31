@@ -43,7 +43,7 @@ const rules: GameRules = {
     action: schemaOf((v): v is Action => isObject(v) && (v.add === 1 || v.add === 2)),
     config: schemaOf((v): v is Config => isObject(v) && typeof v.target === "number"),
   },
-  initialState: () => ({ state: { count: 0 }, pendingPlayers: [0] }),
+  initialState: () => ({ state: { count: 0 }, next: { required: [0] } }),
   applyAction: ({ state, data, playerIndex, config }) => {
     const count = (state as State).count + (data as Action).add;
     const target = (config as Config).target;
@@ -51,21 +51,19 @@ const rules: GameRules = {
       const other = 1 - playerIndex;
       return {
         state: { count },
-        pendingPlayers: [],
         outcome: [
           { playerIndex: playerIndex, result: "win", placement: 1, teamIndex: playerIndex },
           { playerIndex: other, result: "loss", placement: 2, teamIndex: other },
         ],
       };
     }
-    return { state: { count }, pendingPlayers: [1 - playerIndex] };
+    return { state: { count }, next: { required: [1 - playerIndex] } };
   },
-  applyLifecycle: ({ state, pending, type, data }) => {
-    const loser = type === "timeout" ? pending[0] : ((data as { playerIndex: number }).playerIndex as number);
+  applyLifecycle: ({ state, data }) => {
+    const loser = data.type === "timeout" ? data.expired[0] : data.playerIndex;
     const winner = 1 - loser;
     return {
       state: state as JsonObject,
-      pendingPlayers: [],
       outcome: [
         { playerIndex: winner, result: "win", placement: 1, teamIndex: winner },
         { playerIndex: loser, result: "loss", placement: 2, teamIndex: loser },
@@ -143,7 +141,7 @@ const hiddenRules: GameRules = {
     action: schemaOf((v): v is Action => isObject(v) && (v.add === 1 || v.add === 2)),
     config: schemaOf((v): v is Config => isObject(v) && typeof v.target === "number"),
   },
-  initialState: () => ({ state: { count: 0, secret: LEAK_SENTINEL }, pendingPlayers: [0] }),
+  initialState: () => ({ state: { count: 0, secret: LEAK_SENTINEL }, next: { required: [0] } }),
   applyAction: ({ state, data, playerIndex, config }) => {
     const s = state as HiddenState;
     const count = s.count + (data as Action).add;
@@ -151,21 +149,19 @@ const hiddenRules: GameRules = {
       const other = 1 - playerIndex;
       return {
         state: { count, secret: s.secret },
-        pendingPlayers: [],
         outcome: [
           { playerIndex: playerIndex, result: "win", placement: 1, teamIndex: playerIndex },
           { playerIndex: other, result: "loss", placement: 2, teamIndex: other },
         ],
       };
     }
-    return { state: { count, secret: s.secret }, pendingPlayers: [1 - playerIndex] };
+    return { state: { count, secret: s.secret }, next: { required: [1 - playerIndex] } };
   },
-  applyLifecycle: ({ state, pending, type, data }) => {
-    const loser = type === "timeout" ? pending[0] : (data as { playerIndex: number }).playerIndex;
+  applyLifecycle: ({ state, data }) => {
+    const loser = data.type === "timeout" ? data.expired[0] : data.playerIndex;
     const winner = 1 - loser;
     return {
       state: state as JsonObject,
-      pendingPlayers: [],
       outcome: [
         { playerIndex: winner, result: "win", placement: 1, teamIndex: winner },
         { playerIndex: loser, result: "loss", placement: 2, teamIndex: loser },
@@ -270,13 +266,13 @@ export default createEngine({
         },
         {
           key: "pro",
-          permissions: [{ kind: "analysis.use" }],
-          limits: [{ metric: "analysis.run.success", maximum: 100, period: { kind: "subscriptionPeriod" } }],
+          permissions: [{ kind: "content.use", collection: "test_variant", id: "supporter_mode" }],
+          limits: [{ metric: "bot.game.success", maximum: 100, period: { kind: "subscriptionPeriod" } }],
         },
       ],
       offers: [
         { key: "supporter", name: "Supporter", description: "Permanent supporter cosmetics.", kind: "oneTime", entitlements: ["supporter"], providerReferences: { fake: "supporter_once", fake_web: "supporter_web" } },
-        { key: "pro_monthly", name: "Pro", description: "Monthly analysis access.", kind: "subscription", entitlements: ["pro"], providerReferences: { fake: "pro_monthly" } },
+        { key: "pro_monthly", name: "Pro", description: "Monthly bot access.", kind: "subscription", entitlements: ["pro"], providerReferences: { fake: "pro_monthly" } },
       ],
       content: {
         board_theme: { supporter_gold: { classification: "cosmetic" } },

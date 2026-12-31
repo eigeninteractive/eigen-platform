@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:eigen_flutter/core/analytics/analytics_provider.dart';
 import 'package:eigen_flutter/core/api/engine_api_providers.dart';
 import 'package:eigen_flutter/core/api/retry_policy.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/core/game/game_module.dart';
 import 'package:eigen_flutter/core/replica/replica_providers.dart';
 import 'package:eigen_flutter/features/auth/providers/auth_providers.dart';
@@ -77,9 +77,10 @@ bool soloPlayAvailable(Ref ref) {
   final module = ref.watch(currentGameModuleProvider);
   final bots = ref.watch(availableBotsProvider).value ?? const [];
 
-  final hasTimedMode = module.creationSpec.timingConfigs.values.any(
-    (config) => config is! UntimedConfig,
-  );
+  final hasTimedMode = module
+      .timingForConfig(module.defaultConfig)
+      .values
+      .any((config) => config is! UntimedConfig);
   final hasServerBot = bots.any(
     (bot) => bot.supportsGameSchema(module.latestSchemaVersion),
   );
@@ -295,22 +296,6 @@ Player _deletedPlayer(String gameId, int playerIndex) => Player(
   avatarUrl: null,
   isAnonymous: false,
 );
-
-/// Joins a game by invite code, answering with the seated session.
-///
-/// The session carries the game's id, which is the only place a by-code caller
-/// learns it. Auto-disposes once the join screen navigates away. The screen uses
-/// [ref.listen] to react to the result rather than watching the value directly,
-/// so navigation happens exactly once.
-@riverpod
-Future<Session> joinByCode(Ref ref, {required String code}) => ref
-    .read(gameRepositoryProvider)
-    .joinGameByCode(
-      code,
-      clientSchemaVersion: ref
-          .read(currentGameModuleProvider)
-          .latestSchemaVersion,
-    );
 
 /// A finished game's outcomes.
 ///

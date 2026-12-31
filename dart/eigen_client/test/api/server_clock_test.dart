@@ -16,15 +16,23 @@ void _deliver(Interceptor interceptor, Response<dynamic> response) {
   interceptor.onResponse(response, ResponseInterceptorHandler());
 }
 
-void main() {
-  test('parses an RFC 1123 date', () {
-    check(HttpDate.tryParse('Sun, 06 Nov 1994 08:49:37 GMT'))
-        .equals(DateTime.utc(1994, 11, 6, 8, 49, 37));
-  });
+class _FixedClock extends ServerClock {
+  @override
+  DateTime now() => DateTime.fromMillisecondsSinceEpoch(4000, isUtc: true);
+}
 
-  test('rejects anything else rather than guessing', () {
-    check(HttpDate.tryParse('not a date')).isNull;
-    check(HttpDate.tryParse('Sun, 06 Xyz 1994 08:49:37 GMT')).isNull;
+void main() {
+  test('only visible running banks drain from the common start', () {
+    final timing = TimingContext(
+      clock: _FixedClock(),
+      turnStartedAt: 1000,
+      playerTimes: const [9000, 4000, 7000],
+    );
+    Duration? bank(int seat) =>
+        timing.bankFor(seat, pendingPlayers: const [0, 1]);
+    expect(bank(0), const Duration(seconds: 6));
+    expect(bank(1), const Duration(seconds: 1));
+    expect(bank(2), const Duration(seconds: 7));
   });
 
   test('reads as the device clock until a response arrives', () {

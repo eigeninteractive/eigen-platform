@@ -1,6 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:drift/native.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/core/game/game_module.dart';
 import 'package:eigen_flutter/core/local/isolate_bot_runner.dart';
 import 'package:eigen_flutter/features/game/providers/local_game_providers.dart';
@@ -155,7 +155,7 @@ void main() {
       final inIsolate = await const IsolateBotRunner().run(job);
       final inline = await const InlineBotRunner().run(job);
 
-      check(inIsolate).deepEquals(inline);
+      check(inIsolate).isNotNull().deepEquals(inline!);
     },
   );
 
@@ -325,6 +325,7 @@ LocalRecord _remoteRecord({required int upTo}) => LocalRecord(
                 data: const {'add': 1},
                 playerIndex: version.isOdd ? 0 : 1,
               ),
+        optional: const [],
         pending: [version.isEven ? 0 : 1],
       ),
   ],
@@ -349,15 +350,7 @@ class _CounterModule extends GameModule {
   Map<int, GameRules> get versions => const {1: _CounterRules()};
 
   @override
-  GameCreationSpec get creationSpec => const GameCreationSpec(
-    timingConfigs: {'Untimed': UntimedConfig()},
-    defaultConfig: {'target': 3},
-  );
-
-  @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => null;
+  Map<String, dynamic> get defaultConfig => const {'target': 3};
 
   @override
   Widget buildRules(BuildContext context) => const SizedBox.shrink();
@@ -406,14 +399,18 @@ class _CounterRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
+  Map<String, TimingModeConfig> timingOptions(Map<String, dynamic> config) =>
+      const {'Untimed': UntimedConfig()};
+
+  @override
   PlayerLimits playerLimits(Map<String, dynamic> config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  String? ratingPool(RatingPoolArgs<Map<String, dynamic>> args) => null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<Map<String, dynamic>> args) => true;
 
   @override
   CounterLocalRules get local => const CounterLocalRules();

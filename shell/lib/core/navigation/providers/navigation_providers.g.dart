@@ -8,26 +8,17 @@ part of 'navigation_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Provider for the GoRouter instance with auth-based routing
-/// Keep alive ensures the router is never disposed during app lifetime
-///
-/// Uses StreamListenable to automatically redirect when auth state changes
+/// Keep the navigation stack intact when the signed-in player changes.
 
 @ProviderFor(goRouter)
 final goRouterProvider = GoRouterProvider._();
 
-/// Provider for the GoRouter instance with auth-based routing
-/// Keep alive ensures the router is never disposed during app lifetime
-///
-/// Uses StreamListenable to automatically redirect when auth state changes
+/// Keep the navigation stack intact when the signed-in player changes.
 
 final class GoRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
     with $Provider<GoRouter> {
-  /// Provider for the GoRouter instance with auth-based routing
-  /// Keep alive ensures the router is never disposed during app lifetime
-  ///
-  /// Uses StreamListenable to automatically redirect when auth state changes
+  /// Keep the navigation stack intact when the signed-in player changes.
   GoRouterProvider._()
     : super(
         from: null,
@@ -61,4 +52,4 @@ final class GoRouterProvider
   }
 }
 
-String _$goRouterHash() => r'df1038b97264da3eaa4106728f0f42cee94e7605';
+String _$goRouterHash() => r'2b102953551543f174d31a215332923e5c91c38a';

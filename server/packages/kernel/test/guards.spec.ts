@@ -1,13 +1,13 @@
 import type { Envelope } from "@eigeninteractive/rules";
 import { describe, expect, it } from "vitest";
 import { GameBugError } from "../src/errors.js";
-import { assertBudgetPending, assertForfeitPending, assertHookState, assertPendingIdentified, canonicalJson, sameView } from "../src/guards.js";
+import { assertForfeitPending, assertHookState, assertPendingIdentified, canonicalJson, sameView } from "../src/guards.js";
 import { parseClientPayload, parseStoredPayload } from "../src/schema.js";
 import { asyncSchema, schemaOf, turnRules } from "./helpers.js";
 
 const envelope = (pending: number[]): Envelope => ({
   state: { count: 1 },
-  pendingPlayers: pending,
+  next: { required: pending },
 });
 
 describe("canonicalJson", () => {
@@ -48,14 +48,8 @@ describe("hook guards", () => {
   });
 
   it("assertHookState throws on a malformed state", () => {
-    const bad: Envelope = { state: { nope: true }, pendingPlayers: [0] };
+    const bad: Envelope = { state: { nope: true }, next: { required: [0] } };
     expect(() => assertHookState(turnRules.schemas, bad, 1)).toThrow(GameBugError);
-  });
-
-  it("assertBudgetPending rejects multi-seat pending in budget mode only", () => {
-    expect(() => assertBudgetPending(60, envelope([0, 1]), 1)).toThrow(GameBugError);
-    expect(() => assertBudgetPending(60, envelope([0]), 1)).not.toThrow();
-    expect(() => assertBudgetPending(null, envelope([0, 1]), 1)).not.toThrow();
   });
 
   it("assertForfeitPending rejects a forfeited seat left pending", () => {

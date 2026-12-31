@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 
 /// A minimal but complete local game, used to exercise the kernel and the
 /// engine without dragging a real game's contract into this package.
@@ -97,7 +97,7 @@ class CounterRules
         scores: List<int>.filled(playerCount, 0),
         turn: first,
       ),
-      pendingPlayers: [first],
+      next: Decision.turn(first),
     );
   }
 
@@ -117,27 +117,30 @@ class CounterRules
     scores[playerIndex] += data.step;
     final next = (playerIndex + 1) % scores.length;
     final won = scores[playerIndex] >= config.target;
-    return Envelope(
-      state: CounterState(scores: scores, turn: won ? playerIndex : next),
-      pendingPlayers: won ? const [] : [next],
-      outcome: won ? _outcomes(scores, playerIndex) : null,
+    final updated = CounterState(
+      scores: scores,
+      turn: won ? playerIndex : next,
     );
+    return won
+        ? Envelope.finished(
+            state: updated,
+            outcome: _outcomes(scores, playerIndex),
+          )
+        : Envelope(state: updated, next: Decision.turn(next));
   }
 
   @override
   Envelope<CounterState> applyLifecycle({
     required CounterState state,
     required List<int> pending,
-    required LifecycleType type,
     required LifecycleAction data,
     required Rng rng,
     required CounterConfig config,
   }) {
     final loser = data.playerIndex ?? state.turn;
     final winner = (loser + 1) % state.scores.length;
-    return Envelope(
+    return Envelope.finished(
       state: state,
-      pendingPlayers: const [],
       outcome: _outcomes(state.scores, winner),
     );
   }
@@ -225,7 +228,7 @@ final class GhostPendingRules extends CounterRules {
     required int playerCount,
   }) => Envelope(
     state: CounterState(scores: List<int>.filled(playerCount, 0), turn: 0),
-    pendingPlayers: [playerCount],
+    next: Decision.turn(playerCount),
   );
 }
 
@@ -237,11 +240,10 @@ final class StickyForfeitRules extends CounterRules {
   Envelope<CounterState> applyLifecycle({
     required CounterState state,
     required List<int> pending,
-    required LifecycleType type,
     required LifecycleAction data,
     required Rng rng,
     required CounterConfig config,
-  }) => Envelope(state: state, pendingPlayers: [data.playerIndex ?? 0]);
+  }) => Envelope(state: state, next: Decision.turn(data.playerIndex ?? 0));
 }
 
 /// A unit whose projection lies about the seat's own pending status.
@@ -285,9 +287,8 @@ final class StrayOutcomeRules extends CounterRules {
     required int playerIndex,
     required Rng rng,
     required CounterConfig config,
-  }) => Envelope(
+  }) => Envelope.finished(
     state: state,
-    pendingPlayers: const [],
     outcome: [
       Outcome(
         playerIndex: 42,
@@ -311,7 +312,7 @@ final class EmptyOutcomeRules extends CounterRules {
     required int playerIndex,
     required Rng rng,
     required CounterConfig config,
-  }) => Envelope(state: state, pendingPlayers: const [], outcome: const []);
+  }) => Envelope.finished(state: state, outcome: const []);
 }
 
 /// The two-seat roster every test here plays on: one human, one bot.

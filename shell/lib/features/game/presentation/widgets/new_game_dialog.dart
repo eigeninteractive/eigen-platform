@@ -2,14 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 
 import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.dart';
 
 /// Dialog for creating a new game.
 ///
-/// Reads [GameModule.creationSpec] to render only the controls valid for the
-/// current game type. Timing options come from [GameCreationSpec.timingConfigs]
 /// Each map key is a [SegmentedButton] label; each value declares the
 /// valid range and optional quick-pick presets.
 class NewGameDialog extends ConsumerStatefulWidget {
@@ -22,7 +20,7 @@ class NewGameDialog extends ConsumerStatefulWidget {
 class _NewGameDialogState extends ConsumerState<NewGameDialog> {
   GameAccess _access = GameAccess.public;
   late GameModule _module;
-  late GameCreationSpec _spec;
+  late Map<String, TimingModeConfig> _options;
   // Resolved timing from the shared TimingSelector; seeded with its default so
   // there is no null window before the first interaction.
   late ResolvedTiming _timing;
@@ -35,6 +33,11 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
   bool _isLoading = false;
   String? _creationId;
 
+  void _changeSettings(VoidCallback change) {
+    _creationId = null;
+    setState(change);
+  }
+
   // Rated toggle: on by default. Only meaningful when the config is rating-
   // eligible (see [GameRules.ratingPool]); the server is the final authority.
   bool _rated = true;
@@ -43,17 +46,19 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
   void initState() {
     super.initState();
     _module = ref.read(currentGameModuleProvider);
-    _spec = _module.creationSpec;
-    _timing = TimingSelector.initial(_spec.timingConfigs);
-    _gameConfig = Map.of(_spec.defaultConfig);
+    _gameConfig = Map.of(_module.defaultConfig);
+    _options = _module.timingForConfig(_gameConfig);
+    _timing = TimingSelector.initial(_options);
     final (min, max) = _module.playersForConfig(_gameConfig);
     _minPlayers = min;
     _maxPlayers = max;
     _creationConfigWidget = _module.buildCreationConfig(
       // Rebuild on config change so the rating toggle's eligibility (which depends
       // on the config) recomputes locally via [GameRules.ratingPool].
-      onChanged: (config) => setState(() {
+      onChanged: (config) => _changeSettings(() {
         _gameConfig = config;
+        _options = _module.timingForConfig(config);
+        _timing = TimingSelector.initial(_options, current: _timing);
         final (newMin, newMax) = _module.playersForConfig(config);
         _minPlayers = newMin;
         _maxPlayers = newMax;
@@ -75,17 +80,16 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
     // creation). Creation targets the latest version's rules. Null pool ⇒ this
     // config is casual-only, so the toggle is hidden; guests are always
     // unrated.
-    final pool = _module.latestRules.ratingPool(
-      RatingPoolArgs(
-        access: _access,
-        turnSeconds: _timing.turnSeconds,
-        budgetSeconds: _timing.budgetSeconds,
-        incrementSeconds: _timing.incrementSeconds,
-        minPlayers: _minPlayers,
-        maxPlayers: _maxPlayers,
-        config: _gameConfig,
-      ),
-    );
+    final rules = _module.latestRules;
+    final pool = rules.ratingPool((
+      access: _access,
+      turnSeconds: _timing.turnSeconds,
+      budgetSeconds: _timing.budgetSeconds,
+      incrementSeconds: _timing.incrementSeconds,
+      minPlayers: _minPlayers,
+      maxPlayers: _maxPlayers,
+      config: rules.parseConfig(_gameConfig),
+    ));
     final ratingEligible = !isAnonymous && pool != null;
     final effectiveRated = ratingEligible && _rated;
 
@@ -109,15 +113,16 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
           ],
           value: _access,
           label: 'Access',
-          onChanged: (selection) => setState(() => _access = selection),
+          onChanged: (selection) => _changeSettings(() => _access = selection),
         ),
         const SizedBox(height: 16),
 
         // ── Timing ────────────────────────────────────────────────
         TimingSelector(
-          configs: _spec.timingConfigs,
+          configs: _options,
+          value: _timing,
           enabled: !_isLoading,
-          onChanged: (timing) => setState(() => _timing = timing),
+          onChanged: (timing) => _changeSettings(() => _timing = timing),
         ),
 
         // ── Game-specific config ──────────────────────────────────
@@ -136,7 +141,7 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Rated'),
             value: _rated,
-            onChanged: (v) => setState(() => _rated = v),
+            onChanged: (v) => _changeSettings(() => _rated = v),
           ),
         ],
 
@@ -182,7 +187,7 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
                 alignment: WrapAlignment.end,
                 spacing: 8,
                 runSpacing: 8,
-                children: _actions(context),
+                children: _actions(context, effectiveRated),
               ),
             ],
           ),
@@ -191,13 +196,13 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
     );
   }
 
-  List<Widget> _actions(BuildContext context) => [
+  List<Widget> _actions(BuildContext context, bool rated) => [
     TextButton(
       onPressed: _isLoading ? null : () => Navigator.pop(context),
       child: const Text('Cancel'),
     ),
     FilledButton(
-      onPressed: _isLoading ? null : _createGame,
+      onPressed: _isLoading ? null : () => _createGame(rated),
       child: _isLoading
           ? const SizedBox(
               width: 20,
@@ -208,27 +213,10 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
     ),
   ];
 
-  Future<void> _createGame() async {
+  Future<void> _createGame(bool rated) async {
     setState(() => _isLoading = true);
     final creationId = _creationId ??= newGameCreationId();
     try {
-      // `rated` is a concrete assertion validated by the server (rejected on
-      // mismatch, not coerced), so compute the eligibility-gated value here,
-      // the same Dart twin of GameRules.ratingPool used to show the toggle in
-      // build.
-      final pool = _module.latestRules.ratingPool(
-        RatingPoolArgs(
-          access: _access,
-          turnSeconds: _timing.turnSeconds,
-          budgetSeconds: _timing.budgetSeconds,
-          incrementSeconds: _timing.incrementSeconds,
-          minPlayers: _minPlayers,
-          maxPlayers: _maxPlayers,
-          config: _gameConfig,
-        ),
-      );
-      final rated = !ref.read(isAnonymousProvider) && pool != null && _rated;
-
       final gameId = await ref
           .read(gameRepositoryProvider)
           .createGame(
@@ -258,7 +246,7 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
     } catch (e) {
       // A server rejection is definitive. A transport failure may have lost a
       // successful response, so retain the identity and converge on retry.
-      if (e is EngineException) _creationId = null;
+      if (e is EngineException && e.isRejection) _creationId = null;
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context)

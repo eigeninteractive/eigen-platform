@@ -1,6 +1,7 @@
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/features/game/presentation/widgets/play_vs_bot_dialog.dart';
+import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.dart';
 import 'package:eigen_shell/features/store/providers/store_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,12 +19,11 @@ class _LocalModule extends SampleModule {
   Map<int, GameRules> get versions => const {1: LocalSampleRules()};
 
   @override
-  GameCreationSpec get creationSpec => const GameCreationSpec(
-    timingConfigs: {
-      'Untimed': UntimedConfig(),
-      'Rapid': PerActionConfig(maxSeconds: 60),
-    },
-  );
+  Map<String, TimingModeConfig> timingForConfig(Map<String, dynamic> config) =>
+      const {
+        'Untimed': UntimedConfig(),
+        'Rapid': PerActionConfig(maxSeconds: 60),
+      };
 }
 
 class _SchemaTwoModule extends SampleModule {
@@ -36,9 +36,8 @@ class _SchemaTwoModule extends SampleModule {
   };
 
   @override
-  GameCreationSpec get creationSpec => const GameCreationSpec(
-    timingConfigs: {'Rapid': PerActionConfig(maxSeconds: 60)},
-  );
+  Map<String, TimingModeConfig> timingForConfig(Map<String, dynamic> config) =>
+      const {'Rapid': PerActionConfig(maxSeconds: 60)};
 }
 
 Bot _bot(
@@ -66,6 +65,22 @@ AccessSnapshot _access(List<AccessCapability> permissions) => AccessSnapshot(
 );
 
 void main() {
+  test('config changes preserve a valid clock or select a remaining band', () {
+    final initial = TimingSelector.initial(const {
+      'Blitz': PerActionConfig(maxSeconds: 90, presets: [60]),
+    });
+    final fixed = TimingSelector.initial(const {
+      'Untimed': UntimedConfig(),
+      'Blitz': PerActionConfig(minSeconds: 15, maxSeconds: 15),
+    }, current: initial);
+    expect(fixed.turnSeconds, 15);
+    final changed = TimingSelector.initial(const {
+      'Untimed': UntimedConfig(),
+    }, current: fixed);
+    expect(changed.turnSeconds, isNull);
+    expect(changed.mode, 'untimed');
+  });
+
   test('bot schema version is an inclusive capability ceiling', () {
     final bot = _bot('candidate', 2);
 

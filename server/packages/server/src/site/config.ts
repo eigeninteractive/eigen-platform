@@ -35,7 +35,7 @@ export interface LegalConfig {
 /** The credit line in every page footer. Set `site.madeByCredit` to your own
  * string, or to `null` to drop it.
  *
- * The footer links whichever part of the line reads {@link CREDIT_BRAND}, so a
+ * The footer links whichever part of the line reads `EigenInteractive`, so a
  * custom credit that names the engine gets the link too, and one that does not
  * renders as plain text rather than pointing somewhere it never mentioned. */
 export const DEFAULT_CREDIT = "Built with EigenInteractive";

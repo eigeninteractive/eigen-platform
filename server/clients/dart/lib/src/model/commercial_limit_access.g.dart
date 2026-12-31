@@ -65,8 +65,6 @@ const _$CommercialLimitAccessMetricEnumEnumMap = {
   CommercialLimitAccessMetricEnum.gamesPeriodOpenCreated: 'games.openCreated',
   CommercialLimitAccessMetricEnum.botPeriodGamePeriodSuccess:
       'bot.game.success',
-  CommercialLimitAccessMetricEnum.analysisPeriodRunPeriodSuccess:
-      'analysis.run.success',
   CommercialLimitAccessMetricEnum.unknownDefaultOpenApi:
       'unknown_default_open_api',
 };

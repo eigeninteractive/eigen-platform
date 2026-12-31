@@ -27,7 +27,7 @@ export function fanOutObservations(rules: GameRules, args: Omit<ComputeObservati
   for (let seat = 0; seat < args.participantCount; seat++) {
     const slice = rules.computeObservation({
       state: args.state,
-      pending: args.pending,
+      pending: [...args.pending],
       playerIndex: seat,
       participantCount: args.participantCount,
       config: args.config,
@@ -40,7 +40,7 @@ export function fanOutObservations(rules: GameRules, args: Omit<ComputeObservati
     // seat's input and turn display, while the commit enforces the
     // authoritative set; a lie here soft-locks the client or produces taps
     // that always reject. Caught at the source, like assertHookState.
-    if (slice.pendingPlayers.includes(seat) !== args.pending.includes(seat)) {
+    if (new Set(slice.pendingPlayers).size !== slice.pendingPlayers.length || slice.pendingPlayers.some((s) => !args.pending.includes(s)) || slice.pendingPlayers.includes(seat) !== args.pending.includes(seat)) {
       throw new GameBugError(`computeObservation for seat ${seat} misreports the seat's own pending status`);
     }
     frames.push({

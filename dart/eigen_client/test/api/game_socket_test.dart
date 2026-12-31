@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:test/test.dart';
 
 void main() {

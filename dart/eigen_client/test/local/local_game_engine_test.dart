@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:test/test.dart';
 
 import '../replica/memory_replica.dart';
@@ -9,6 +9,7 @@ const _seed = 'deadbeefdeadbeefdeadbeefdeadbeef';
 
 Future<LocalGameEngine> _open(
   LocalGameStorage storage, {
+  CounterRules rules = const CounterRules(),
   String username = 'counter-bot',
   int target = 5,
   BotRunner botRunner = const InlineBotRunner(),
@@ -18,7 +19,7 @@ Future<LocalGameEngine> _open(
   config: {'target': target},
   botIds: const ['bot-1'],
   bots: {'bot-1': counterBot(username: username)},
-  rules: const CounterRules(),
+  rules: rules,
   storage: storage,
   botRunner: botRunner,
   clock: () => DateTime.utc(2026, 9, 12, 10),
@@ -35,7 +36,51 @@ Future<List<LocalGameTransition>> _log(LocalGameStorage storage) =>
       limit: 1000,
     );
 
+class _Race extends CounterRules {
+  @override
+  Envelope<CounterState> initialState({
+    required CounterConfig config,
+    required Rng rng,
+    required int playerCount,
+  }) => const Envelope(
+    state: CounterState(scores: [0, 0], turn: 0),
+    next: Decision.open([0, 1]),
+  );
+
+  int calls = 0;
+
+  @override
+  Map<String, LocalBotAction<CounterAction, CounterObs, CounterConfig>>
+  get botActions => {
+    'counter-bot': (args) {
+      calls++;
+      return null;
+    },
+  };
+}
+
 void main() {
+  test(
+    'an optional bot can decline without advancing, blocking or spinning',
+    () async {
+      final storage = LocalGameStorage(memoryReplica());
+      final race = _Race();
+      final engine = await _open(storage, rules: race, target: 1);
+      addTearDown(engine.close);
+      await pumpEventQueue();
+      expect(race.calls, 1);
+      expect(engine.current.frame!.canReact, isTrue);
+      expect(engine.current.frame!.pendingPlayers, isEmpty);
+      expect((await _log(storage)).single.optional, [0, 1]);
+      final result = await engine.submitAction(
+        seat: 0,
+        data: const {'step': 1},
+        expectedVersion: 0,
+      );
+      expect(result.session.status, GameStatus.finished);
+    },
+  );
+
   test('creates, starts and persists a game with no network', () async {
     final storage = LocalGameStorage(memoryReplica());
     final engine = await _open(storage);

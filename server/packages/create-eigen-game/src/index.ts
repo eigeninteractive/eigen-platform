@@ -162,7 +162,8 @@ const templatesRoot = resolve(packageRoot, "templates");
  * from its own version. See `engine-range.ts` for why that is the version the
  * templates are known to compile against, and what it replaced.
  */
-const engineVersion = engineRange((JSON.parse(readFileSync(resolve(packageRoot, "package.json"), "utf8")) as { devDependencies?: Record<string, string> }).devDependencies?.[ENGINE_PACKAGE], () => {
+const manifest = JSON.parse(readFileSync(resolve(packageRoot, "package.json"), "utf8")) as { version: string; devDependencies?: Record<string, string> };
+const engineVersion = engineRange(manifest.devDependencies?.[ENGINE_PACKAGE], () => {
   // Only reached in this workspace, where the manifest still says
   // `workspace:*`. A published tarball has no sibling here and never asks.
   const sibling = resolve(packageRoot, "../server/package.json");
@@ -250,6 +251,7 @@ function render(contents: string, name: string, manager: PackageManager, package
   const replacements: ReadonlyArray<readonly [string, string]> = [
     ["@game/example-game-server", `@game/${name}-server`],
     ["{{PACKAGE_MANAGER}}", manager],
+    ["{{CLI_VERSION}}", manifest.version],
     ["{{FIREBASE_VERSION}}", firebaseAdapterVersion],
     ["{{PACKAGE_ID}}", packageId],
     ["{{ENGINE_VERSION}}", engineVersion],
@@ -623,7 +625,7 @@ function configureFirebase(appRoot: string, project: boolean | string, run: Runn
   try {
     reporter.step("Preparing the Firebase configurator", () => run("flutter", ["pub", "add", `eigen_firebase@${firebaseAdapterVersion}`, "firebase_core"], appRoot));
     reporter.handOver("Configuring Firebase", () => run("dart", ["run", "eigen_firebase:configure_firebase", "--worker", "../server", ...(typeof project === "string" ? ["--project", project] : [])], appRoot));
-    run("node", ["../tool/enable-firebase.mjs"], appRoot);
+    run("node", [resolve(packageRoot, "tool/enable-firebase.mjs")], appRoot);
     return "configured";
   } catch {
     reporter.warn("Could not configure Firebase. The project is complete. Run `firebase:configure` yourself, then commit what it writes.");

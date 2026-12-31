@@ -5,7 +5,8 @@
   "description": "Scaffold an EigenInteractive game Worker and Flutter app without cloning the engine repositories.",
   "type": "module",
   "bin": {
-    "create-eigen-game": "./dist/cli.js"
+    "create-eigen-game": "./dist/cli.js",
+    "eigen": "./tool/eigen.mjs"
   },
   "exports": {
     ".": {
@@ -16,7 +17,8 @@
   "files": [
     "dist",
     "src",
-    "templates"
+    "templates",
+    "tool"
   ],
   "scripts": {
     "build": "tsdown",

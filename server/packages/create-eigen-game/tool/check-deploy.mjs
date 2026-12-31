@@ -1,7 +1,10 @@
 // Check public settings locally before asking Wrangler for deployed secret names.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { parse } from "jsonc-parser";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const { parse } = createRequire(resolve("package.json"))("jsonc-parser");
 
 const errors = [];
 const worker = parse(readFileSync("server/wrangler.jsonc", "utf8"), errors, { allowTrailingComma: true });

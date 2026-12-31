@@ -36,22 +36,20 @@ const rules = {
     action: schema(),
     config: schema(),
   },
-  initialState: ({ rng }: InitialStateArgs) => ({ state: { count: 0, roll: rng.next() }, pendingPlayers: [0] }),
+  initialState: ({ rng }: InitialStateArgs) => ({ state: { count: 0, roll: rng.next() }, next: { required: [0] } }),
   applyAction: ({ state, data, playerIndex, config }: ApplyActionArgs) => {
     const count = (state.count as number) + (data.amount as number);
     const over = count >= (config.target as number);
     return {
       state: { count, roll: state.roll },
-      pendingPlayers: over ? [] : [1 - playerIndex],
-      ...(over ? { outcome: outcome(playerIndex) } : {}),
+      ...(over ? { outcome: outcome(playerIndex) } : { next: { required: [1 - playerIndex] } }),
     };
   },
   applyLifecycle: ({ state, pending, data, config }: ApplyLifecycleArgs) => {
     const loser = data.type === "timeout" ? (pending[0] ?? 0) : data.playerIndex;
     return {
       state,
-      pendingPlayers: config.leakForfeit === true ? [loser] : [],
-      outcome: outcome(1 - loser),
+      ...(config.leakForfeit === true ? { next: { required: [loser] } } : { outcome: outcome(1 - loser) }),
     };
   },
   computeObservation: ({ state, pending }: ComputeObservationArgs) => ({ data: state, pendingPlayers: pending }),
@@ -74,7 +72,7 @@ const evaluate = (kase: JsonObject): string[] => evaluateTwinCase(rules, load(ka
 
 describe("fixture validation", () => {
   it("names every kind it accepts", () => {
-    expect(() => load({ kind: "transcripts", name: "typo" })).toThrow(/expected one of action \| playerLimits \| ratingPool \| botSeatable \| initialState \| lifecycle \| transcript \| rng/);
+    expect(() => load({ kind: "transcripts", name: "typo" })).toThrow(/expected one of action \| playerLimits \| timingOptions \| ratingPool \| botSeatable \| initialState \| lifecycle \| transcript \| rng/);
   });
 
   it("refuses a timeout that names a seat", () => {
@@ -156,7 +154,7 @@ describe("initialState cases", () => {
   it("reports an opening state its own schema refuses", () => {
     // `count: -1` is the one value the state schema above rejects, so this is
     // the engine's pre-commit validation failing, not a comparison.
-    const failures = evaluateTwinCase({ ...rules, initialState: () => ({ state: { count: -1 }, pendingPlayers: [0] }) } as unknown as GameRules, load(opening({})), 1);
+    const failures = evaluateTwinCase({ ...rules, initialState: () => ({ state: { count: -1 }, next: { required: [0] } }) } as unknown as GameRules, load(opening({})), 1);
 
     expect(failures).toEqual(["initialState returned state that violates its own schema"]);
   });
@@ -179,7 +177,7 @@ describe("lifecycle cases", () => {
   });
 
   it("applies the kernel's forfeit guard", () => {
-    const failures = evaluate({ ...forfeit({ target: 5, leakForfeit: true }), expected: { state: { count: 2 }, outcome: outcome(0) } });
+    const failures = evaluate({ ...forfeit({ target: 5, leakForfeit: true }), expected: { state: { count: 2 } } });
 
     expect(failures).toEqual([expect.stringContaining("left the forfeited seat 1 in the pending set")]);
   });

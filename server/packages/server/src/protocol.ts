@@ -5,7 +5,7 @@
  * integrity (seat occupancy, status, versions) under its input gate.
  */
 
-import type { GameStatus, RatingDelta, RejectCode, Seat, TransitionAction } from "@eigeninteractive/kernel";
+import type { GameRow, GameStatus, RatingDelta, RejectCode, Seat, TransitionAction } from "@eigeninteractive/kernel";
 import type { GameAccess, JsonObject, LifecycleType, OutcomeEntry } from "@eigeninteractive/rules";
 
 /** Re-exported from the kernel, where rating math and its shapes live. */
@@ -26,7 +26,7 @@ export type { RatingDelta };
  * {@link SessionSnapshot} and the game summary, so a game screen needs no
  * second source to know what it is looking at.
  */
-export type GameOrigin = "online" | "local";
+export type GameOrigin = GameRow["origin"];
 
 /** Who a command acts as, resolved at the edge. Exactly one id is set. */
 export interface Principal {
@@ -75,7 +75,7 @@ export type Command =
       type: LifecycleType;
       /** The affected seat: `forfeit` carries the resigning seat (verified
        * against the actor, like an action); `autoForfeit` the purged seat;
-       * `timeout` carries none (it resolves all pending). */
+       * `timeout` carries none (the kernel determines expiry). */
       seat?: number;
     }
   | {
@@ -206,6 +206,8 @@ export interface FrameMessage {
   version: number;
   data: JsonObject;
   pendingPlayers: number[];
+  canReact: boolean;
+  turnStartedAt: number | null;
   /** The true client-facing deadline (grace is display-only there). */
   deadline: number | null;
   playerTimes: number[] | null;
@@ -250,6 +252,7 @@ export interface LocalTransitionRow {
   state: JsonObject;
   action: TransitionAction | null;
   pending: number[];
+  optional: number[];
 }
 
 /** What a device needs to continue a local game it holds no record for: the
@@ -307,14 +310,12 @@ export interface GameStub {
    * cold HTTP read, a deep-link preview, a spectator. Null when no such game
    * exists. `userId` null means "no seat", which yields `frame: null`. */
   session(gameId: string, userId: string | null): Promise<SessionSnapshot | null>;
-  frames(args: { seat: number | null; from: number; to: number; isReplay?: boolean }): Promise<FrameMessage[]>;
+  frames(args: { seat: number | null; from: number; to: number; isReplay?: boolean }): Promise<{ frames: FrameMessage[]; latestVersion: number | null; finalized: boolean }>;
   /** The one repair entry point: re-derive D1's read model from committed state,
    * retry a finish whose apply never landed, and re-arm the alarm if it
    * disagrees. Idempotent; safe on a healthy game. */
   reconcile(gameId: string): Promise<ReconcileReport>;
-  /** Unconditional teardown: mark the game aborted and compact game data. Used
-   * by the cron reap for abandoned lobbies /
-   * untimed games, with no creator gate, unlike the `cancel` command. */
-  abort(gameId: string): Promise<void>;
+  /** Reap only an unchanged lobby or an idle untimed game. */
+  abort(gameId: string, expectedSeq: number, idleBefore: number): Promise<void>;
   fetch(request: Request): Promise<Response>;
 }

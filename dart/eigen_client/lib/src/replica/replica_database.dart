@@ -47,10 +47,17 @@ final class ReplicaDatabase extends _$ReplicaDatabase {
   /// Bumped with every schema change, each of which ships a migration step and a
   /// checked schema dump under `drift_schemas/`.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(frames, frames.canReact);
+        await m.addColumn(frames, frames.turnStartedAt);
+        await m.addColumn(transitions, transitions.optional);
+      }
+    },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off by default and nothing here declares
       // one, but the replica's writes rely on transactions being real, and a

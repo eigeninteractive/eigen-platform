@@ -2,18 +2,17 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/auth/providers/auth_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Reuse the same challenge when signing in and when saving guest progress.
-Future<AuthUpgradeResult> showEmailSignIn(BuildContext context) async =>
-    await showDialog<AuthUpgradeResult>(
+Future<AuthSignInResult> showEmailSignIn(BuildContext context) async =>
+    await showDialog<AuthSignInResult>(
       context: context,
       barrierDismissible: false,
       builder: (_) => const _EmailChallenge(),
     ) ??
-    AuthUpgradeResult.cancelled;
+    AuthSignInResult.cancelled;
 
 class _EmailChallenge extends ConsumerStatefulWidget {
   const _EmailChallenge();
@@ -58,7 +57,7 @@ class _EmailChallengeState extends ConsumerState<_EmailChallenge> {
     try {
       if (verify) {
         final outcome = await ref
-            .read(authControllerProvider.notifier)
+            .read(authServiceProvider)
             .verifyCode(email, _code.text.trim());
         if (mounted) Navigator.pop(context, outcome);
         return;

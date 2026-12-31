@@ -1,6 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:dio/dio.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:test/test.dart';
 
 /// A [DioException] as Dio raises it for a non-2xx response.

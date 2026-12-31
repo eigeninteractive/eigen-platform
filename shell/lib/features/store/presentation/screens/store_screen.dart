@@ -367,8 +367,6 @@ String _metricLabel(CommercialLimitAccessMetricEnum metric) => switch (metric) {
     'Games open at once',
   CommercialLimitAccessMetricEnum.botPeriodGamePeriodSuccess =>
     'Games against bots',
-  CommercialLimitAccessMetricEnum.analysisPeriodRunPeriodSuccess =>
-    'Analyses run',
   _ => metric.value,
 };
 

@@ -431,6 +431,7 @@
               "targetWins": 1
             },
             "expected": {
+              "continuing": true,
               "observation": {
                 "lastRound": null,
                 "round": 1,
@@ -440,6 +441,7 @@
                 ],
                 "yourMove": "rock"
               },
+              "optional": [],
               "outcome": null,
               "pending": [
                 1
@@ -747,6 +749,30 @@
                 0
               ]
             }
+          },
+          {
+            "config": {
+              "targetWins": 3
+            },
+            "expected": [
+              {
+                "maxSeconds": 300,
+                "minSeconds": 30,
+                "mode": "perAction"
+              },
+              {
+                "maxBudgetSeconds": 600,
+                "maxIncrementSeconds": 60,
+                "minBudgetSeconds": 120,
+                "minIncrementSeconds": 0,
+                "mode": "budget"
+              },
+              {
+                "mode": "untimed"
+              }
+            ],
+            "kind": "timingOptions",
+            "name": "clock bounds match in the Worker and Flutter"
           },
           {
             "config": {

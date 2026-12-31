@@ -592,6 +592,15 @@
               "type": "integer"
             }
           },
+          "canReact": {
+            "type": "boolean"
+          },
+          "turnStartedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "deadline": {
             "type": [
               "integer",
@@ -625,6 +634,8 @@
           "version",
           "data",
           "pendingPlayers",
+          "canReact",
+          "turnStartedAt",
           "deadline",
           "playerTimes"
         ]
@@ -1385,13 +1396,20 @@
             "items": {
               "type": "integer"
             }
+          },
+          "optional": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
           }
         },
         "required": [
           "version",
           "state",
           "action",
-          "pending"
+          "pending",
+          "optional"
         ]
       },
       "TransitionAction": {
@@ -1522,10 +1540,21 @@
             "items": {
               "$ref": "#/components/schemas/Frame"
             }
+          },
+          "latestVersion": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "finalized": {
+            "type": "boolean"
           }
         },
         "required": [
-          "frames"
+          "frames",
+          "latestVersion",
+          "finalized"
         ]
       },
       "SocketTicket": {
@@ -1807,8 +1836,7 @@
               "game.create.rated",
               "bot.use",
               "content.use",
-              "replay.read",
-              "analysis.use"
+              "replay.read"
             ]
           },
           "access": {
@@ -1826,9 +1854,6 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
-          },
-          "analysisType": {
             "type": "string"
           }
         },
@@ -1859,8 +1884,7 @@
             "enum": [
               "game.create.success",
               "games.openCreated",
-              "bot.game.success",
-              "analysis.run.success"
+              "bot.game.success"
             ]
           },
           "maximum": {

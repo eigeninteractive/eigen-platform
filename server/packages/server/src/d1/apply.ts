@@ -52,15 +52,15 @@ export interface FinishApplyInput {
 
 const CAS_ATTEMPTS = 5;
 
-/** The row still names this revision: true after a guarded update that landed,
+/** The roster still names this revision: true after a guarded update that landed,
  * or when an equal-revision write already had. What the statements after that
  * update in one batch condition on. */
-function rowAt(db: ReturnType<typeof orm>, gameId: string, seq: number) {
+function rosterAt(db: ReturnType<typeof orm>, gameId: string, seq: number) {
   return exists(
     db
       .select({ id: games.id })
       .from(games)
-      .where(and(eq(games.id, gameId), eq(games.seq, seq))),
+      .where(and(eq(games.id, gameId), eq(games.rosterSeq, seq))),
   );
 }
 
@@ -115,10 +115,11 @@ export async function applyFinish(d1: D1Database, input: FinishApplyInput): Prom
         .from(games)
         .where(and(eq(games.id, input.gameId), isNull(games.finishId), notNewerThan(input.seq))),
     );
+    const finalSeats = rosterStatements(db, { gameId: input.gameId, seats: input.roster, seq: input.seq, now: input.now });
     const capacityRelease = db.delete(commerceCapacity).where(eq(commerceCapacity.gameId, input.gameId));
 
     if (pool === null) {
-      await db.batch([finishSequence, summaryUpdate, capacityRelease]);
+      await db.batch([finishSequence, summaryUpdate, ...finalSeats, capacityRelease]);
       return null;
     }
 
@@ -168,7 +169,7 @@ export async function applyFinish(d1: D1Database, input: FinishApplyInput): Prom
     const existingUsers = await readExistingUsers(d1, deltaUserIds);
     const deltas = allDeltas.filter((d) => d.identity.userId === null || existingUsers.has(d.identity.userId));
 
-    const statements = [finishSequence, summaryUpdate, capacityRelease, ...ratingStatements(db, input, pool, deltas, priors)];
+    const statements = [finishSequence, summaryUpdate, ...finalSeats, capacityRelease, ...ratingStatements(db, input, pool, deltas, priors)];
     try {
       await db.batch(statements as [typeof finishSequence, ...typeof statements]);
       return deltas;
@@ -305,16 +306,16 @@ async function recoverDeltas(d1: D1Database, finishId: string): Promise<RatingDe
 /** The display upsert after a non-finishing transition: fire-and-forget
  * post-commit (the DO leaves it unawaited, under a retry), re-derivable from
  * the DO at any time. */
-export async function updateSummary(d1: D1Database, args: { gameId: string; status?: "active"; pendingPlayers: number[]; turnDeadline: number | null; seq: number; now: number }): Promise<void> {
+export async function updateSummary(d1: D1Database, args: { gameId: string; pendingPlayers: number[]; turnDeadline: number | null; seq: number; now: number }): Promise<void> {
   const db = orm(d1);
   await db
     .update(games)
     .set({
-      ...(args.status !== undefined ? { status: args.status } : {}),
+      status: "active",
       pendingPlayers: args.pendingPlayers,
       turnDeadline: args.turnDeadline,
       seq: args.seq,
-      updatedAt: args.now,
+      updatedAt: sql`case when ${games.seq} < ${args.seq} then ${args.now} else ${games.updatedAt} end`,
     })
     .where(and(eq(games.id, args.gameId), notNewerThan(args.seq)));
 }
@@ -329,14 +330,30 @@ export async function updateSummary(d1: D1Database, args: { gameId: string; stat
  * leave the roster a newer one wrote, not delete it and put back an older one. */
 export async function mirrorRoster(d1: D1Database, args: { gameId: string; status: GameStatus; seats: Seat[]; seq: number; now: number }): Promise<void> {
   const db = orm(d1);
-  const current = rowAt(db, args.gameId, args.seq);
+  const header = db
+    .update(games)
+    .set({
+      status: args.status,
+      seq: args.seq,
+      updatedAt: sql`case when ${games.seq} < ${args.seq} then ${args.now} else ${games.updatedAt} end`,
+    })
+    .where(and(eq(games.id, args.gameId), notNewerThan(args.seq)));
+  const statements = rosterStatements(db, args);
+  if (args.status === "aborted") {
+    statements.push(db.delete(commerceCapacity).where(and(eq(commerceCapacity.gameId, args.gameId), rosterAt(db, args.gameId, args.seq))));
+  }
+  await db.batch([header, ...statements]);
+}
+
+// Summary writes can overtake lobby writes. Only a newer roster can supersede
+// these seats. Finish includes the roster in the same transaction as history.
+function rosterStatements(db: ReturnType<typeof orm>, args: { gameId: string; seq: number; now: number; seats: Seat[] }): BatchItem<"sqlite">[] {
   const statements: BatchItem<"sqlite">[] = [
     db
       .update(games)
-      .set({ status: args.status, seq: args.seq, updatedAt: args.now })
-      .where(and(eq(games.id, args.gameId), notNewerThan(args.seq))),
-    db.delete(participants).where(and(eq(participants.gameId, args.gameId), current)),
-    ...(args.status === "aborted" ? [db.delete(commerceCapacity).where(and(eq(commerceCapacity.gameId, args.gameId), current))] : []),
+      .set({ rosterSeq: args.seq })
+      .where(and(eq(games.id, args.gameId), lte(games.rosterSeq, args.seq))),
+    db.delete(participants).where(and(eq(participants.gameId, args.gameId), rosterAt(db, args.gameId, args.seq))),
   ];
   for (const seat of args.seats) {
     statements.push(
@@ -345,18 +362,18 @@ export async function mirrorRoster(d1: D1Database, args: { gameId: string; statu
           .select({
             id: sql<string>`${crypto.randomUUID()}`.as("id"),
             gameId: games.id,
-            userId: sql<string | null>`${seat.userId}`.as("user_id"),
+            userId: sql<string | null>`(select id from users where id = ${seat.userId})`.as("user_id"),
             botId: sql<string | null>`${seat.botId}`.as("bot_id"),
             playerIndex: sql<number>`${seat.playerIndex}`.as("player_index"),
             type: sql<Seat["type"]>`${seat.type}`.as("type"),
             createdAt: sql<number>`${args.now}`.as("created_at"),
           })
           .from(games)
-          .where(and(eq(games.id, args.gameId), eq(games.seq, args.seq))),
+          .where(and(eq(games.id, args.gameId), eq(games.rosterSeq, args.seq))),
       ),
     );
   }
-  await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+  return statements;
 }
 
 /** The worker-direct create, engine-owned so implementors never touch

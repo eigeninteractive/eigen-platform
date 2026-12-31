@@ -52,7 +52,7 @@ const addAppDependencies = (specs, cwd) => {
  * and those would otherwise be fetched from npm at the very version that does
  * not exist yet.
  */
-const overrideLines = () => ENGINE_PACKAGES.map((name) => `  "@eigeninteractive/${name}": "link:${resolve(workspaceRoot, "packages", name)}"`);
+const overrideLines = () => [`  "create-eigen-game": "link:${packageRoot}"`, ...ENGINE_PACKAGES.map((name) => `  "@eigeninteractive/${name}": "link:${resolve(workspaceRoot, "packages", name)}"`)];
 
 /** Preserve the generated server's build policy while adding local packages. */
 const appendOverrides = (path) => {

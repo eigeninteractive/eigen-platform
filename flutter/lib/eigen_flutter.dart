@@ -49,7 +49,7 @@ export 'features/commerce/data/stripe_storefront.dart';
 export 'features/commerce/domain/platform_storefronts.dart';
 export 'features/commerce/domain/purchase_gateway.dart';
 export 'features/commerce/providers/commerce_providers.dart'
-    show commerceRepositoryProvider, commerceServiceProvider;
+    show commerceServiceProvider;
 export 'features/game/providers/game_providers.dart'
     show currentGameModuleProvider;
 export 'features/game/providers/local_game_providers.dart'

@@ -106,8 +106,6 @@ enum CommercialLimitAccessMetricEnum {
   gamesPeriodOpenCreated(r'games.openCreated'),
   @JsonValue(r'bot.game.success')
   botPeriodGamePeriodSuccess(r'bot.game.success'),
-  @JsonValue(r'analysis.run.success')
-  analysisPeriodRunPeriodSuccess(r'analysis.run.success'),
   @JsonValue(r'unknown_default_open_api')
   unknownDefaultOpenApi(r'unknown_default_open_api');
 

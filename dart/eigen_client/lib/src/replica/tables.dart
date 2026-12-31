@@ -194,6 +194,8 @@ class Frames extends Table {
   IntColumn get version => integer()();
   TextColumn get data => text().map(const JsonObjectConverter())();
   TextColumn get pendingPlayers => text().map(const IntListConverter())();
+  BoolColumn get canReact => boolean().withDefault(const Constant(false))();
+  IntColumn get turnStartedAt => integer().nullable()();
   IntColumn get deadline => integer().nullable()();
   TextColumn get playerTimes =>
       text().map(const IntListConverter()).nullable()();
@@ -233,6 +235,8 @@ class Transitions extends Table {
   TextColumn get state => text().map(const JsonObjectConverter())();
   TextColumn get action => text().map(const JsonObjectConverter()).nullable()();
   TextColumn get pending => text().map(const IntListConverter())();
+  TextColumn get optional =>
+      text().withDefault(const Constant('[]')).map(const IntListConverter())();
 
   @override
   Set<Column<Object>> get primaryKey => {accountId, gameId, version};

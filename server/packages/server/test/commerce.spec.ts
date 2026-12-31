@@ -455,10 +455,10 @@ describe("purchase claims", () => {
       }),
     );
     expect(active.entitlements).toEqual([expect.objectContaining({ key: "pro" })]);
-    expect(active.permissions).toContainEqual({ kind: "analysis.use" });
+    expect(active.permissions).toContainEqual({ kind: "content.use", collection: "test_variant", id: "supporter_mode" });
     expect(active.limits).toEqual([
       expect.objectContaining({
-        metric: "analysis.run.success",
+        metric: "bot.game.success",
         maximum: 100,
         used: 0,
         remaining: 100,
@@ -543,7 +543,7 @@ describe("purchase claims", () => {
     );
     expect(access.entitlements.map((item) => item.key).sort()).toEqual(["pro", "supporter"]);
     expect(access.content).toContainEqual({ collection: "board_theme", id: "supporter_gold" });
-    expect(access.permissions).toContainEqual({ kind: "analysis.use" });
+    expect(access.permissions).toContainEqual({ kind: "content.use", collection: "test_variant", id: "supporter_mode" });
   });
 
   it("creates hosted URLs only for trusted return origins", async () => {

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/features/commerce/domain/purchase_gateway.dart';
 
 /// Joins this build's storefronts to the authoritative Worker projection.
@@ -119,26 +119,39 @@ class CommerceService {
     );
   }
 
+  // Scoped to this account. Preserve identity across a lost HTTP response.
+  final _pendingCheckouts = <(String, String, Uri), String>{};
+
   Future<void> _presentHosted(
     HostedStorefront hosted,
     CommerceOffer offer,
     String providerReference,
   ) async {
-    // Each purchase action has its own identity. For non-repeatable offers,
-    // the server also reuses any open reservation for the account and offer.
-    final checkout = await _repository.createCheckout(
-      provider: hosted.provider,
-      offerKey: offer.key,
-      // The provider's return says what was paid for in its own terms and
-      // nothing about the offer, which is what the claim is made against.
-      returnUrl: hosted.returnUrl.replace(
-        queryParameters: {
-          ...hosted.returnUrl.queryParameters,
-          hostedOfferQueryParameter: offer.key,
-        },
-      ),
-      operationId: newCheckoutOperationId(),
+    final returnUrl = hosted.returnUrl.replace(
+      queryParameters: {
+        ...hosted.returnUrl.queryParameters,
+        hostedOfferQueryParameter: offer.key,
+      },
     );
+    final key = (hosted.provider, offer.key, returnUrl);
+    final operationId = _pendingCheckouts.putIfAbsent(
+      key,
+      newCheckoutOperationId,
+    );
+    final Uri checkout;
+    try {
+      checkout = await _repository.createCheckout(
+        provider: hosted.provider,
+        offerKey: offer.key,
+        returnUrl: returnUrl,
+        operationId: operationId,
+      );
+    } on EngineException catch (error) {
+      if (error.isRejection) _pendingCheckouts.remove(key);
+      rethrow;
+    }
+    // Once a page is available, another purchase is a new user intent.
+    _pendingCheckouts.remove(key);
     await _publishHosted(
       hosted,
       await hosted.present(

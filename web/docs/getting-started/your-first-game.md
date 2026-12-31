@@ -18,9 +18,11 @@ persistence, ratings, sign-in, lobbies or replay.
 
 ## The rules that decide
 
-`eigen-server/examples/rps/src/module/v1.ts`, condensed:
+`server/examples/rps/src/module/v1.ts`, condensed:
 
 ```ts
+import { collect, continueWith } from "@eigeninteractive/rules";
+
 class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
   readonly schemas = {
     state: stateSchema,
@@ -31,7 +33,7 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
 
   initialState(): Envelope<State> {
     return { state: { round: 1, wins: [0, 0], commits: [null, null], lastRound: null },
-             pendingPlayers: [0, 1] };   // both seats act at once
+             next: collect([0, 1]) };   // both seats act at once
   }
 
   applyAction({ state, data, playerIndex, config }: ApplyActionArgs<State, Action, Config>): Envelope<State> {
@@ -43,7 +45,7 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
       // First commit of the round: record it, wait for the opponent.
       const commits: State["commits"] = [null, null];
       commits[seat] = data.move;
-      return { state: { ...state, commits }, pendingPlayers: [other] };
+      return { state: { ...state, commits }, next: continueWith([other]) };
     }
 
     // Second commit: resolve the round, and maybe the match.
@@ -53,10 +55,10 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
 
     if (winner !== null && wins[winner] >= config.targetWins) {
       return { state: { ...state, wins, commits: [null, null], lastRound: { moves, winner } },
-               pendingPlayers: [], outcome: matchOutcome(winner) };
+               outcome: matchOutcome(winner) };
     }
     return { state: { round: state.round + 1, wins, commits: [null, null], lastRound: { moves, winner } },
-             pendingPlayers: [0, 1] };
+             next: collect([0, 1]) };
   }
 
   computeObservation({ state, pending, playerIndex, isReplay }: ComputeObservationArgs<…>): ObservationSlice {
@@ -76,7 +78,10 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
   ratingPool({ access }: RatingPoolArgs<Config>): string | null {
     return access === "public" ? "standard" : null;
   }
-  botSeatable(): boolean { return true; }
+  playerLimits() { return { minPlayers: 2, maxPlayers: 2 }; }
+  botSeatable() { return true; }
+  // The full example also offers a per-round clock and a time bank.
+  timingOptions() { return [{ mode: "untimed" }] as const; }
 }
 ```
 
@@ -85,7 +90,7 @@ about what it leaves out.
 
 ## The screen that draws
 
-`eigen-flutter/example/lib/src/v1/rules.dart` is the same version in the other
+`flutter/example/lib/src/v1/rules.dart` is the same version in the other
 language:
 
 ```dart
@@ -102,20 +107,24 @@ class RpsRulesV1 extends RpsV1RulesBase {
     required RpsV1Config config,
   }) => pending.contains(playerIndex) && !obs.committedBy(playerIndex);
 
-  // Always null. See below; this is the interesting one.
   @override
-  RpsV1Observation? previewAction({ /* same parameters */ }) => null;
-
-  @override
-  Widget buildContent(GameContentContext context) =>
+  Widget buildContent(RpsV1Context context) =>
       RpsBoard(context: context, rules: this);
 
   @override
-  String? ratingPool(RatingPoolArgs args) =>
-      args.access == GameAccess.public ? 'standard' : null;
+  PlayerLimits playerLimits(RpsV1Config config) =>
+      const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  Map<String, TimingModeConfig> timingOptions(RpsV1Config config) =>
+      const {'Untimed': UntimedConfig()};
+
+  @override
+  bool botSeatable(BotSeatableArgs<RpsV1Config> args) => true;
+
+  @override
+  String? ratingPool(RatingPoolArgs<RpsV1Config> args) =>
+      args.access == GameAccess.public ? 'standard' : null;
 }
 ```
 
@@ -146,25 +155,14 @@ against an older version, so both players can commit in either order and both
 land. When the _second_ commit resolves the round, the reveal changes every
 seat's view, so a stale submission is correctly rejected.
 
-No lock, no "both players ready" check, no retry. You chose what each seat sees,
-and the concurrency policy followed. See
-[Hidden information](../build-a-game/hidden-information.md).
-
-### Sometimes the honest answer is "I cannot predict this"
-
-`previewAction` returns null, unconditionally. After you throw, you cannot tell
-whether the opponent has thrown yet, which is exactly what the masking above
-hides, so you cannot tell whether your next frame is a quiet echo or a full
-reveal with a new score. Predicting either would be wrong half the time.
-
-The board still feels instant: it holds the tapped move in widget state and
-resolves it against the `ActionSubmitResult` the submit returns. That is optimism
-about _your own action_, which you can always know, rather than about _the
-resulting position_, which here you cannot.
+The first answer returns `continueWith([other])`. That keeps the decision open
+for the other player without resetting the clock. The board shows your tap
+immediately and uses the default null preview because the next frame might
+already reveal the round. See [Hidden information](../build-a-game/hidden-information.md).
 
 ## The file that keeps them agreeing
 
-Both repos carry a byte-identical `fixtures/v1/rps.json`, and both run it:
+The Worker and Flutter tests use the same `fixtures/v1/rps.json`.
 
 ```json
 {

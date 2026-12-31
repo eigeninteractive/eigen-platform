@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:test/test.dart';
 
 import 'counter_game.dart';
@@ -15,7 +15,7 @@ final class SeatZeroRules extends CounterRules {
     required int playerCount,
   }) => Envelope(
     state: CounterState(scores: List<int>.filled(playerCount, 0), turn: 0),
-    pendingPlayers: const [0],
+    next: Decision.turn(0),
   );
 }
 
@@ -94,23 +94,6 @@ void main() {
       );
 
       expect(plan.frames.map((frame) => frame.playerIndex), [0]);
-    });
-
-    test('wakes a pending bot seat and nothing else', () {
-      final plan = _start(rules: const SeatZeroRules());
-      expect(plan.effects, isEmpty);
-
-      final botFirst = localCommit(
-        game: _meta(),
-        state: null,
-        roster: counterRoster(),
-        intent: const LocalStartIntent('seed-that-opens-on-one'),
-        rules: const _SeatOneRules(),
-      );
-      final effects = (botFirst as LocalCommitPlan).effects;
-      expect(effects, hasLength(1));
-      expect((effects.single as LocalWakeBot).seat, 1);
-      expect((effects.single as LocalWakeBot).botId, 'bot-1');
     });
 
     test('abstains when the game is already running', () {
@@ -201,7 +184,6 @@ void main() {
       expect(plan.action!.data, {'step': 2});
       // The cause reached `computeObservation`, which is how a game animates.
       expect(plan.frames.first.data['lastStep'], 2);
-      expect((plan.effects.single as LocalWakeBot).seat, 1);
     });
 
     test('records a brain move as a bot action', () {
@@ -273,7 +255,6 @@ void main() {
       expect(plan.nextState.pending, isEmpty);
       expect(plan.outcomes, hasLength(2));
       expect(plan.outcomes!.first.result, OutcomeResultEnum.win);
-      expect(plan.effects, isEmpty);
     });
 
     test('treats a malformed outcome as a bug', () {
@@ -359,7 +340,7 @@ void main() {
 
   test('lifecycle payloads round-trip through their TypeScript shapes', () {
     for (final action in <LifecycleAction>[
-      const LifecycleTimeout(),
+      const LifecycleTimeout([0]),
       const LifecycleForfeit(1),
       const LifecycleAutoForfeit(2),
     ]) {
@@ -369,25 +350,13 @@ void main() {
       expect(parsed.playerIndex, action.playerIndex);
       expect(json['type'], action.type.wire);
     }
-    expect(const LifecycleTimeout().toJson(), {'type': 'timeout'});
+    expect(const LifecycleTimeout([0]).toJson(), {
+      'type': 'timeout',
+      'expired': [0],
+    });
     expect(const LifecycleForfeit(1).toJson(), {
       'type': 'forfeit',
       'playerIndex': 1,
     });
   });
-}
-
-/// A unit that opens on the bot seat, for the wake effect.
-final class _SeatOneRules extends CounterRules {
-  const _SeatOneRules();
-
-  @override
-  Envelope<CounterState> initialState({
-    required CounterConfig config,
-    required Rng rng,
-    required int playerCount,
-  }) => Envelope(
-    state: CounterState(scores: List<int>.filled(playerCount, 0), turn: 1),
-    pendingPlayers: const [1],
-  );
 }

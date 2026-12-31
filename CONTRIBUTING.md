@@ -81,7 +81,7 @@ five hand-written Dart packages need an entry in that package's changelog. Use
 `cider --project-root=<package-path> log <type> "<description>"`; do not edit
 package versions.
 
-Dart entries default to a patch. Start a breaking change description with
+Dart entries default to a patch. From 1.0 onward, a Cider `added` entry selects a minor release. Start a breaking change description with
 `BREAKING:` to advance the compatibility line (for example, 0.2.0 to 0.3.0).
 The release workflow collects npm and Dart changes into one PR.
 

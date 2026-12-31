@@ -53,6 +53,11 @@ class SampleRules
   const SampleRules();
 
   @override
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) => const {
+    'Untimed': UntimedConfig(),
+  };
+
+  @override
   PlayerLimits playerLimits(SampleConfig config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
@@ -100,11 +105,11 @@ class SampleRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
-  String? ratingPool(RatingPoolArgs args) =>
+  String? ratingPool(RatingPoolArgs<SampleConfig> args) =>
       args.access == GameAccess.public ? 'casual' : null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<SampleConfig> args) => true;
 }
 
 /// The sample game with an on-device half, for the tests that exercise offline
@@ -160,7 +165,7 @@ class SampleLocalRules
     required int playerCount,
   }) => Envelope(
     state: {'board': List<int?>.filled(9, null)},
-    pendingPlayers: const [0],
+    next: Decision.turn(0),
   );
 
   @override
@@ -178,22 +183,22 @@ class SampleLocalRules
     }
     board[data.cell] = playerIndex;
     final full = board.every((cell) => cell != null);
-    return Envelope(
-      state: {'board': board},
-      pendingPlayers: full ? const [] : [1 - playerIndex],
-      outcome: full ? _draw() : null,
-    );
+    return full
+        ? Envelope.finished(state: {'board': board}, outcome: _draw())
+        : Envelope(
+            state: {'board': board},
+            next: Decision.turn(1 - playerIndex),
+          );
   }
 
   @override
   Envelope<Map<String, dynamic>> applyLifecycle({
     required Map<String, dynamic> state,
     required List<int> pending,
-    required LifecycleType type,
     required LifecycleAction data,
     required Rng rng,
     required SampleConfig config,
-  }) => Envelope(state: state, pendingPlayers: const [], outcome: _draw());
+  }) => Envelope.finished(state: state, outcome: _draw());
 
   @override
   ObservationSlice<SampleObservation> computeObservation({
@@ -234,14 +239,6 @@ class SampleModule extends GameModule {
 
   @override
   Map<int, GameRules> get versions => const {1: SampleRules()};
-
-  @override
-  GameCreationSpec get creationSpec => const GameCreationSpec();
-
-  @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => null;
 
   @override
   Widget buildRules(BuildContext context) => const Text('Sample rules');

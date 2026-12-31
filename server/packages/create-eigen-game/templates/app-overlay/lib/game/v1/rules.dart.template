@@ -26,21 +26,22 @@ class ExampleGameRulesV1 extends ExampleGameV1RulesBase {
   }) => ExampleGameV1Observation(count: obs.count + data.amount);
 
   @override
-  Widget buildContent(GameContentContext context) =>
+  Widget buildContent(ExampleGameV1Context context) =>
       _CounterBoard(context: context, rules: this);
 
-  /// Twin of the TS `playerLimits`. The server enforces this one: it refuses a
-  /// create whose seat range its rules cannot seat, so keep it equal to the TS
-  /// value for this version.
   @override
   PlayerLimits playerLimits(ExampleGameV1Config config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  Map<String, TimingModeConfig> timingOptions(ExampleGameV1Config config) =>
+      const {'Untimed': UntimedConfig()};
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  String? ratingPool(RatingPoolArgs<ExampleGameV1Config> args) => null;
+
+  @override
+  bool botSeatable(BotSeatableArgs<ExampleGameV1Config> args) => true;
 
   /// Offline play, opt-in. Remove this override and `local_rules.dart` if the
   /// game should only ever be played against the server.
@@ -51,19 +52,18 @@ class ExampleGameRulesV1 extends ExampleGameV1RulesBase {
 class _CounterBoard extends StatelessWidget {
   const _CounterBoard({required this.context, required this.rules});
 
-  final GameContentContext context;
+  final ExampleGameV1Context context;
   final ExampleGameRulesV1 rules;
 
   @override
   Widget build(BuildContext buildContext) {
-    final observation = context.frame.observation! as ExampleGameV1Observation;
-    final config = context.config as ExampleGameV1Config;
+    final observation = context.frame.observation;
+    final config = context.config;
     final seat = context.mySeat.indexOrNull;
     final action = ExampleGameV1Action(amount: 1);
     final canAct =
         seat != null &&
-        !context.isReplay &&
-        !context.actionPending &&
+        context.canAct &&
         rules.isValidAction(
           obs: observation,
           pending: context.frame.pendingPlayers,
@@ -82,7 +82,7 @@ class _CounterBoard extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: canAct ? () => context.onAction(action.toJson()) : null,
+            onPressed: canAct ? () => context.onAction(action) : null,
             child: const Text('Add one'),
           ),
         ],

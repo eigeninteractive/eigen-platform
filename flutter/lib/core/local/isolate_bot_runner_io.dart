@@ -1,6 +1,6 @@
 import 'dart:isolate';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 
 /// Runs a bot's brain in a short-lived isolate, so thinking never drops a
 /// frame.
@@ -19,6 +19,6 @@ final class IsolateBotRunner implements BotRunner {
   const IsolateBotRunner();
 
   @override
-  Future<Map<String, dynamic>> run(LocalBotJob job) =>
+  Future<Map<String, dynamic>?> run(LocalBotJob job) =>
       Isolate.run(() => const InlineBotRunner().run(job));
 }

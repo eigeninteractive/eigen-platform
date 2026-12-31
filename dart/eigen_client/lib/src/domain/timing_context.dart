@@ -12,8 +12,8 @@ class TimingContext {
   const TimingContext({
     required this.clock,
     this.playerTimes,
+    this.turnStartedAt,
     this.deadline,
-    this.windowMillis,
   });
 
   /// Server time. Deadlines are absolute server timestamps, so every countdown
@@ -21,33 +21,17 @@ class TimingContext {
   /// is off would otherwise disagree with when the turn actually expires.
   final ServerClock clock;
 
-  /// Remaining budget in milliseconds per player, 0-indexed.
-  ///
-  /// Non-null only in budget (accumulated clock) mode. These are the values as
-  /// of this frame: the *running* player's bank is draining and should be read
-  /// from [remaining] instead, while every other player's is static.
+  /// Balances at [turnStartedAt] for running banks, final balances for
+  /// responders. Null outside a bank decision.
   final List<int>? playerTimes;
 
-  /// Absolute deadline for the current turn as epoch milliseconds on the
-  /// server. Non-null for any timed game - per-action mode, budget mode, or a
-  /// hook-override deadline.
-  ///
-  /// This is the same instant the server's own expiry alarm fires on, so a
-  /// countdown derived from it cannot disagree with when the turn really dies.
-  /// The server additionally allows a grace period, deliberately not reflected
-  /// here: the client shows the true deadline and lets the server be lenient.
+  /// Common server epoch in milliseconds when these banks began draining.
+  final int? turnStartedAt;
+
+  /// Personal deadline for a running bank, otherwise the decision deadline.
   final int? deadline;
 
-  /// How long the current turn was when it began, in milliseconds.
-  ///
-  /// Not on the wire - the server sends only the deadline, since that is the
-  /// one value it is authoritative about. Derived instead from the game's
-  /// configured turn length, or in budget mode from the acting seat's bank,
-  /// which *is* the window. Used only to size the soft-deadline margin, so
-  /// being approximate is fine and being absent is safe.
-  final int? windowMillis;
-
-  /// Whether this game is timed at all.
+  /// Whether this decision has a deadline.
   bool get isTimed => deadline != null;
 
   /// The deadline on the device clock, for widgets that tick against
@@ -59,24 +43,20 @@ class TimingContext {
 
   /// Time left on the current turn, or null when untimed.
   ///
-  /// Clamped at zero once the deadline passes. In budget mode this is the
-  /// running player's remaining bank - budget mode permits only one pending
-  /// seat, so the turn deadline and that seat's bank are the same quantity.
+  /// Clamped at zero once the deadline passes.
   Duration? get remaining {
     final at = deadline;
     return at == null ? null : clock.remainingUntil(at);
   }
 
-  /// [player]'s remaining bank, live for whoever is on the clock.
-  ///
-  /// Returns null outside budget mode. For the player currently acting this
-  /// tracks down in real time via [remaining]; for everyone else it is the
-  /// static value from this frame, since only one bank drains at a time.
+  /// Live balance for a visible responder or the stored balance after answering.
   Duration? bankFor(int player, {required List<int> pendingPlayers}) {
     final times = playerTimes;
-    if (times == null || player >= times.length) return null;
-    if (pendingPlayers.length == 1 && pendingPlayers.first == player) {
-      return remaining ?? Duration(milliseconds: times[player]);
+    if (times == null || player < 0 || player >= times.length) return null;
+    final start = turnStartedAt;
+    if (start != null && pendingPlayers.contains(player)) {
+      final remaining = clock.remainingUntil(start + times[player]);
+      if (remaining.inMilliseconds < times[player]) return remaining;
     }
     return Duration(milliseconds: times[player]);
   }
