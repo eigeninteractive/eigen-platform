@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "EigenInteractive Engine API",
-    "version": "0.14.2",
+    "version": "0.15.0",
     "description": "The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Better Auth session; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated."
   },
   "tags": [

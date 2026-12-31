@@ -1,5 +1,19 @@
 # create-eigen-game
 
+## 0.19.0
+
+### Minor Changes
+
+- [#197](https://github.com/eigeninteractive/eigen-platform/pull/197) [`02e9609`](https://github.com/eigeninteractive/eigen-platform/commit/02e9609ac52cd8b87196f91aa026d919b089c68c) Thanks [@seenu-k](https://github.com/seenu-k)! - Use Better Auth for explicit guest sign-in, Google and email OTP. This breaking release requires a fresh database and matching app shell. Generated games include a credential-free local launcher, practice bot and development inbox. Firebase becomes optional for notifications and telemetry.
+
+### Patch Changes
+
+- [#199](https://github.com/eigeninteractive/eigen-platform/pull/199) [`25c0612`](https://github.com/eigeninteractive/eigen-platform/commit/25c06127ceb1519ad7188bc4b4b3b7200ae062d3) Thanks [@eigen-release](https://github.com/apps/eigen-release)! - Install the newly released Dart packages in a scaffolded app.
+  
+  - `eigen_flutter` ^0.20.0
+  - `eigen_shell` ^0.11.0
+  - `eigen_firebase` ^0.9.0
+
 ## 0.18.1
 
 ### Patch Changes
