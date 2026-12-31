@@ -1,5 +1,13 @@
 # @eigeninteractive/testkit
 
+## 0.15.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @eigeninteractive/kernel@0.15.1
+  - @eigeninteractive/rules@0.15.1
+
 ## 0.15.0
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @eigeninteractive/server
 
+## 0.15.1
+
+### Patch Changes
+
+- [#205](https://github.com/eigeninteractive/eigen-platform/pull/205) [`d363ce1`](https://github.com/eigeninteractive/eigen-platform/commit/d363ce18bde8fa54b05ef78d3c05c7f3fe6a8825) Thanks [@seenu-k](https://github.com/seenu-k)! - Separate browser and native credentials, limit repeated email verification attempts across resends, and harden browser headers and offline navigation.
+- Updated dependencies []:
+  - @eigeninteractive/kernel@0.15.1
+  - @eigeninteractive/rules@0.15.1
+
 ## 0.15.0
 
 ### Minor Changes

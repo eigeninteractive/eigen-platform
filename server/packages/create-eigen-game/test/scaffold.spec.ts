@@ -219,7 +219,7 @@ describe("scaffoldGame", () => {
     // release on that line, which is the part a scaffold-time pub.dev lookup
     // was duplicating. Crossing to the next line is the move that needs the
     // `scaffold` CI job to confirm the templates still compile.
-    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "eigen_flutter@^0.20.1", "eigen_shell@^0.11.1", "material_ui@^1.14.0"], expect.stringMatching(/\/app$/));
+    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "eigen_flutter@^0.20.2", "eigen_shell@^0.11.2", "material_ui@^1.14.0"], expect.stringMatching(/\/app$/));
     // A separate `pub add` (rather than folded into the call above) so a
     // failure here is legible on its own, and because these are dev
     // dependencies (`dev:` prefix) while the engine/Firebase packages above
@@ -603,7 +603,7 @@ describe("repository initialisation", () => {
       },
     });
 
-    expect(calls).toContainEqual(["flutter", ["pub", "add", "eigen_firebase@^0.9.1", "firebase_core"], resolve(root, "app")]);
+    expect(calls).toContainEqual(["flutter", ["pub", "add", "eigen_firebase@^0.9.2", "firebase_core"], resolve(root, "app")]);
     expect(result.firebase).toBe("configured");
     // Not the `--help` warm-up ahead of it, which exists only to move `dart
     // run`'s "Building package executable" out of the interactive step.

@@ -14,7 +14,7 @@ Pre-1.0, breaking changes land in a **MINOR** bump: `^0.1.0` resolves to
 [Versions and compatibility](https://eigeninteractive.com/docs/reference/compatibility)
 for how this package, the engine and the generated `eigen_api` client pair up.
 
-## [Unreleased]
+## [0.20.2] - 2026-12-31
 ### Fixed
 - Bound the time spent waiting for browser storage detection.
 - Sync the signed-in account when its local database opens, including after storage recovery.
@@ -407,7 +407,7 @@ server-side concern now live in the engine.
 - `google_fonts`, which fetched Inter at runtime, replaced by the bundled
 package font above.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.1...HEAD
+[0.20.2]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.1...eigen_flutter-v0.20.2
 [0.20.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.0...eigen_flutter-v0.20.1
 [0.20.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.19.1...eigen_flutter-v0.20.0
 [0.19.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.19.0...eigen_flutter-v0.19.1

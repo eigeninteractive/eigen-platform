@@ -1,5 +1,13 @@
 # create-eigen-game
 
+## 0.19.2
+
+### Patch Changes
+
+- [#205](https://github.com/eigeninteractive/eigen-platform/pull/205) [`d363ce1`](https://github.com/eigeninteractive/eigen-platform/commit/d363ce18bde8fa54b05ef78d3c05c7f3fe6a8825) Thanks [@seenu-k](https://github.com/seenu-k)! - Separate browser and native credentials, limit repeated email verification attempts across resends, and harden browser headers and offline navigation.
+
+- Use eigen_flutter ^0.20.2, eigen_shell ^0.11.2, eigen_firebase ^0.9.2 in new games.
+
 ## 0.19.1
 
 ### Patch Changes
