@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.11.3] - 2026-12-31
 ### Changed
 - Share sign-in and guest registration across Google and email, and route from the same session state as the app.
 - Display each active player’s bank independently and switch to a shared countdown during timed reactions.
@@ -136,7 +136,7 @@ the lower package reusable beneath an application-owned root.
 - Own account orchestration, profiles, friends, ratings, product persistence,
 app startup, navigation, and all first-party screens and platform plugins.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.2...HEAD
+[0.11.3]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.2...eigen_shell-v0.11.3
 [0.11.2]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.1...eigen_shell-v0.11.2
 [0.11.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.0...eigen_shell-v0.11.1
 [0.11.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.10.1...eigen_shell-v0.11.0

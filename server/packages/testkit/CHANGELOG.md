@@ -1,5 +1,23 @@
 # @eigeninteractive/testkit
 
+## 0.16.0
+
+### Minor Changes
+
+- [#209](https://github.com/eigeninteractive/eigen-platform/pull/209) [`2b3d48b`](https://github.com/eigeninteractive/eigen-platform/commit/2b3d48b5bc1baf23686de94aa6ce6569411978e0) Thanks [@seenu-k](https://github.com/seenu-k)! - Return `next` or `outcome` from each state transition. Use `turn`, `collect`, `open` and `continueWith` for required moves, simultaneous answers and optional claims. Collections preserve their deadline across submissions and can run independent player banks. Read `data.type` in `applyLifecycle` and `data.expired` on timeout. Game summaries expose only the caller's outstanding response. Regenerate the client and update local rules together.
+  
+  Keep playerLimits, timingOptions, ratingPool and botSeatable as functions on both platforms. Regenerate Dart payloads to use the typed board context for each rules version. Use the shared timingOptions fixture to compare clock modes and bounds.
+  
+  Page frame history using latestVersion and finalize replays only after finish delivery. Repair delayed rosters independently, retry interrupted finishes and recheck inactivity before cleanup. Apply the D1 migration before deploying.
+  
+  Use a discriminated union for tagged actions. Import only Worker configuration and adapters from the server entry point. Low-level D1 writers, object messages and the unused analysis commerce vocabulary have been removed from the public API. Generated projects pin the CLI that supplies development and deployment commands.
+
+### Patch Changes
+
+- Updated dependencies [[`2b3d48b`](https://github.com/eigeninteractive/eigen-platform/commit/2b3d48b5bc1baf23686de94aa6ce6569411978e0)]:
+  - @eigeninteractive/rules@0.16.0
+  - @eigeninteractive/kernel@0.16.0
+
 ## 0.15.1
 
 ### Patch Changes

@@ -220,12 +220,12 @@ describe("scaffoldGame", () => {
     // release on that line, which is the part a scaffold-time pub.dev lookup
     // was duplicating. Crossing to the next line is the move that needs the
     // `scaffold` CI job to confirm the templates still compile.
-    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "eigen_flutter@^0.20.2", "eigen_shell@^0.11.2", "material_ui@^1.14.0"], expect.stringMatching(/\/app$/));
+    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "eigen_flutter@^0.21.0", "eigen_shell@^0.11.3", "material_ui@^1.14.0"], expect.stringMatching(/\/app$/));
     // A separate `pub add` (rather than folded into the call above) so a
     // failure here is legible on its own, and because these are dev
     // dependencies (`dev:` prefix) while the engine/Firebase packages above
     // are not.
-    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "dev:eigen_codegen@^0.3.0", "dev:flutter_launcher_icons", "dev:flutter_native_splash"], expect.stringMatching(/\/app$/));
+    expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "dev:eigen_codegen@^0.4.0", "dev:flutter_launcher_icons", "dev:flutter_native_splash"], expect.stringMatching(/\/app$/));
     // Configuring the icon tools is not enough: both write committed files,
     // so they have to actually run or the app ships Flutter's own blue logo.
     expect(run).toHaveBeenCalledWith("dart", ["run", "flutter_launcher_icons"], expect.stringMatching(/\/app$/));
@@ -244,7 +244,7 @@ describe("scaffoldGame", () => {
     expect(serverCalls.findIndex(([, args]) => args[1] === "cf-typegen")).toBeGreaterThan(serverCalls.findIndex(([, args]) => args[0] === "install"));
     expect(run).toHaveBeenCalledWith("dart", ["format", "."], expect.stringMatching(/\/app$/));
     expect(run).toHaveBeenCalledWith("pnpm", ["run", "contract"], expect.stringMatching(/\/server$/));
-    expect(run).toHaveBeenCalledWith("flutter", expect.arrayContaining(["pub", "add", "dev:eigen_codegen@^0.3.0"]), expect.stringMatching(/\/app$/));
+    expect(run).toHaveBeenCalledWith("flutter", expect.arrayContaining(["pub", "add", "dev:eigen_codegen@^0.4.0"]), expect.stringMatching(/\/app$/));
     expect(run).toHaveBeenCalledWith("dart", expect.arrayContaining(["run", "eigen_codegen:generate_payloads", "--contract", "../server/game-contract.json"]), expect.stringMatching(/\/app$/));
     const androidGradle = readFileSync(resolve(root, "app/android/app/build.gradle.kts"), "utf8");
     expect(androidGradle).toContain("compileSdk = maxOf(flutter.compileSdkVersion, 37)");
@@ -604,7 +604,7 @@ describe("repository initialisation", () => {
       },
     });
 
-    expect(calls).toContainEqual(["flutter", ["pub", "add", "eigen_firebase@^0.9.2", "firebase_core"], resolve(root, "app")]);
+    expect(calls).toContainEqual(["flutter", ["pub", "add", "eigen_firebase@^0.9.3", "firebase_core"], resolve(root, "app")]);
     expect(result.firebase).toBe("configured");
     // Not the `--help` warm-up ahead of it, which exists only to move `dart
     // run`'s "Building package executable" out of the interactive step.
