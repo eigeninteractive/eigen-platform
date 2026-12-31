@@ -1,5 +1,15 @@
 # create-eigen-game
 
+## 0.19.1
+
+### Patch Changes
+
+- [#202](https://github.com/eigeninteractive/eigen-platform/pull/202) [`5e561f5`](https://github.com/eigeninteractive/eigen-platform/commit/5e561f59a43521023976b00e89189d6f03290552) Thanks [@eigen-release](https://github.com/apps/eigen-release)! - Install the newly released Dart packages in a scaffolded app.
+  
+  - `eigen_flutter` ^0.20.1
+  - `eigen_shell` ^0.11.1
+  - `eigen_firebase` ^0.9.1
+
 ## 0.19.0
 
 ### Minor Changes
