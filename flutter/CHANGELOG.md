@@ -20,6 +20,7 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 - BREAKING: Render personal clocks for simultaneous responses and use explicit decisions in local rules and fixtures.
 - Use GameContentContext.canAct to gate input. TurnTimerBuilder counts down to the actual deadline without a softMargin override.
 - BREAKING: Use the generated context for typed observations, transitions, config and actions. Supply defaultConfig on the module and timingOptions on each rules version.
+- The board rejects submissions when canAct is false. Games can omit buildCreationConfig when the shared controls suffice.
 
 ## [0.20.2] - 2026-12-31
 ### Fixed

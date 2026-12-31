@@ -183,7 +183,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:222](https://github.co
 
 ### BuildGameContractOptions
 
-Defined in: [server/packages/testkit/src/game-contract.ts:52](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L52)
+Defined in: [server/packages/testkit/src/game-contract.ts:45](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L45)
 
 Inputs for building a [GameContract](#gamecontract) without writing it.
 
@@ -199,7 +199,7 @@ Inputs for building a [GameContract](#gamecontract) without writing it.
 fixturesRoot?: string | URL;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:58](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L58)
+Defined in: [server/packages/testkit/src/game-contract.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L51)
 
 Root containing `v<N>/*.json` twin fixtures.
 
@@ -209,7 +209,7 @@ Root containing `v<N>/*.json` twin fixtures.
 game: string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:54](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L54)
+Defined in: [server/packages/testkit/src/game-contract.ts:47](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L47)
 
 Stable display name used as the generated Dart type prefix.
 
@@ -219,7 +219,7 @@ Stable display name used as the generated Dart type prefix.
 gameModule: GameModule;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:56](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L56)
+Defined in: [server/packages/testkit/src/game-contract.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L49)
 
 Authoritative TypeScript rules registry.
 
@@ -381,7 +381,7 @@ the host delivers them as a follow-up versioned ratings transition.
 
 ### EmitGameContractOptions
 
-Defined in: [server/packages/testkit/src/game-contract.ts:62](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L62)
+Defined in: [server/packages/testkit/src/game-contract.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L55)
 
 Inputs for emitting or checking a [GameContract](#gamecontract) file.
 
@@ -397,7 +397,7 @@ Inputs for emitting or checking a [GameContract](#gamecontract) file.
 fixturesRoot?: string | URL;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:58](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L58)
+Defined in: [server/packages/testkit/src/game-contract.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L51)
 
 Root containing `v<N>/*.json` twin fixtures.
 
@@ -411,7 +411,7 @@ Root containing `v<N>/*.json` twin fixtures.
 game: string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:54](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L54)
+Defined in: [server/packages/testkit/src/game-contract.ts:47](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L47)
 
 Stable display name used as the generated Dart type prefix.
 
@@ -425,7 +425,7 @@ Stable display name used as the generated Dart type prefix.
 gameModule: GameModule;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:56](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L56)
+Defined in: [server/packages/testkit/src/game-contract.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L49)
 
 Authoritative TypeScript rules registry.
 
@@ -439,7 +439,7 @@ Authoritative TypeScript rules registry.
 output: string | URL;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:64](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L64)
+Defined in: [server/packages/testkit/src/game-contract.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L57)
 
 Destination `game-contract.json` path.
 
@@ -492,7 +492,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:170](https://github.co
 
 ### GameContract
 
-Defined in: [server/packages/testkit/src/game-contract.ts:44](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L44)
+Defined in: [server/packages/testkit/src/game-contract.ts:37](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L37)
 
 Language-neutral schemas and fixtures shared by a game's Worker and app.
 
@@ -504,7 +504,7 @@ Language-neutral schemas and fixtures shared by a game's Worker and app.
 fixtures: GameContractFixture[];
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:48](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L48)
+Defined in: [server/packages/testkit/src/game-contract.ts:41](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L41)
 
 ##### formatVersion
 
@@ -512,7 +512,7 @@ Defined in: [server/packages/testkit/src/game-contract.ts:48](https://github.com
 formatVersion: 1;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:45](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L45)
+Defined in: [server/packages/testkit/src/game-contract.ts:38](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L38)
 
 ##### game
 
@@ -520,7 +520,7 @@ Defined in: [server/packages/testkit/src/game-contract.ts:45](https://github.com
 game: string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:46](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L46)
+Defined in: [server/packages/testkit/src/game-contract.ts:39](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L39)
 
 ##### versions
 
@@ -528,7 +528,7 @@ Defined in: [server/packages/testkit/src/game-contract.ts:46](https://github.com
 versions: Record<string, GameContractVersion>;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:47](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L47)
+Defined in: [server/packages/testkit/src/game-contract.ts:40](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L40)
 
 ***
 
@@ -570,45 +570,6 @@ The four JSON Schemas emitted for one game `schemaVersion`.
 
 #### Properties
 
-##### creation
-
-```ts
-creation: {
-  botSeatable?: boolean;
-  playerLimits?: PlayerLimits;
-  ratingPool?: string | null;
-  timingOptions?: readonly TimingOption[];
-};
-```
-
-Defined in: [server/packages/testkit/src/game-contract.ts:29](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L29)
-
-Only fixed values cross the language boundary. Missing keys are hooks.
-
-###### botSeatable?
-
-```ts
-botSeatable?: boolean;
-```
-
-###### playerLimits?
-
-```ts
-playerLimits?: PlayerLimits;
-```
-
-###### ratingPool?
-
-```ts
-ratingPool?: string | null;
-```
-
-###### timingOptions?
-
-```ts
-timingOptions?: readonly TimingOption[];
-```
-
 ##### schemas
 
 ```ts
@@ -620,7 +581,7 @@ schemas: {
 };
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:35](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L35)
+Defined in: [server/packages/testkit/src/game-contract.ts:28](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L28)
 
 ###### action
 
@@ -1760,7 +1721,7 @@ Current format of the language-neutral contract consumed by EigenInteractive's D
 function buildGameContract(options): GameContract;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:157](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L157)
+Defined in: [server/packages/testkit/src/game-contract.ts:150](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L150)
 
 Build a deterministic in-memory contract without touching the filesystem.
 
@@ -1806,7 +1767,7 @@ Use this in CI through `eigen-contract --check`.
 function checkGameContract(options): void;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:207](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L207)
+Defined in: [server/packages/testkit/src/game-contract.ts:194](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L194)
 
 Fail when an emitted contract is missing or differs from its inputs.
 
@@ -1926,7 +1887,7 @@ games should invoke the executable through their package script.
 function emitGameContract(options): void;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:201](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L201)
+Defined in: [server/packages/testkit/src/game-contract.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L188)
 
 Emit one deterministic, newline-terminated `game-contract.json`.
 
@@ -1983,7 +1944,7 @@ the engine guard messages a `lifecycle` or `transcript` case can provoke;
 function gameContractFilename(game): string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:215](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L215)
+Defined in: [server/packages/testkit/src/game-contract.ts:202](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L202)
 
 A useful default filename for scripts that accept an output directory.
 
@@ -2005,7 +1966,7 @@ A useful default filename for scripts that accept an output directory.
 function gameContractJson(options): string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:196](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L196)
+Defined in: [server/packages/testkit/src/game-contract.ts:183](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L183)
 
 Render one deterministic, newline-terminated contract document.
 

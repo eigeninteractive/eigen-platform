@@ -56,9 +56,8 @@ the generated Dart base class and `eigen_flutter`.
 | `local` (`initialState`/`applyAction`/`applyLifecycle`/`computeObservation`, again) | ✅ same four hooks, already authoritative | ✅ optional `LocalGameRules` unit transcribing them; absence means no on-device bots for this version. See [Offline play](./offline-play.md) |
 
 [Shared fixtures](./testing.md) check the behavior covered by your cases.
-Declare fixed [creation settings](./creation-ui.md) once in TypeScript.
-The generator supplies their Dart implementations. For a function, implement
-the corresponding Dart method so the dialog can evaluate it locally.
+Implement the four [creation hooks](./creation-ui.md) on each platform.
+The Worker enforces them and Flutter evaluates them locally.
 
 ## The TypeScript half
 
@@ -83,17 +82,10 @@ interface GameRules<TState, TObservation, TAction, TConfig> {
 	applyAction(args): Envelope<TState>; // a player's move
 	applyLifecycle(args): Envelope<TState>; // timeout / forfeit
 	computeObservation(args): ObservationSlice; // per-seat view (fog)
-	playerLimits:
-		| PlayerLimits
-		| ((args: PlayerLimitsArgs<TConfig>) => PlayerLimits);
-	timingOptions:
-		| readonly TimingOption[]
-		| ((args: TimingOptionsArgs<TConfig>) => readonly TimingOption[]);
-	ratingPool:
-		| string
-		| null
-		| ((args: RatingPoolArgs<TConfig>) => string | null);
-	botSeatable: boolean | ((args: BotSeatableArgs<TConfig>) => boolean);
+	playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
+	timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
+	ratingPool(args: RatingPoolArgs<TConfig>): string | null;
+	botSeatable(args: BotSeatableArgs<TConfig>): boolean;
 
 	botActions?: Record<string, BotAction<TAction, TObservation, TConfig>>; // in-engine bot brains
 }
@@ -126,7 +118,17 @@ class RpsRulesV1 extends RpsV1RulesBase {
   Widget buildContent(RpsV1Context context) =>
       RpsBoard(context: context, rules: this);
 
-  // This setting depends on access, so the dialog needs a local implementation.
+  @override
+  PlayerLimits playerLimits(RpsV1Config config) =>
+      const PlayerLimits(minPlayers: 2, maxPlayers: 2);
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(RpsV1Config config) =>
+      const {'Untimed': UntimedConfig()};
+
+  @override
+  bool botSeatable(BotSeatableArgs args) => true;
+
   @override
   String? ratingPool(RatingPoolArgs args) =>
       args.access == GameAccess.public ? 'standard' : null;

@@ -19,7 +19,7 @@ import 'package:rps_example/rps.dart';
 void main() {
   const rules = RpsRulesV1();
 
-  test('eligibility follows the viewer and disables input during replay or submission', () {
+  test('eligibility follows the viewer and disables input during replay or submission', () async {
     RpsV1Context reaction({bool replay = false, bool busy = false}) => _context(
       observation: _fresh,
       pendingPlayers: const [1],
@@ -30,6 +30,11 @@ void main() {
     expect(reaction().canAct, isTrue);
     expect(reaction(replay: true).canAct, isFalse);
     expect(reaction(busy: true).canAct, isFalse);
+    final action = RpsV1Action(move: RpsV1Move.paper);
+    expect(await reaction().onAction(action), ActionSubmitResult.committed);
+    for (final blocked in [reaction(replay: true), reaction(busy: true)]) {
+      expect(await blocked.onAction(action), ActionSubmitResult.rejected);
+    }
     expect(
       _context(observation: _fresh, pendingPlayers: const [1]).canAct,
       isFalse,

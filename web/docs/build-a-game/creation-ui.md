@@ -10,27 +10,32 @@ description: Declaring valid player counts, timing modes and game-specific optio
 The shell builds the lobby and bot dialogs from the newest rules version.
 The Worker validates each request against the same version.
 
-## Fixed settings
+## Creation hooks
 
-Declare fixed values once on the TypeScript rules unit. For example, the
-starter game uses these settings.
+Implement `playerLimits`, `timingOptions`, `ratingPool` and `botSeatable` as
+functions in both languages. The Worker enforces the rules. Flutter answers
+immediately while the player edits the setup, including offline. Only the
+payloads, codecs and typed board context are generated.
+
+For example, a two-player game can ignore the config on both platforms.
 
 ```ts
-playerLimits: { minPlayers: 2, maxPlayers: 2 },
-timingOptions: [{ mode: "untimed" }],
-ratingPool: null,
-botSeatable: true,
+playerLimits: () => ({ minPlayers: 2, maxPlayers: 2 }),
 ```
 
-Regenerate the contract and Dart payloads. The generated rules base supplies
-all four methods, including explicit `null` and `false` values. If you replace a
-value with a function, implement that method in Dart for immediate feedback
-and check it with [shared fixtures](./testing.md).
+```dart
+@override
+PlayerLimits playerLimits(ExampleGameV1Config config) =>
+    const PlayerLimits(minPlayers: 2, maxPlayers: 2);
+```
+
+When variants change the seat count, use the config in the same functions.
+Check the results with [shared fixtures](./testing.md).
 
 ## Config and seat counts
 
-Set `GameModule.defaultConfig` to a valid starting config. Return a widget
-from `buildCreationConfig` for game-specific options, or return `null`.
+Set `GameModule.defaultConfig` to a valid starting config. Override
+`buildCreationConfig` only if your game needs additional controls.
 Pass the complete config to `onChanged` on each edit. The dialogs update
 the player range and timing choices. A lobby may narrow the range returned
 by `playerLimits`. The Worker rejects any wider range.
@@ -38,19 +43,19 @@ by `playerLimits`. The Worker rejects any wider range.
 ## Timing choices
 
 `GameRules.timingOptions(config)` returns a map in display order. Keys are
-labels and the first entry is the default. The generated map works as-is.
-For custom labels or quick picks, reuse the generated bounds in your rules.
+labels and the first entry is the default. Match the Worker’s timing
+bounds and choose labels and quick picks in Dart.
 
 ```dart
 @override
-Map<String, TimingModeConfig> timingOptions(RpsV1Config config) => {
-  'Per round': RpsV1RulesBase.perAction(presets: const [30, 60, 120]),
-  'Time bank': RpsV1RulesBase.budget(),
-  'Untimed': RpsV1RulesBase.untimed(),
+Map<String, TimingModeConfig> timingOptions(RpsV1Config config) => const {
+  'Per round': PerActionConfig(maxSeconds: 300, presets: [30, 60, 120]),
+  'Time bank': BudgetConfig(maxBudgetSeconds: 600),
+  'Untimed': UntimedConfig(),
 };
 ```
 
-Repeated bands of one mode get numbered factories such as `perAction2()`.
+Use separate labels for disjoint ranges such as Blitz and Daily.
 Equal bounds display a fixed value. When a config change alters the range,
 the picker keeps the selection within the new bounds. Each required seat can
 spend its own bank during a simultaneous decision. See [Timing](./timing.md).

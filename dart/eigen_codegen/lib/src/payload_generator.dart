@@ -52,12 +52,7 @@ String generatePayloadLibrary(Map<String, dynamic> contract) {
       ..emitRoot('Observation')
       ..emitRoot('Action')
       ..emitRoot('Config');
-    declarations.add(
-      _PayloadRulesBase(
-        prefix,
-        versionNode['creation'] as Map<String, dynamic>? ?? const {},
-      ),
-    );
+    declarations.add(_PayloadRulesBase(prefix));
     declarations.add(
       _PayloadLocalRulesBase(
         name: '${prefix}LocalRulesBase',

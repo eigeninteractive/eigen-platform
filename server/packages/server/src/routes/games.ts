@@ -7,7 +7,6 @@
 
 import { parseClientPayload, type Seat } from "@eigeninteractive/kernel";
 import type { GameRules, Json, JsonObject, PlayerLimits, TimingOption } from "@eigeninteractive/rules";
-import { getBotSeatable, getPlayerLimits, getRatingPool, getTimingOptions } from "@eigeninteractive/rules";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { AuthClaims } from "../auth/identity.js";
 import { requireRegistered } from "../auth/registration.js";
@@ -128,7 +127,7 @@ function assertCreatable(ctx: RouteContext, asserted: number): void {
  * forged client, and neither is a state to write a game from.
  */
 function resolveSeats(rules: GameRules, config: JsonObject, asserted: { minPlayers?: number; maxPlayers?: number }): PlayerLimits {
-  const limits = getPlayerLimits(rules, { config });
+  const limits = rules.playerLimits({ config });
   if (!Number.isSafeInteger(limits.minPlayers) || !Number.isSafeInteger(limits.maxPlayers) || limits.minPlayers < 1 || limits.maxPlayers < limits.minPlayers) {
     throw new HttpError(500, `game bug: playerLimits returned ${JSON.stringify(limits)}`);
   }
@@ -182,7 +181,7 @@ function timingMatches(option: TimingOption, selection: TimingSelection): boolea
 /** Validate the transport-level timing tuple against this game version's
  * config-dependent policy. */
 function assertTimingAllowed(rules: GameRules, config: JsonObject, selection: TimingSelection): void {
-  const options = getTimingOptions(rules, { config });
+  const options = rules.timingOptions({ config });
   if (options.length === 0 || options.some((option) => !validTimingOption(option))) {
     throw new HttpError(500, `game bug: timingOptions returned ${JSON.stringify(options)}`);
   }
@@ -296,7 +295,7 @@ function assertBotConfigured(ctx: RouteContext, game: BotSeatingGame, bot: BotRo
   const rules = rulesFor(ctx, game.schemaVersion);
   const parsed = parseClientPayload(rules.schemas.config, game.config, "config");
   if (!parsed.ok) throw new HttpError(500, "stored config failed its schema");
-  if (!getBotSeatable(rules, { gameConfig: parsed.value as JsonObject, botConfig: bot.config })) {
+  if (!rules.botSeatable({ gameConfig: parsed.value as JsonObject, botConfig: bot.config })) {
     throw new HttpError(400, "Bot does not support this game configuration");
   }
 }
@@ -501,7 +500,7 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
       const { minPlayers, maxPlayers } = resolveSeats(rules, config, body);
       assertTimingAllowed(rules, config, body);
 
-      const pool = getRatingPool(rules, {
+      const pool = rules.ratingPool({
         access: body.access,
         turnSeconds: body.turnSeconds,
         budgetSeconds: body.budgetSeconds,
@@ -592,7 +591,7 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
       assertTimingAllowed(rules, config, body);
 
       // Solo games are always private: no lobby, no invites.
-      const pool = getRatingPool(rules, {
+      const pool = rules.ratingPool({
         access: "private",
         turnSeconds: body.turnSeconds,
         budgetSeconds: body.budgetSeconds,
@@ -738,7 +737,7 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
         // WOULD have belonged to, but `rated` is false unconditionally: a game
         // whose moves were decided on the player's own device can never move a
         // rating, and that is the whole anti-cheat story for local play.
-        const pool = getRatingPool(rules, { access: "private", ...timing, minPlayers, maxPlayers, config });
+        const pool = rules.ratingPool({ access: "private", ...timing, minPlayers, maxPlayers, config });
         const rated = false;
 
         const bots = await readBots(ctx.d1(c.env), body.botIds);

@@ -220,15 +220,21 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
   /** Exactly two, always: the state is a pair of moves and a pair of win counts,
    * and `applyAction` addresses seats as `0 | 1`. A third seat would not be a
    * bigger game, it would be an unrepresentable one. */
-  readonly playerLimits: PlayerLimits = { minPlayers: 2, maxPlayers: 2 };
+  playerLimits(): PlayerLimits {
+    return { minPlayers: 2, maxPlayers: 2 };
+  }
 
-  readonly timingOptions = [{ mode: "perAction", minSeconds: 30, maxSeconds: 300 }, { mode: "budget", minBudgetSeconds: 120, maxBudgetSeconds: 600, minIncrementSeconds: 0, maxIncrementSeconds: 60 }, { mode: "untimed" }] as const;
+  timingOptions() {
+    return [{ mode: "perAction", minSeconds: 30, maxSeconds: 300 }, { mode: "budget", minBudgetSeconds: 120, maxBudgetSeconds: 600, minIncrementSeconds: 0, maxIncrementSeconds: 60 }, { mode: "untimed" }] as const;
+  }
 
   ratingPool({ access }: RatingPoolArgs<Config>): string | null {
     return access === "public" ? "standard" : null;
   }
 
-  readonly botSeatable = true;
+  botSeatable(): boolean {
+    return true;
+  }
 
   /** The in-DO brains, keyed by bot username. RPS ships one engine bot,
    * `rps-random`, which throws a uniformly random move: seat a registry row

@@ -9,7 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
-import { assertPortableSchema, type GameModule, type PlayerLimits, type StandardJSONSchemaV1, type TimingOption } from "@eigeninteractive/rules";
+import { assertPortableSchema, type GameModule, type StandardJSONSchemaV1 } from "@eigeninteractive/rules";
 import { parseTwinFixtureFile } from "./twin-fixtures.js";
 
 /** Current format of the language-neutral contract consumed by EigenInteractive's Dart generator. */
@@ -25,13 +25,6 @@ export interface GameContractFixture {
 
 /** The four JSON Schemas emitted for one game `schemaVersion`. */
 export interface GameContractVersion {
-  /** Only fixed values cross the language boundary. Missing keys are hooks. */
-  creation: {
-    playerLimits?: PlayerLimits;
-    timingOptions?: readonly TimingOption[];
-    ratingPool?: string | null;
-    botSeatable?: boolean;
-  };
   schemas: {
     state: Record<string, unknown>;
     observation: Record<string, unknown>;
@@ -164,12 +157,6 @@ export function buildGameContract(options: BuildGameContractOptions): GameContra
       .map(([version, rules]) => [
         version,
         {
-          creation: {
-            ...(typeof rules.playerLimits === "function" ? {} : { playerLimits: rules.playerLimits }),
-            ...(typeof rules.timingOptions === "function" ? {} : { timingOptions: rules.timingOptions }),
-            ...(typeof rules.ratingPool === "function" ? {} : { ratingPool: rules.ratingPool }),
-            ...(typeof rules.botSeatable === "function" ? {} : { botSeatable: rules.botSeatable }),
-          },
           schemas: {
             state: jsonSchema(rules.schemas.state, `v${version} state`),
             observation: jsonSchema(rules.schemas.observation, `v${version} observation`),

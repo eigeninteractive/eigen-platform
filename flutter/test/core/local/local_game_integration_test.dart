@@ -353,11 +353,6 @@ class _CounterModule extends GameModule {
   Map<String, dynamic> get defaultConfig => const {'target': 3};
 
   @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => null;
-
-  @override
   Widget buildRules(BuildContext context) => const SizedBox.shrink();
 }
 

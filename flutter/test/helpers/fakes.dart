@@ -120,10 +120,5 @@ class SampleModule extends GameModule {
   Map<int, GameRules> get versions => const {1: SampleRules()};
 
   @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => null;
-
-  @override
   Widget buildRules(BuildContext context) => const Text('Sample rules');
 }

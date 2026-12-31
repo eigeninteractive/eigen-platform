@@ -891,28 +891,6 @@ abstract class Game2048ArenaV2RulesBase
       Game2048ArenaV2Action.fromJson(json);
 
   @override
-  PlayerLimits playerLimits(Game2048ArenaV2Config _) =>
-      const PlayerLimits(minPlayers: 2, maxPlayers: 4);
-
-  @override
-  String? ratingPool(RatingPoolArgs _) => null;
-
-  @override
-  bool botSeatable(BotSeatableArgs _) => false;
-
-  static PerActionConfig perAction({List<int> presets = const []}) =>
-      PerActionConfig(minSeconds: 10, maxSeconds: 10, presets: presets);
-
-  static PerActionConfig perAction2({List<int> presets = const []}) =>
-      PerActionConfig(minSeconds: 60, maxSeconds: 90, presets: presets);
-
-  @override
-  Map<String, TimingModeConfig> timingOptions(Game2048ArenaV2Config _) => {
-    'Per turn': perAction(),
-    'Per turn 2': perAction2(),
-  };
-
-  @override
   Map<String, dynamic> serializeAction(Game2048ArenaV2Action action) =>
       action.toJson();
 }

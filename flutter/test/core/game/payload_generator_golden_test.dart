@@ -19,6 +19,20 @@ class _SecondVersion extends Game2048ArenaV2RulesBase {
   }
 
   @override
+  PlayerLimits playerLimits(Game2048ArenaV2Config config) =>
+      const PlayerLimits(minPlayers: 2, maxPlayers: 2);
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(Game2048ArenaV2Config config) =>
+      const {'Untimed': UntimedConfig()};
+
+  @override
+  String? ratingPool(RatingPoolArgs args) => null;
+
+  @override
+  bool botSeatable(BotSeatableArgs args) => true;
+
+  @override
   bool isValidAction({
     required Game2048ArenaV2Observation obs,
     required List<int> pending,
@@ -172,12 +186,6 @@ void main() {
     expect(v2.board.frame.observation.turn, 7);
     await v2.board.onAction(Game2048ArenaV2Action(pass: true));
     expect(submitted, {'pass': true});
-    expect(v2.playerLimits(v2.board.config).maxPlayers, 4);
-    expect(v2.timingOptions(v2.board.config), hasLength(2));
-    expect(
-      v2.botSeatable(const BotSeatableArgs(gameConfig: {}, botConfig: {})),
-      isFalse,
-    );
   });
 
   test('required nullable fields distinguish absence from explicit null', () {

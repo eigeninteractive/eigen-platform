@@ -57,9 +57,7 @@ final class _PayloadField {
 }
 
 final class _PayloadRulesBase extends _PayloadDeclaration {
-  const _PayloadRulesBase(this.prefix, this.creation);
-
-  final Map<String, dynamic> creation;
+  const _PayloadRulesBase(this.prefix);
 
   final String prefix;
   String get name => '${prefix}RulesBase';
@@ -355,118 +353,6 @@ final class _PayloadEmitter {
     );
   }
 
-  Iterable<Method> _creationMethods(_PayloadRulesBase rules) sync* {
-    Method fixed(String name, String result, String argument, String value) =>
-        Method(
-          (b) => b
-            ..name = name
-            ..returns = refer(result)
-            ..annotations.add(refer('override'))
-            ..requiredParameters.add(
-              Parameter(
-                (p) => p
-                  ..name = '_'
-                  ..type = refer(argument),
-              ),
-            )
-            ..lambda = true
-            ..body = Code(value),
-        );
-
-    final creation = rules.creation;
-    if (creation['playerLimits'] case final Map<String, dynamic> seats) {
-      yield fixed(
-        'playerLimits',
-        'PlayerLimits',
-        rules.config,
-        "const PlayerLimits(minPlayers: ${seats['minPlayers'] as int}, maxPlayers: ${seats['maxPlayers'] as int})",
-      );
-    }
-    if (creation.containsKey('ratingPool')) {
-      final pool = creation['ratingPool'] as String?;
-      yield fixed(
-        'ratingPool',
-        'String?',
-        'RatingPoolArgs',
-        pool == null ? 'null' : _dartString(pool),
-      );
-    }
-    if (creation['botSeatable'] case final bool allowed) {
-      yield fixed('botSeatable', 'bool', 'BotSeatableArgs', '$allowed');
-    }
-
-    // A game can offer disjoint bands of one mode. Flutter chooses the label,
-    // order and quick picks while the generated factory supplies the bounds.
-    if (!creation.containsKey('timingOptions')) return;
-    final options = <String>[];
-    final counts = <String, int>{};
-    for (final band
-        in (creation['timingOptions'] as List? ?? const [])
-            .cast<Map<String, dynamic>>()) {
-      final mode = band['mode'] as String;
-      final (type, fields, presets) = switch (mode) {
-        'untimed' => ('UntimedConfig', <String>[], null),
-        'perAction' => (
-          'PerActionConfig',
-          ['minSeconds', 'maxSeconds'],
-          'List<int>',
-        ),
-        'budget' => (
-          'BudgetConfig',
-          [
-            'minBudgetSeconds',
-            'maxBudgetSeconds',
-            'minIncrementSeconds',
-            'maxIncrementSeconds',
-          ],
-          'List<({int budget, int increment})>',
-        ),
-        _ => throw FormatException('Unknown timing mode $mode'),
-      };
-      final index = counts.update(mode, (n) => n + 1, ifAbsent: () => 1);
-      final name = index == 1 ? mode : '$mode$index';
-      final label = switch (mode) {
-        'perAction' => 'Per turn',
-        'budget' => 'Time bank',
-        _ => 'Untimed',
-      };
-      options.add("'$label${index == 1 ? '' : ' $index'}': $name()");
-      final args = [
-        for (final key in fields) '$key: ${band[key] as int}',
-        if (presets != null) 'presets: presets',
-      ];
-      yield Method(
-        (b) => b
-          ..static = true
-          ..name = name
-          ..returns = refer(type)
-          ..optionalParameters.addAll([
-            if (presets != null)
-              Parameter(
-                (p) => p
-                  ..named = true
-                  ..name = 'presets'
-                  ..type = refer(presets)
-                  ..defaultTo = const Code('const []'),
-              ),
-          ])
-          ..lambda = true
-          ..body = Code(
-            args.isEmpty ? 'const $type()' : "$type(${args.join(', ')})",
-          ),
-      );
-    }
-    if (options.isEmpty) {
-      throw const FormatException('Expected at least one timing option');
-    }
-    yield fixed(
-      'timingOptions',
-      'Map<String, TimingModeConfig>',
-      rules.config,
-      "{${options.join(', ')}}",
-    );
-  }
-
   Class _emitRulesBase(_PayloadRulesBase declaration) {
     Method parser(String name, String type) => Method(
       (builder) => builder
@@ -502,7 +388,6 @@ final class _PayloadEmitter {
           parser('parseConfig', declaration.config),
           parser('parseObservation', declaration.observation),
           parser('parseAction', declaration.action),
-          ..._creationMethods(declaration),
           Method(
             (builder) => builder
               ..name = 'serializeAction'

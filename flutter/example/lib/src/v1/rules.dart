@@ -2,13 +2,8 @@
 /// the same-named TypeScript unit in
 /// `server/examples/rps/src/module/v1.ts`.
 ///
-/// The two halves split by authority, not by feature. The TS unit owns
-/// everything that decides anything: `initialState`, `applyAction`,
-/// `applyLifecycle`, `computeObservation`, and the Zod `schemas`. This unit
-/// owns the codec, the legality check that greys out an illegal tap, the
-/// optimism contract, and the rendering. Where the two overlap (legality, the
-/// rating pool) they are transcriptions, and the shared fixtures under
-/// `example/test/fixtures/v1/` are what keeps them transcriptions.
+/// The Worker validates moves and game creation. This unit provides immediate
+/// feedback on the device. Shared fixtures check that both agree.
 ///
 /// A version unit never branches on version. When the rules change
 /// incompatibly, copy this file to `v2/`, change it there, and add the entry to
@@ -49,15 +44,22 @@ class RpsRulesV1 extends RpsV1RulesBase {
   Widget buildContent(RpsV1Context context) =>
       RpsBoard(context: context, rules: this);
 
-  /// Use the generated clock bounds with our own labels and quick picks.
   @override
-  Map<String, TimingModeConfig> timingOptions(RpsV1Config config) => {
-    'Per round': RpsV1RulesBase.perAction(presets: const [30, 60, 120]),
-    'Time bank': RpsV1RulesBase.budget(
-      presets: const [(budget: 120, increment: 0), (budget: 180, increment: 2)],
+  PlayerLimits playerLimits(RpsV1Config config) =>
+      const PlayerLimits(minPlayers: 2, maxPlayers: 2);
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(RpsV1Config config) => const {
+    'Per round': PerActionConfig(maxSeconds: 300, presets: [30, 60, 120]),
+    'Time bank': BudgetConfig(
+      maxBudgetSeconds: 600,
+      presets: [(budget: 120, increment: 0), (budget: 180, increment: 2)],
     ),
-    'Untimed': RpsV1RulesBase.untimed(),
+    'Untimed': UntimedConfig(),
   };
+
+  @override
+  bool botSeatable(BotSeatableArgs args) => true;
 
   /// Display-only twin of the TS `ratingPool`. The server recomputes it at
   /// creation, so a wrong answer here only mis-renders the Rated toggle.

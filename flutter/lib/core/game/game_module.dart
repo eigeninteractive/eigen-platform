@@ -83,6 +83,7 @@ class GameContentContext<TObs, TAction, TConfig> {
   final bool actionPending;
 
   /// Submits a typed action through the selected version’s codec.
+  /// Rejects input locally when [canAct] is false. The game decides legality.
   ///
   /// The returned future resolves with how the submit ended (see
   /// [ActionSubmitResult] for what each value guarantees about the frame
@@ -90,7 +91,8 @@ class GameContentContext<TObs, TAction, TConfig> {
   /// the player before it resolves. Games that render purely from server
   /// frames may ignore the result; fire-and-forget remains the simplest
   /// correct usage.
-  Future<ActionSubmitResult> onAction(TAction action) => _onAction(action);
+  Future<ActionSubmitResult> onAction(TAction action) =>
+      canAct ? _onAction(action) : Future.value(ActionSubmitResult.rejected);
 
   /// Call when the engine rejects a move client-side. Infra owns the haptic.
   final VoidCallback onInvalidAction;
@@ -359,7 +361,7 @@ abstract class GameRules<TObs, TAction, TConfig> {
   PlayerLimits playerLimits(TConfig config);
 
   /// Timing bands in display order, keyed by their labels. The first is
-  /// selected by default. Fixed bands come from the generated rules base.
+  /// selected by default. Match the Worker’s bounds for this config.
   Map<String, TimingModeConfig> timingOptions(TConfig config);
 
   /// The rating pool a game with these settings would fall into, or `null` if
@@ -479,15 +481,11 @@ abstract class GameModule {
 
   /// Optional widget for game-specific creation config (board size, variants…).
   ///
-  /// Return null if the game has no config beyond timing and player count.
-  ///
-  /// [onChanged] is called whenever the player adjusts a setting. The dialog
-  /// stores the latest value in a plain field (not state, since it is never
-  /// displayed in the UI) and sends it with the create-game request at submit
-  /// time.
+  /// Override to expose game-specific options. Pass the full config to
+  /// [onChanged] so the dialog can refresh seat counts and timing options.
   Widget? buildCreationConfig({
     required ValueChanged<Map<String, dynamic>> onChanged,
-  });
+  }) => null;
 
   /// Game-supplied rules / how-to-play content for the About page.
   ///

@@ -364,13 +364,13 @@ export interface GameRules<TState extends JsonObject = JsonObject, TObservation 
    * whose state is a fixed-arity shape MUST bound it here rather than trust the
    * caller. The Dart `GameModule.playersForConfig` is the twin, used to render
    * the create dialog; a disagreement is refused rather than coerced. */
-  playerLimits: PlayerLimits | ((args: PlayerLimitsArgs<TConfig>) => PlayerLimits);
+  playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
 
   /** Declare every timing band this config accepts. The engine validates a
    * create against these versioned rules after parsing config; the Flutter
    * creation spec may mirror the same ranges for immediate UI feedback, but it
    * is never authoritative. Return at least one option. */
-  timingOptions: readonly TimingOption[] | ((args: TimingOptionsArgs<TConfig>) => readonly TimingOption[]);
+  timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
 
   /** Decide whether, and in which pool, a game with these settings is
    * rated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
@@ -378,13 +378,13 @@ export interface GameRules<TState extends JsonObject = JsonObject, TObservation 
    * client's concrete `rated` assertion against it (rejecting a mismatch).
    * The Dart `GameRules` keeps a twin of this so the create dialog can gate
    * the Rated/Casual toggle and send the same value. */
-  ratingPool: string | null | ((args: RatingPoolArgs<TConfig>) => string | null);
+  ratingPool(args: RatingPoolArgs<TConfig>): string | null;
 
   /** Decide whether a bot's declared capabilities (`botConfig`) support a
    * game with `gameConfig`. The engine gates seating on this before
    * committing; the Dart `GameRules` twin filters the bot pickers locally.
    * Return `true` to allow. */
-  botSeatable: boolean | ((args: BotSeatableArgs<TConfig>) => boolean);
+  botSeatable(args: BotSeatableArgs<TConfig>): boolean;
 
   /** Optional commercial content selected by this version's validated config.
    * The engine resolves ownership; this hook never sees accounts, purchases,
@@ -441,24 +441,4 @@ export interface GameModule {
    * concrete payload types and erased here; safe because the engine parses
    * each payload with the same entry's schemas before invoking its hooks. */
   versions: Record<number, AnyGameRules>;
-}
-
-/** Read a fixed setting or evaluate {@link GameRules.playerLimits} for this game. */
-export function getPlayerLimits<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "playerLimits">, args: PlayerLimitsArgs<C>): PlayerLimits {
-  return typeof rules.playerLimits === "function" ? rules.playerLimits(args) : rules.playerLimits;
-}
-
-/** Read a fixed setting or evaluate {@link GameRules.timingOptions} for this game. */
-export function getTimingOptions<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "timingOptions">, args: TimingOptionsArgs<C>): readonly TimingOption[] {
-  return typeof rules.timingOptions === "function" ? rules.timingOptions(args) : rules.timingOptions;
-}
-
-/** Read a fixed setting or evaluate {@link GameRules.ratingPool} for this game. */
-export function getRatingPool<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "ratingPool">, args: RatingPoolArgs<C>): string | null {
-  return typeof rules.ratingPool === "function" ? rules.ratingPool(args) : rules.ratingPool;
-}
-
-/** Read a fixed setting or evaluate {@link GameRules.botSeatable} for this game. */
-export function getBotSeatable<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "botSeatable">, args: BotSeatableArgs<C>): boolean {
-  return typeof rules.botSeatable === "function" ? rules.botSeatable(args) : rules.botSeatable;
 }

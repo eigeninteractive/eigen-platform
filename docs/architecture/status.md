@@ -33,9 +33,9 @@ for released versions.
 ## Delivered
 
 - Each Flutter rules version decodes frames and builds a typed board context
-  for live, offline and replay views. The game contract generates fixed seat
-  limits, timing choices, rating pools and bot eligibility. Computed settings
-  still need local Dart implementations.
+  for live, offline and replay views. The Worker and Flutter rules
+  implement the same four creation hooks for seat limits, timing choices,
+  rating pools and bot eligibility.
 
 - [Better Auth](0015-better-auth.md) runs per game. The local launcher
   supports explicit guest play and email codes without cloud credentials.
@@ -62,6 +62,14 @@ for released versions.
   and Razorpay storefronts.
 
 ## Open implementation gaps
+
+- A newer D1 summary can block a delayed roster update. Repair can reset
+  activity time, cleanup can abort a game that finished after selection,
+  and a failed finish can drop out of scheduled recovery.
+- Replay and live gap recovery fetch one page of up to 1,000 frames.
+  A partial replay can be cached as complete.
+- A gateway error can be shown as a rejected move without a session refresh.
+  Joining by code still runs inside a provider subject to read retries.
 
 - Real Google OAuth, Resend and SES delivery and installed Android session
   acceptance require a configured pilot deployment.

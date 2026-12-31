@@ -79,9 +79,8 @@ view is unchanged. See [Hidden information](./hidden-information.md).
 
 ## Creation settings
 
-For each of the following four settings, supply a value if it stays fixed.
-The generator copies it into Dart. Use the function signature shown below
-when the answer depends on the inputs. See [Creation UI](./creation-ui.md).
+Implement each hook in TypeScript and Dart. Both versions can return a
+constant or compute a value from the inputs. See [Creation UI](./creation-ui.md).
 
 ### `playerLimits({ config }) → { minPlayers, maxPlayers }`
 

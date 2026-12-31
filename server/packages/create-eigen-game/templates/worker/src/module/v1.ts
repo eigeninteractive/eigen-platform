@@ -48,15 +48,11 @@ export const rulesV1: GameRules<State, Observation, Action, Config> = {
     pendingPlayers: pending,
   }),
 
-  // How many seats these rules can actually play. Two here, because
-  // `applyAction` passes the turn with `1 - playerIndex`. The engine refuses a
-  // create asking for a range outside this, so it is the one place a
-  // fixed-size game says so. Read `config` if the count is a creation choice.
-  playerLimits: { minPlayers: 2, maxPlayers: 2 },
-  timingOptions: [{ mode: "untimed" }],
-
-  ratingPool: null,
-  botSeatable: true,
+  // Two seats because applyAction passes the turn with 1 - playerIndex.
+  playerLimits: () => ({ minPlayers: 2, maxPlayers: 2 }),
+  timingOptions: () => [{ mode: "untimed" }],
+  ratingPool: () => null,
+  botSeatable: () => true,
 
   // The in-engine bot brain, keyed by the bot registry's `username`. The Dart
   // twin in `app/lib/game/v1/local_rules.dart` ships a brain under the same

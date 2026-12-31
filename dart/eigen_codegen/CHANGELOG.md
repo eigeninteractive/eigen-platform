@@ -1,8 +1,7 @@
 # Changelog
 ## [Unreleased]
 ### Changed
-- Generate typed board contexts and fixed creation policies from each version of the game contract. Regenerate with the matching eigen\_flutter release.
-- BREAKING: Generated libraries require a Flutter API with generic GameContentContext and versioned timingOptions.
+- BREAKING: Generate a typed board context for each version. Regenerate with the matching Flutter package and implement the four creation hooks on the rules unit.
 
 ## [0.3.0] - 2026-12-29
 ### Changed

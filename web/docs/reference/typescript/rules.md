@@ -631,56 +631,6 @@ returned move is validated against `schemas.action` and an illegal one is
 rejected exactly like a human's, so a buggy brain fails that seat's turn
 (the deadline backstops it) rather than corrupting the game.
 
-##### botSeatable
-
-```ts
-botSeatable: boolean | ((args) => boolean);
-```
-
-Defined in: [server/packages/rules/src/contract.ts:387](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L387)
-
-Decide whether a bot's declared capabilities (`botConfig`) support a
-game with `gameConfig`. The engine gates seating on this before
-committing; the Dart `GameRules` twin filters the bot pickers locally.
-Return `true` to allow.
-
-##### playerLimits
-
-```ts
-playerLimits:
-  | PlayerLimits
-  | ((args) => PlayerLimits);
-```
-
-Defined in: [server/packages/rules/src/contract.ts:367](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L367)
-
-Declare how many seats a game with this config may have. The engine
-derives the bounds here and validates the caller's chosen `minPlayers`/
-`maxPlayers` against them, so a client can narrow the range for one lobby
-(a 2-6 game opened as 3-6) but can never widen it past what these rules can
-actually play. Omitting them on a create means exactly these bounds.
-
-This is the authority for a number the rules alone know: `initialState`
-receives `playerCount` seats and every hook indexes seats by it, so a game
-whose state is a fixed-arity shape MUST bound it here rather than trust the
-caller. The Dart `GameModule.playersForConfig` is the twin, used to render
-the create dialog; a disagreement is refused rather than coerced.
-
-##### ratingPool
-
-```ts
-ratingPool: string | ((args) => string | null) | null;
-```
-
-Defined in: [server/packages/rules/src/contract.ts:381](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L381)
-
-Decide whether, and in which pool, a game with these settings is
-rated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
-engine computes `canBeRated = pool != null && !guest` and validates the
-client's concrete `rated` assertion against it (rejecting a mismatch).
-The Dart `GameRules` keeps a twin of this so the create dialog can gate
-the Rated/Casual toggle and send the same value.
-
 ##### schemas
 
 ```ts
@@ -690,21 +640,6 @@ schemas: GameSchemas<TState, TObservation, TAction, TConfig>;
 Defined in: [server/packages/rules/src/contract.ts:328](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L328)
 
 The payload contracts for this version.
-
-##### timingOptions
-
-```ts
-timingOptions:
-  | readonly TimingOption[]
-  | ((args) => readonly TimingOption[]);
-```
-
-Defined in: [server/packages/rules/src/contract.ts:373](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L373)
-
-Declare every timing band this config accepts. The engine validates a
-create against these versioned rules after parsing config; the Flutter
-creation spec may mirror the same ranges for immediate UI feedback, but it
-is never authoritative. Return at least one option.
 
 #### Methods
 
@@ -755,6 +690,29 @@ it cannot be "illegal"; it always resolves.
 ###### Returns
 
 [`Envelope`](#envelope)\<`TState`\>
+
+##### botSeatable()
+
+```ts
+botSeatable(args): boolean;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:387](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L387)
+
+Decide whether a bot's declared capabilities (`botConfig`) support a
+game with `gameConfig`. The engine gates seating on this before
+committing; the Dart `GameRules` twin filters the bot pickers locally.
+Return `true` to allow.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `args` | [`BotSeatableArgs`](#botseatableargs)\<`TConfig`\> |
+
+###### Returns
+
+`boolean`
 
 ##### computeObservation()
 
@@ -823,6 +781,84 @@ player…) from `args.rng`.
 ###### Returns
 
 [`Envelope`](#envelope)\<`TState`\>
+
+##### playerLimits()
+
+```ts
+playerLimits(args): PlayerLimits;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:367](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L367)
+
+Declare how many seats a game with this config may have. The engine
+derives the bounds here and validates the caller's chosen `minPlayers`/
+`maxPlayers` against them, so a client can narrow the range for one lobby
+(a 2-6 game opened as 3-6) but can never widen it past what these rules can
+actually play. Omitting them on a create means exactly these bounds.
+
+This is the authority for a number the rules alone know: `initialState`
+receives `playerCount` seats and every hook indexes seats by it, so a game
+whose state is a fixed-arity shape MUST bound it here rather than trust the
+caller. The Dart `GameModule.playersForConfig` is the twin, used to render
+the create dialog; a disagreement is refused rather than coerced.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `args` | [`PlayerLimitsArgs`](#playerlimitsargs)\<`TConfig`\> |
+
+###### Returns
+
+[`PlayerLimits`](#playerlimits-1)
+
+##### ratingPool()
+
+```ts
+ratingPool(args): string | null;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:381](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L381)
+
+Decide whether, and in which pool, a game with these settings is
+rated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
+engine computes `canBeRated = pool != null && !guest` and validates the
+client's concrete `rated` assertion against it (rejecting a mismatch).
+The Dart `GameRules` keeps a twin of this so the create dialog can gate
+the Rated/Casual toggle and send the same value.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `args` | [`RatingPoolArgs`](#ratingpoolargs)\<`TConfig`\> |
+
+###### Returns
+
+`string` \| `null`
+
+##### timingOptions()
+
+```ts
+timingOptions(args): readonly TimingOption[];
+```
+
+Defined in: [server/packages/rules/src/contract.ts:373](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L373)
+
+Declare every timing band this config accepts. The engine validates a
+create against these versioned rules after parsing config; the Flutter
+creation spec may mirror the same ranges for immediate UI feedback, but it
+is never authoritative. Return at least one option.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `args` | [`TimingOptionsArgs`](#timingoptionsargs)\<`TConfig`\> |
+
+###### Returns
+
+readonly [`TimingOption`](#timingoption)[]
 
 ***
 
@@ -1668,122 +1704,6 @@ Preserve the clock while narrowing the outstanding and optional sets.
 #### Returns
 
 [`Decision`](#decision)
-
-***
-
-### getBotSeatable()
-
-```ts
-function getBotSeatable<C>(rules, args): boolean;
-```
-
-Defined in: [server/packages/rules/src/contract.ts:462](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L462)
-
-Read a fixed setting or evaluate [GameRules.botSeatable](#botseatable) for this game.
-
-#### Type Parameters
-
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-c"></a> `C` *extends* [`JsonObject`](#jsonobject) |
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `rules` | `Pick`\<[`GameRules`](#gamerules)\<[`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), `C`\>, `"botSeatable"`\> |
-| `args` | [`BotSeatableArgs`](#botseatableargs)\<`C`\> |
-
-#### Returns
-
-`boolean`
-
-***
-
-### getPlayerLimits()
-
-```ts
-function getPlayerLimits<C>(rules, args): PlayerLimits;
-```
-
-Defined in: [server/packages/rules/src/contract.ts:447](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L447)
-
-Read a fixed setting or evaluate [GameRules.playerLimits](#playerlimits) for this game.
-
-#### Type Parameters
-
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-c-1"></a> `C` *extends* [`JsonObject`](#jsonobject) |
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `rules` | `Pick`\<[`GameRules`](#gamerules)\<[`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), `C`\>, `"playerLimits"`\> |
-| `args` | [`PlayerLimitsArgs`](#playerlimitsargs)\<`C`\> |
-
-#### Returns
-
-[`PlayerLimits`](#playerlimits-1)
-
-***
-
-### getRatingPool()
-
-```ts
-function getRatingPool<C>(rules, args): string | null;
-```
-
-Defined in: [server/packages/rules/src/contract.ts:457](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L457)
-
-Read a fixed setting or evaluate [GameRules.ratingPool](#ratingpool) for this game.
-
-#### Type Parameters
-
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-c-2"></a> `C` *extends* [`JsonObject`](#jsonobject) |
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `rules` | `Pick`\<[`GameRules`](#gamerules)\<[`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), `C`\>, `"ratingPool"`\> |
-| `args` | [`RatingPoolArgs`](#ratingpoolargs)\<`C`\> |
-
-#### Returns
-
-`string` \| `null`
-
-***
-
-### getTimingOptions()
-
-```ts
-function getTimingOptions<C>(rules, args): readonly TimingOption[];
-```
-
-Defined in: [server/packages/rules/src/contract.ts:452](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L452)
-
-Read a fixed setting or evaluate [GameRules.timingOptions](#timingoptions) for this game.
-
-#### Type Parameters
-
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-c-3"></a> `C` *extends* [`JsonObject`](#jsonobject) |
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `rules` | `Pick`\<[`GameRules`](#gamerules)\<[`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), [`JsonObject`](#jsonobject), `C`\>, `"timingOptions"`\> |
-| `args` | [`TimingOptionsArgs`](#timingoptionsargs)\<`C`\> |
-
-#### Returns
-
-readonly [`TimingOption`](#timingoption)[]
 
 ***
 

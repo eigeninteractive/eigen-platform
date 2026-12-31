@@ -78,10 +78,10 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
   ratingPool({ access }: RatingPoolArgs<Config>): string | null {
     return access === "public" ? "standard" : null;
   }
-  readonly playerLimits = { minPlayers: 2, maxPlayers: 2 };
-  readonly botSeatable = true;
+  playerLimits() { return { minPlayers: 2, maxPlayers: 2 }; }
+  botSeatable() { return true; }
   // The full example also offers a per-round clock and a time bank.
-  readonly timingOptions = [{ mode: "untimed" }] as const;
+  timingOptions() { return [{ mode: "untimed" }] as const; }
 }
 ```
 
@@ -110,6 +110,17 @@ class RpsRulesV1 extends RpsV1RulesBase {
   @override
   Widget buildContent(RpsV1Context context) =>
       RpsBoard(context: context, rules: this);
+
+  @override
+  PlayerLimits playerLimits(RpsV1Config config) =>
+      const PlayerLimits(minPlayers: 2, maxPlayers: 2);
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(RpsV1Config config) =>
+      const {'Untimed': UntimedConfig()};
+
+  @override
+  bool botSeatable(BotSeatableArgs args) => true;
 
   @override
   String? ratingPool(RatingPoolArgs args) =>

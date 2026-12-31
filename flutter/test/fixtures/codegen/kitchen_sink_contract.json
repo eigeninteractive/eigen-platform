@@ -3,15 +3,6 @@
   "game": "2048 Arena",
   "versions": {
     "2": {
-      "creation": {
-        "playerLimits": { "minPlayers": 2, "maxPlayers": 4 },
-        "timingOptions": [
-          { "mode": "perAction", "minSeconds": 10, "maxSeconds": 10 },
-          { "mode": "perAction", "minSeconds": 60, "maxSeconds": 90 }
-        ],
-        "ratingPool": null,
-        "botSeatable": false
-      },
       "schemas": {
         "state": {
           "type": "object",

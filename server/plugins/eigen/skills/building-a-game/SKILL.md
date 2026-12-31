@@ -71,9 +71,9 @@ export of `src/module/index.ts`:
 export default { versions: { 1: rulesV1 } } satisfies GameModule;
 ```
 
-Use fixed creation settings where possible. The contract generator implements
-these in Dart. Write Dart twins for computed settings. Use the generated
-versioned context for `buildContent` and pass typed actions to `onAction`.
+Implement all four creation hooks as functions in TypeScript and Dart, even
+when the answer is constant. Use shared fixtures to check agreement. Use the
+generated versioned context for `buildContent` and pass typed actions to `onAction`.
 
 A rules unit declares these members:
 
@@ -85,17 +85,10 @@ interface GameRules<TState, TObservation, TAction, TConfig> {
 	applyAction(args): Envelope<TState>;
 	applyLifecycle(args): Envelope<TState>; // timeout / forfeit / autoForfeit
 	computeObservation(args): ObservationSlice; // per-seat projection
-	playerLimits:
-		| PlayerLimits
-		| ((args: PlayerLimitsArgs<TConfig>) => PlayerLimits);
-	timingOptions:
-		| readonly TimingOption[]
-		| ((args: TimingOptionsArgs<TConfig>) => readonly TimingOption[]);
-	ratingPool:
-		| string
-		| null
-		| ((args: RatingPoolArgs<TConfig>) => string | null);
-	botSeatable: boolean | ((args: BotSeatableArgs<TConfig>) => boolean);
+	playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
+	timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
+	ratingPool(args: RatingPoolArgs<TConfig>): string | null;
+	botSeatable(args: BotSeatableArgs<TConfig>): boolean;
 
 	botActions?: Record<string, BotAction<TAction, TObservation, TConfig>>;
 }

@@ -83,11 +83,6 @@ class _Module extends GameModule {
   Map<int, GameRules> get versions => const {1: _LocalRules()};
 
   @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => null;
-
-  @override
   Widget buildRules(BuildContext context) => const SizedBox.shrink();
 }
 

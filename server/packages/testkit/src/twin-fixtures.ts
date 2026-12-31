@@ -149,7 +149,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assertForfeitPending, type CommitInput, type CommitPlan, commit, deriveRng, GameBugError, type GameRow, type Intent, isRejected, type Rejected, type Seat } from "@eigeninteractive/kernel";
-import { type Envelope, type GameAccess, type GameModule, type GameRules, getBotSeatable, getPlayerLimits, getRatingPool, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
+import { type Envelope, type GameAccess, type GameModule, type GameRules, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
 import Rand, { PRNG } from "rand-seed";
 import { it } from "vitest";
 
@@ -763,7 +763,7 @@ function evaluateRatingPool(rules: GameRules, kase: RatingPoolCase): string[] {
   const failures: string[] = [];
   const config = parseWith(rules, "config", kase.config, failures);
   if (config === undefined) return failures;
-  const pool = getRatingPool(rules, {
+  const pool = rules.ratingPool({
     access: kase.access,
     turnSeconds: kase.turnSeconds ?? null,
     budgetSeconds: kase.budgetSeconds ?? null,
@@ -782,7 +782,7 @@ function evaluatePlayerLimits(rules: GameRules, kase: PlayerLimitsCase): string[
   const failures: string[] = [];
   const config = parseWith(rules, "config", kase.config, failures);
   if (config === undefined) return failures;
-  const limits = getPlayerLimits(rules, { config });
+  const limits = rules.playerLimits({ config });
   if (limits.minPlayers !== kase.expected.minPlayers || limits.maxPlayers !== kase.expected.maxPlayers) {
     failures.push(`playerLimits returned ${limits.minPlayers}-${limits.maxPlayers}, fixture expects ${kase.expected.minPlayers}-${kase.expected.maxPlayers}`);
   }
@@ -793,7 +793,7 @@ function evaluateBotSeatable(rules: GameRules, kase: BotSeatableCase): string[] 
   const failures: string[] = [];
   const gameConfig = parseWith(rules, "config", kase.gameConfig, failures);
   if (gameConfig === undefined) return failures;
-  const seatable = getBotSeatable(rules, {
+  const seatable = rules.botSeatable({
     gameConfig,
     botConfig: kase.botConfig,
   });
