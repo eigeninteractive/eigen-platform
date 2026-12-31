@@ -1,110 +1,49 @@
-name: Release npm packages
+name: Release platform
 
-# Changesets owns the five npm packages under server/. A push to main refreshes
-# the version PR or exits. A successful Platform checks run on main starts this
-# workflow again through workflow_run and publishes from that run's exact commit.
-#
-# Publication deliberately is not a reusable-workflow call from checks.yml. npm
-# trusted publishing validates the calling workflow's filename in that case,
-# which would make the registry identity `checks.yml` instead of this dedicated
-# `release.yml` boundary.
+# Keep npm's trusted-publisher identity in this top-level workflow.
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: [Platform checks]
-    types: [completed]
-    branches: [main]
 
-concurrency:
-  group: release-npm-${{ github.event_name == 'workflow_run' && 'publish' || 'version' }}
-  cancel-in-progress: false
-
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  # On a push, decide whether Changesets needs to maintain a version pull
-  # request while Platform checks runs independently. On workflow_run,
-  # repeat the cheap registry comparison at the exact commit that just passed
-  # that gate and publish only versions that are still missing.
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   plan:
-    name: Detect release work
-    if: >-
-      github.event_name == 'push' ||
-      (github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.conclusion == 'success')
+    needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     outputs:
-      has_changesets: ${{ steps.release.outputs.has_changesets }}
-      publish: ${{ steps.release.outputs.publish }}
-    permissions:
-      contents: read
+      action: ${{ steps.plan.outputs.action }}
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 2
           persist-credentials: false
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: server/.nvmrc
-
-      - name: Compare release state with npm
-        id: release
+      - id: plan
         run: |
-          has_changesets=false
-          publish=false
+          action=$(node tool/release.mjs plan)
+          echo "action=$action" >> "$GITHUB_OUTPUT"
 
-          if find server/.changeset -maxdepth 1 -type f -name '*.md' \
-               ! -name README.md -print -quit | grep -q .; then
-            has_changesets=true
-            echo "::notice::Pending Changesets will be handled by a protected version pull request."
-          else
-            for manifest in \
-              server/packages/rules/package.json \
-              server/packages/kernel/package.json \
-              server/packages/server/package.json \
-              server/packages/testkit/package.json \
-              server/packages/create-eigen-game/package.json; do
-              IFS=$'\t' read -r name version \
-                < <(jq -r '[.name, .version] | @tsv' "$manifest")
-              if result=$(npm view "$name@$version" version --json 2>&1); then
-                echo "::notice::$name@$version is already published."
-              elif grep -q 'E404' <<<"$result"; then
-                echo "::notice::$name@$version is not published."
-                publish=true
-              else
-                echo "::error::Could not query $name@$version on npm."
-                echo "$result"
-                exit 1
-              fi
-            done
-          fi
-
-          echo "has_changesets=$has_changesets" >> "$GITHUB_OUTPUT"
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
-
-  version:
-    name: Open or update the version pull request
+  prepare:
     needs: plan
-    if: github.event_name == 'push' && needs.plan.outputs.has_changesets == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    if: needs.plan.outputs.action == 'prepare'
+    concurrency: release-pr
     permissions:
       contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.sha }}
-
       - uses: pnpm/action-setup@v6
         with:
           version: 12.15.0
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: server/.nvmrc
@@ -112,194 +51,108 @@ jobs:
           cache-dependency-path: |
             server/pnpm-lock.yaml
             web/pnpm-lock.yaml
-
-      - name: Install server dependencies
-        working-directory: server
-        run: pnpm install --frozen-lockfile
-
-      - name: Install documentation dependencies
-        working-directory: web
-        run: pnpm install --frozen-lockfile
-
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "21"
-
-      - uses: dart-lang/setup-dart@v1
-
-      # `tool/sync-dart-api-pin.mjs` logs a Cider entry for each Dart consumer
-      # whose `eigen_api` floor crosses a line, so the Dart release ships it
-      # rather than skipping a package with an empty Unreleased section.
-      - name: Install cider
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/.fvmrc
+          cache: true
+      - name: Check the previous release and install tools
         run: |
+          node tool/release.mjs check
+          pnpm --dir server install --frozen-lockfile
+          pnpm --dir web install --frozen-lockfile
           dart pub global activate cider
+          dart pub global activate melos
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
-
+      - name: Compute all versions and regenerate references
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git switch -C main "$GITHUB_SHA"
+          bash tool/prepare-release.sh
       - uses: actions/create-github-app-token@v3.5.0
-        id: app-token
+        id: app
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-
-      # v2.0.0 removed `cwd`; v2.1.0 put it back ("This input existed in v1 but
-      # was incorrectly removed"), which is what makes v2 usable here at all --
-      # this repository's Changesets config lives in `server/`, not the root.
-      #
-      # v2 also renamed every input, and a version bump alone would not have said
-      # so: unknown `with:` keys are a warning, not an error, so `version:` and
-      # `publish:` would have been ignored and both jobs would have run their
-      # default behaviour while reporting success.
-      - name: Create or update the version pull request
-        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
-        with:
-          cwd: server
-          github-token: ${{ steps.app-token.outputs.token }}
-          version-script: pnpm version-packages
-          pr-title: "Release: version npm packages"
-          commit-message: "Version npm packages"
-          # `commitMode: github-api` is gone; the GitHub API is now the default
-          # and `push-with-git-cli: true` opts out of it. Left at the default
-          # deliberately: API commits are signed with GitHub's key and attributed
-          # to the release App that owns the token.
-
-      # There used to be a step here that carried the generated `web` references
-      # onto the release branch by hand -- capture `git diff`, switch branches,
-      # `git apply`, commit, push -- because Changesets was believed to commit
-      # only files under its `cwd`.
-      #
-      # It is deleted, and reading the action's source is what nearly kept it:
-      # `pushChanges` does pass `cwd` on both paths, which looks conclusive. It is
-      # not. On the GitHub API path `cwd` only locates the repository for
-      # `commitChangesSinceBase`, which then diffs the whole worktree against the
-      # base commit. Measured on the first v2.1.0 run: commit fc83bb8 on
-      # `changeset-release/main` carried 56 files, including both `openapi.json`
-      # copies and the entire generated HTTP reference. The version PR is
-      # complete in one commit now.
-      #
-      # Keeping the step would not merely have been redundant, it failed: it
-      # applies a diff the commit already contains, so the second version run for
-      # any pending Changeset died on `patch does not apply`. That is not a rare
-      # case -- every push to `main` while a Changeset is pending re-runs this job.
-      #
-      # The two assertions it also ran are both gone rather than relocated.
-      # `platform.mjs --check` verified a generated manifest that nothing read;
-      # `check-docs-version` compared a hand-typed label against the spec beside
-      # it. Both were replaced by deriving the value instead of checking it.
+      - name: Open or refresh the release PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$GITHUB_SHA" != "$latest" ]]; then echo "Superseded by $latest"; exit 0; fi
+          git config user.name "eigen-release[bot]"
+          git config user.email "eigen-release[bot]@users.noreply.github.com"
+          git switch -C release/platform
+          git add -A
+          git commit -m "Release platform packages"
+          gh auth setup-git
+          git push --force-with-lease origin HEAD:refs/heads/release/platform
+          if [[ -z "$(gh pr list --head release/platform --base main --json number --jq '.[0].number // empty')" ]]; then
+            gh pr create --base main --head release/platform --title "Release platform packages" \
+              --body "Review the version changes, constraints and generated references together. Merging publishes these versions after main passes all checks."
+          fi
 
   publish:
-    name: Publish to npm
     needs: plan
-    if: github.event_name == 'workflow_run' && needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.action == 'publish'
+    concurrency: publish-platform
     runs-on: ubuntu-latest
     environment: npm
-    timeout-minutes: 20
+    timeout-minutes: 50
     permissions:
-      contents: write
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.workflow_run.head_sha }}
-
       - uses: pnpm/action-setup@v6
         with:
           version: 12.15.0
-
-      # Do not set registry-url. npm trusted publishing exchanges this job's
-      # OIDC identity; an npmrc token placeholder can mask that exchange.
       - uses: actions/setup-node@v7
         with:
           node-version-file: server/.nvmrc
           cache: pnpm
           cache-dependency-path: server/pnpm-lock.yaml
-
-      - name: Install dependencies
+      - name: Build the packages at the checked commit
         working-directory: server
-        run: pnpm install --frozen-lockfile
-
-      - name: Build packages
-        working-directory: server
-        run: pnpm -r build
-
-      # The scaffolder's Dart floors are raised in the release commit that
-      # creates the versions they name, before those versions are on pub.dev --
-      # see `version-dart-package.yml`. The platform gate cannot see the
-      # difference, because it resolves the Dart half from this checkout. A user
-      # running `npm create eigen-game` has no such luxury, so ask their question
-      # here, at the last moment it can still be answered no.
-      - name: Check the scaffolder's floors are installable
-        run: node server/packages/create-eigen-game/scripts/check-pins.mjs
-
+        run: pnpm install --frozen-lockfile && pnpm -r build
       - uses: actions/create-github-app-token@v3.5.0
-        id: app-token
+        id: app
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
-
-      - name: Publish
-        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
-        with:
-          cwd: server
-          github-token: ${{ steps.app-token.outputs.token }}
-          publish-script: pnpm changeset publish
-
-      # pub.dev accepts a trusted-publishing identity only from the package's
-      # configured tag pattern, so eigen_api publishes in a separate workflow.
-      # Ensure the tag directly instead of depending on changesets/action's
-      # `published` output: its no-pending-Changesets recovery path publishes
-      # missing versions but does not populate that output.
-      - name: Ensure eigen_api tag
+      - name: Publish in dependency order
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          v=$(awk '/^version:/ { print $2; exit }' server/clients/dart/pubspec.yaml)
-          tag="eigen_api-v$v"
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: node tool/release.mjs publish
 
-          server_v=$(node -p "require('./server/packages/server/package.json').version")
-          [ "$v" = "$server_v" ] || {
-            echo "::error::eigen_api $v does not match @eigeninteractive/server $server_v"
-            exit 1
-          }
-
-          if git ls-remote --exit-code --tags "$remote" "refs/tags/$tag" >/dev/null 2>&1; then
-            echo "::notice::$tag already exists."
-            exit 0
-          fi
-
-          # Poll rather than ask once. This guard runs seconds after the publish
-          # step wrote to the same registry, and npm's read path is eventually
-          # consistent: 0.5.0, 0.5.1 and 0.8.0 all failed here with E404 on a
-          # version that was already live. The check is still a real gate -- it
-          # refuses to tag a version npm never accepted -- it just stops
-          # treating propagation lag as that.
-          #
-          # Two minutes of fixed ten-second polls was not enough for 0.8.0, so
-          # this backs off to a half-minute and keeps going for about ten. The
-          # cost of waiting is a slow job; the cost of giving up early is a
-          # manual rerun of a release that had already succeeded.
-          published=false
-          for attempt in $(seq 1 25); do
-            if npm view "@eigeninteractive/server@$server_v" version --json >/dev/null 2>&1; then
-              published=true
-              break
-            fi
-            wait=$(( attempt * 5 ))
-            [ "$wait" -gt 30 ] && wait=30
-            echo "::notice::npm has not surfaced @eigeninteractive/server@$server_v yet (attempt $attempt/25); waiting ${wait}s."
-            sleep "$wait"
-          done
-
-          if [ "$published" != "true" ]; then
-            echo "::error::@eigeninteractive/server@$server_v is not published after ten minutes; refusing to tag eigen_api."
-            exit 1
-          fi
-
-          git tag "$tag"
-          git push "$remote" "$tag"
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: server/.nvmrc
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/.fvmrc
+          cache: true
+      - name: Check public dependencies and compatibility
+        run: node tool/release.mjs verify

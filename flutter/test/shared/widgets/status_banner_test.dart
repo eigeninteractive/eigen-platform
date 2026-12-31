@@ -16,6 +16,7 @@ void main() {
           body: StatusBanner(
             leading: Icon(Icons.cloud_off),
             label: 'Connection lost',
+            trailing: TextButton(onPressed: null, child: Text('Retry')),
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
           ),
@@ -28,6 +29,7 @@ void main() {
     expect(data.label, 'Connection lost');
     expect(data.role, SemanticsRole.status);
     expect(find.bySemanticsLabel('Connection lost'), findsOneWidget);
+    expect(find.bySemanticsLabel('Retry'), findsOneWidget);
     semantics.dispose();
   });
 }

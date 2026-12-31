@@ -169,105 +169,13 @@ const engineVersion = engineRange((JSON.parse(readFileSync(resolve(packageRoot, 
   return existsSync(sibling) ? (JSON.parse(readFileSync(sibling, "utf8")) as { version: string }).version : undefined;
 });
 
-/**
- * The Flutter client range installed into the app half.
- *
- * A stated version, not a derived or resolved one. The Dart templates import
- * `package:eigen_flutter/eigen_flutter.dart` and
- * `package:eigen_flutter/testing/twin_fixtures.dart` and are written against a
- * specific Dart API. `eigen_flutter` is published and versioned separately from
- * this package even though both now live in the platform monorepo, so a source
- * location cannot compute which released version the template should request.
- * Only compiling a scaffolded app establishes it, which the platform gate does
- * on every change.
- *
- * This briefly resolved from pub.dev instead: "the newest `eigen_flutter` whose
- * own `eigen_api` constraint targets the engine line being scaffolded". That
- * predicate is wrong. The `eigen_api` constraint describes the WIRE the integration
- * speaks, not the Dart API these templates call, and the two move
- * independently: a future `eigen_flutter` may legitimately keep `eigen_api:
- * ^0.2.0` while renaming everything the templates touch. It would have been
- * selected, and the generated app would not compile.
- *
- * A caret RANGE rather than an exact version, so it still improves without a
- * republish: `flutter pub add eigen_flutter@^0.4.0` already picks the newest
- * 0.4.x at scaffold time, which is the part the pub.dev lookup was duplicating.
- * What it deliberately cannot do is cross to 0.5.x, the one move that needs a
- * human to confirm the templates still compile.
- *
- * Staleness is therefore a failing check rather than a broken scaffold: this is
- * only ever a release behind, never wrong.
- *
- * Raised to 0.4.0 with the engine's session-snapshot wire. This is the one kind
- * of bump that is not merely an improvement: a scaffold writes both halves, and
- * the worker half is this repository's own line, so the client integration has to
- * speak that line's socket. `eigen_flutter` 0.4.0 is the first that does, and
- * every 0.3.x pins `eigen_api: ^0.2.0`, which cannot read a 0.3.x engine at all.
- * A scaffold pinning 0.3.x would therefore resolve, compile, and then fail to
- * render a game, which is the worst of the three.
- *
- * Raised to 0.4.1 for `EngineConfig.authDomain`, which the generated
- * `main.dart` passes. Additive, so pre-1.0 it is a patch and `^0.4.0` would
- * still resolve it, but `^0.4.0` also still resolves 0.4.0, where the parameter
- * does not exist and the scaffold would not compile. The floor is what makes
- * the generated code and the installed shell agree.
- *
- * Raised to 0.6.0 with the engine's opaque pagination cursors, and this is the
- * same *required* kind of bump the 0.4.0 note describes rather than an
- * improvement. The 0.4.x engine line takes `cursor` as an opaque string and
- * returns `nextCursor` on every paged response; `eigen_flutter` 0.6.0 is the
- * first integration that pins `eigen_api: ^0.4.0` and can read it. Everything below
- * that pins `eigen_api: ^0.3.0` or older, so a scaffold left on `^0.4.1` would
- * install the engine's current line beside a shell that cannot read a single
- * paged list from it: it resolves, it compiles, and then the lobby and history
- * are empty. 0.5.0 is skipped for the same reason, being a web-design release
- * that still speaks the 0.3.x wire.
- *
- * Raised to 0.7.0 for the 0.5.x engine line and the `PlayerLimits` client API.
- * The platform later simplified the wire again: versions are a contiguous prefix and
- * generic mutation identities are gone. The next Flutter release must raise
- * this floor before the corresponding scaffolder is published.
- *
- * Note that this floor and the engine range are raised in one commit on
- * purpose. The scaffolder writes both halves, and `updateInternalDependencies`
- * republishes this package whenever the engine version moves, so between an
- * engine line crossing and this line moving there is a published scaffolder
- * that pairs a new worker with an old shell. That window is real and this is
- * what closes it.
- *
- * The 0.7.0 raise is the exception that shows where that promise cannot hold. A
- * floor names a *published* `eigen_flutter`, and `eigen_flutter` publishes at the
- * end of the release chain, after the npm packages this scaffolder ships with --
- * so at the moment the engine crossed to 0.5.x there was no 0.7.0 to point at,
- * and `create-eigen-game@0.12.0` went out pairing a `^0.5.0` worker with a 0.6.0
- * integration. A Flutter line move therefore costs a follow-up scaffolder patch, and
- * `scripts/scaffold-e2e.mjs` is what refuses to let it be forgotten: it resolves
- * both halves for real and compares the wire lines they land on.
- *
- * Raised to 0.10.0 for the 0.7.x engine line and offline play, and the same
- * window opened again: `create-eigen-game@0.15.0` shipped a `^0.7.0` worker
- * beside a `^0.9.0` overlay speaking the 0.6.x wire, and its own emitted
- * `local_rules.dart` calls `GameRules.local`, which 0.9.0 does not have. The
- * gate stayed quiet through it exactly as designed -- until `eigen_flutter`
- * 0.10.0 was on pub.dev there was no shell speaking 0.7.x to compare against,
- * and it says so in a notice rather than failing.
- *
- * Raised to 0.11.0 for the 0.8.x engine line and commerce, the first time the
- * gate has fired rather than waited: `eigen_flutter 0.11.0` reached pub.dev
- * constraining `eigen_api ^0.8.0`, which made a shell speaking 0.8.x exist,
- * which turned `^0.10.0` from "nothing to compare against" into a stale pin in
- * the same minute. That is the design -- the scaffold's pins are only ever
- * knowably behind once something has overtaken them.
- */
+// scripts/set-pins.mjs raises these floors with the tested Dart packages.
+// The wire version alone cannot tell us which Dart APIs the templates use.
 const flutterClientVersion = "^0.20.1";
 
-/** Complete first-party app shell installed by the standard scaffold.
- *
- * Moves with `eigen_flutter`, and pre-1.0 it has to: `eigen_shell 0.3.0`
- * constrains `eigen_flutter ^0.11.0`, and `^0.2.0` cannot reach it. */
 const flutterShellVersion = "^0.11.1";
 
-/** Optional Firebase adapter installed by the standard app scaffold. */
+/** Optional adapter installed by firebase:configure. */
 const firebaseAdapterVersion = "^0.9.1";
 
 /** Development-only contract compiler installed into the generated app. */

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/core/replica/replica_host.dart';
 import 'package:eigen_flutter/features/auth/providers/auth_providers.dart';
@@ -40,6 +42,8 @@ Future<ReplicaDatabase> replicaDatabase(Ref ref) async {
   if (executor == null) throw const ReplicaUnavailableException();
   final database = ReplicaDatabase(executor);
   ref.onDispose(database.close);
+  // Drift opens lazily. Establish readiness before exposing the replica.
+  if (kIsWeb) await database.customSelect('SELECT 1').getSingle();
   return database;
 }
 

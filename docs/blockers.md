@@ -76,18 +76,19 @@ References: [SWC native addon carriers](https://github.com/swc-project/swc/blob/
 
 ## Development-tool audit findings
 
-On 2026-12-29, separate `pnpm audit --json` runs reported the following
+On 2026-12-31, separate `pnpm audit --json` runs reported the following
 advisories. Multiple advisories can refer to one package.
 
 | Lockfile | Critical | High | Moderate | Low |
 | -------- | -------: | ---: | -------: | --: |
 | Server   |        0 |    0 |        0 |   0 |
-| Root     |        0 |    0 |        3 |   0 |
-| Web      |        3 |   14 |       13 |   1 |
+| Root     |        0 |    0 |        4 |   1 |
+| Web      |        3 |   14 |       19 |   1 |
 
-Wrangler 4.177.0 and the Workers Vitest plugin 1.13.2 now share Miniflare
-5.20261217.1. This removes the older pinned `ws` instance. The server
-lockfile also resolves `semver` 7.8.6. No overrides are needed.
+Scoped overrides select `ws` 8.23.4 under Miniflare 5.20261217.1 and
+`js-yaml` 4.3.3 under openapi-to-postmanv2 6.4.2. Remove them when the
+upstream ranges permit the fixes. Workbox still brings in `glob` 11.
+Track an upstream update instead of forcing version 15 across major versions.
 
 All three critical advisories are in the Docusaurus toolchain. The published
 site is static. These dependencies remain in the lockfile and audit results.

@@ -27,12 +27,18 @@ Future<ReplicaHost> openReplicaHost({required String name}) async {
     sqlite3Uri: _asset('sqlite3.wasm'),
     driftWorkerUri: _asset('drift_worker.js'),
     databaseName: name,
-  );
+  ).timeout(defaultAnswerTimeout);
   // Drift's enum lists its storages most reliable first, and memory, the last,
   // is always available.
   final storage = probe.availableStorages.reduce(
     (best, next) => next.index < best.index ? next : best,
   );
+  // A failed worker download can masquerade as a memory-only browser.
+  // Retry the same persistent store instead of silently starting a new one.
+  if (storage == WasmStorageImplementation.inMemory &&
+      probe.missingFeatures.contains(MissingBrowserFeature.workerError)) {
+    throw StateError('Browser storage worker could not start');
+  }
   final tabLock = '$name-tab';
   if (storage == WasmStorageImplementation.unsafeIndexedDb &&
       !await _TabLocks.take(tabLock)) {

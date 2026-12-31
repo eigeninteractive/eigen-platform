@@ -1,38 +1,18 @@
 name: Publish Dart package
 
-# One workflow publishes all five hand-written Dart packages. It replaced five
-# near-identical ones that differed only in a package name, a path, and which
-# checks they ran.
-#
-# It must be triggered by a tag, and that is not a stylistic choice:
-#
-#   Pub.dev only allows automated publishing from GitHub Actions when the
-#   workflow is triggered by pushing a git tag to GitHub. Pub.dev rejects
-#   publishing from GitHub Actions triggered without a tag.
-#
-# So the `workflow_run`-on-green-main shape that `release.yml` uses for npm is
-# not available here, however much the two look like they should match. What
-# pub.dev validates in the OIDC token is the repository, the tag against each
-# package's configured pattern, and the `pub.dev` environment -- not which file
-# published it. That is why five tag patterns can share one workflow, and why
-# the pub.dev settings need no change to adopt this.
-#
-# `eigen_api` stays in its own workflow. Its version is stamped from
-# `@eigeninteractive/server`, so it publishes on the npm release's clock.
-
+# pub.dev requires a tag-triggered run for each namespaced package.
 on:
   push:
     tags:
+      - "eigen_api-v*"
       - "eigen_client-v*"
       - "eigen_codegen-v*"
       - "eigen_flutter-v*"
       - "eigen_shell-v*"
       - "eigen_firebase-v*"
 
-# Per package, not global: two packages tagged in the same release are
-# independent uploads and may run at once.
 concurrency:
-  group: publish-dart-${{ startsWith(github.ref_name, 'eigen_client-v') && 'client' || startsWith(github.ref_name, 'eigen_codegen-v') && 'codegen' || startsWith(github.ref_name, 'eigen_flutter-v') && 'flutter' || startsWith(github.ref_name, 'eigen_shell-v') && 'shell' || 'firebase' }}
+  group: publish-${{ github.ref_name }}
   cancel-in-progress: false
 
 permissions: {}
@@ -67,6 +47,7 @@ jobs:
         id: package
         run: |
           case "$GITHUB_REF_NAME" in
+            eigen_api-v*) package=eigen_api; path=server/clients/dart ;;
             eigen_client-v*) package=eigen_client; path=dart/eigen_client ;;
             eigen_codegen-v*) package=eigen_codegen; path=dart/eigen_codegen ;;
             eigen_flutter-v*) package=eigen_flutter; path=flutter ;;
@@ -98,8 +79,8 @@ jobs:
           PACKAGE: ${{ steps.package.outputs.name }}
           VERSION: ${{ steps.package.outputs.version }}
         run: |
-          if curl -sf --retry 3 "https://pub.dev/api/packages/$PACKAGE" \
-               | jq -e --arg v "$VERSION" '.versions[] | select(.version == $v)' >/dev/null; then
+          index=$(curl -fsS --retry 3 "https://pub.dev/api/packages/$PACKAGE")
+          if jq -e --arg v "$VERSION" '.versions[] | select(.version == $v)' <<< "$index" >/dev/null; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "::notice::$PACKAGE $VERSION is already published."
           else
@@ -109,6 +90,10 @@ jobs:
       - name: Resolve the workspace
         if: steps.published.outputs.skip == 'false'
         run: flutter pub get
+
+      - name: Publish dry run
+        if: steps.published.outputs.skip == 'false'
+        run: dart pub publish -C "${{ steps.package.outputs.path }}" --dry-run
 
       - name: Authenticate to pub.dev
         if: steps.published.outputs.skip == 'false'
@@ -128,42 +113,8 @@ jobs:
           export PUB_TOKEN
           dart pub token add https://pub.dev --env-var PUB_TOKEN
 
-      - name: Publish dry run
-        if: steps.published.outputs.skip == 'false'
-        run: dart pub publish -C "${{ steps.package.outputs.path }}" --dry-run
-
       - name: Publish
         if: steps.published.outputs.skip == 'false'
-        run: dart pub publish -C "${{ steps.package.outputs.path }}" --force
-
-      # `web/docs/reference/compatibility.md` is generated from what is ON
-      # pub.dev, so it cannot be regenerated until the upload above lands.
-      # `sync-compatibility.yml` has listened for this announcement since it was
-      # written; nothing ever sent it, which is why that table sat two engine
-      # lines behind.
-      #
-      # It has to be the App token. A `repository_dispatch` sent with
-      # GITHUB_TOKEN does not start a workflow run -- no event created with that
-      # token does -- so the listener would stay idle while this step reported
-      # success, which is the failure this comment exists to stop someone
-      # reintroducing.
-      - uses: actions/create-github-app-token@v3.5.0
-        id: app-token
-        if: steps.published.outputs.skip == 'false'
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-
-      - name: Announce the release
-        if: steps.published.outputs.skip == 'false'
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          PACKAGE: ${{ steps.package.outputs.name }}
-          VERSION: ${{ steps.package.outputs.version }}
-        run: |
-          # A JSON body rather than `-f` fields: the payload is nested, and
-          # building it with jq keeps the shell out of the quoting.
-          jq -n --arg package "$PACKAGE" --arg version "$VERSION" \
-            '{event_type: "dart-package-released", client_payload: {package: $package, version: $version}}' \
-            | gh api "repos/$GITHUB_REPOSITORY/dispatches" --input -
+        # Anonymous validation just passed. Do not use the package-scoped
+        # upload token to repeat dependency reads.
+        run: dart pub publish -C "${{ steps.package.outputs.path }}" --force --skip-validation

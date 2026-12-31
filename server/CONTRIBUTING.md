@@ -83,8 +83,8 @@ iterating on the CLI and its templates: it is exactly what a user gets.
 
 To test the templates against the engine in your working tree instead (an
 unreleased engine change, seen from a game author's side) run the CI gate,
-which scaffolds into a temp directory with the four engine packages overridden
-to `link:` this workspace:
+which scaffolds into a temporary directory using local engine and Dart packages.
+Install the [browser dependencies](../CONTRIBUTING.md#validation) first.
 
 ```bash
 pnpm -r build
@@ -149,7 +149,7 @@ Adding a response-enum member is normally additive because the generated Dart
 client has an unknown-value sentinel. Removing or renaming a member remains
 breaking, as does requiring an existing client to send a newly added request
 value. The release-order implications are covered in
-[`../docs/operations/releases.md`](../docs/operations/releases.md#the-scaffolders-dart-floors-move-with-the-dart-release).
+[`../docs/operations/releases.md`](../docs/operations/releases.md#publication-order).
 
 ## Changes that cross workspaces
 

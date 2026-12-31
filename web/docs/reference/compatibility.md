@@ -85,34 +85,13 @@ pnpm create eigen-game my-game
 npm create eigen-game@latest my-game
 ```
 
-The two numbers reach it differently, and the difference is the point.
+The Worker range starts at the engine version used to compile the template.
+Each Dart range starts at the tested package version. The wire version alone
+cannot tell you which Dart APIs the generated app needs.
 
-**The engine range is derived, not maintained.** The scaffolder emits a caret on
-the `@eigeninteractive/server` version it was built against, the same engine its
-CI compiled the Worker template with. Nobody types that number, so the templates
-cannot ship paired with an engine no build ever saw.
-
-**The `eigen_flutter` range is a pin, deliberately.** It once resolved "the newest
-client for this engine's wire line" from pub.dev, which was wrong: a client
-declares which *wire* it speaks, and says nothing about whether its *Dart API*
-still matches the templates. `eigen_flutter 0.4.0` constraining `eigen_api:
-^0.2.0` is a legal match that would emit code against an API that moved.
-
-Stated does not mean hand-maintained. The pin is raised by the Dart release
-itself, in the same commit that creates the version it names — the one commit
-that knows that number without being told — and CI then scaffolds a project and
-runs `flutter analyze` against exactly that shell before the release lands. So
-the scaffolder never names the previous line, and a pin that does not compile
-stops its own release rather than a later one.
-
-So a scaffolder release trails an engine release, and that gap is real rather
-than an oversight. When the engine crosses a line, no shell can speak it yet:
-`eigen_flutter` records compatibility through its own `eigen_api` constraint, and
-`eigen_api` for the new line does not exist until the engine's release publishes
-it. The scaffolder keeps emitting the previous line, a pairing that works,
-until a Flutter integration for the new one ships and the pin is raised. The
-shell, Firebase and codegen pins move on the same mechanism, each raised by the
-release that publishes it.
+A release updates those ranges together. The scaffolder publishes last, once
+both registries list the required packages. During publication the table can
+show a new line before the corresponding CLI is available.
 
 If you need a combination the current scaffolder does not emit, take the manual
 path: [Set up without the scaffolder](../getting-started/manual-setup.md) uses

@@ -1,6 +1,6 @@
 # EigenInteractive platform
 
-[![Platform checks](https://github.com/eigeninteractive/eigen-platform/actions/workflows/checks.yml/badge.svg)](https://github.com/eigeninteractive/eigen-platform/actions/workflows/checks.yml)
+[![Main checks and releases](https://github.com/eigeninteractive/eigen-platform/actions/workflows/release.yml/badge.svg)](https://github.com/eigeninteractive/eigen-platform/actions/workflows/release.yml)
 
 EigenInteractive is a platform for building authoritative, turn-based games:
 game authors write deterministic TypeScript rules, the server owns sequencing

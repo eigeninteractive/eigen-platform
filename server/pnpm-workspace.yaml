@@ -5,3 +5,7 @@ allowBuilds:
   esbuild: true
   workerd: true
   sharp: true
+
+# Remove when Miniflare pins ws >=8.23.4.
+overrides:
+  'miniflare@5.20261217.1>ws': 8.23.4

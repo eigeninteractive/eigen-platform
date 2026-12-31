@@ -239,6 +239,9 @@ The same code runs, with these differences a browser forces:
   database for its lifetime, a second tab says the app is open elsewhere, and
   it opens by itself once the first tab closes. Sync passes run under a browser
   lock, so the tabs share them.
+- **Storage failed to open.** If the database worker fails to load or the
+  replica cannot open, use **Retry storage** to reopen it without signing
+  in again. The shell keeps the stored replica intact.
 - **No storage at all.** A browser that keeps nothing across a reload runs the
   app normally, minus local play, and says so.
 - **Coming back.** A browser reports every window focus as the app resuming, so
