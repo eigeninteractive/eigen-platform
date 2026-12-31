@@ -7,7 +7,6 @@ import 'package:eigen_flutter/core/config/app_config.dart';
 import 'package:eigen_flutter/core/connectivity/connectivity_provider.dart';
 import 'package:eigen_flutter/core/notifications/notification_provider.dart';
 import 'package:eigen_flutter/core/replica/replica_providers.dart';
-import 'package:eigen_flutter/features/auth/providers/auth_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'sync_providers.g.dart';
@@ -41,7 +40,7 @@ typedef SyncStatus = ({bool running, SyncReport? last});
 
 /// Runs the account's sync pass whenever there is reason to (decision 0013).
 ///
-/// The reasons are events, never a timer: somebody signs in, the device
+/// The reasons are events. The signed-in replica becomes ready, the device
 /// regains connectivity, a push arrives while the app is open, and a local game
 /// finishes. An app also calls [run] when the player comes back to it and on
 /// pull-to-refresh; coming back is the application's lifecycle to observe,
@@ -54,12 +53,15 @@ typedef SyncStatus = ({bool running, SyncReport? last});
 class SyncCoordinator extends _$SyncCoordinator {
   @override
   SyncStatus build() {
-    ref.listen(currentUserIdProvider, (previous, next) {
-      if (next == null || next == previous) return;
-      // Auth can resolve during a widget build, including the initial listen.
-      // Let Riverpod finish updating the account before publishing sync state.
+    // The same account can become ready again after a storage retry or
+    // another tab releasing its lock. Sign-in alone can precede both.
+    ref.listen(accountReplicaProvider, (_, next) {
+      final replica = next.asData?.value;
+      if (replica == null || next.isLoading) return;
+      // An already open replica can fire during a widget build.
       scheduleMicrotask(() {
-        if (ref.mounted && ref.read(currentUserIdProvider) == next) {
+        if (ref.mounted &&
+            ref.read(accountReplicaProvider).asData?.value == replica) {
           unawaited(run());
         }
       });

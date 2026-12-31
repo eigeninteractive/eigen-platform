@@ -108,16 +108,13 @@ void main() {
   });
 
   test(
-    'a restored player triggers sync after provider initialization',
+    'a restored player syncs once when storage opens and again on recovery',
     () async {
-      var attempts = 0;
       final restored = ProviderContainer.test(
         overrides: [
           currentUserIdProvider.overrideWithValue(_me),
-          syncPassProvider.overrideWith((ref) async {
-            attempts++;
-            return null;
-          }),
+          replicaHostProvider.overrideWith((ref) async => MemoryReplicaHost()),
+          syncPassProvider.overrideWith((ref) async => null),
         ],
       );
       final states = <bool>[];
@@ -128,8 +125,11 @@ void main() {
       );
       check(states).deepEquals([false]);
       await settle();
-      check(attempts).equals(1);
       check(states).deepEquals([false, true, false]);
+
+      restored.invalidate(replicaHostProvider);
+      await settle();
+      check(states).deepEquals([false, true, false, true, false]);
     },
   );
 

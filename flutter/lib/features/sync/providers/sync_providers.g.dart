@@ -53,7 +53,7 @@ String _$syncPassHash() => r'341b64cbb30b10a12b5d99d2c8968ddd8bf20860';
 
 /// Runs the account's sync pass whenever there is reason to (decision 0013).
 ///
-/// The reasons are events, never a timer: somebody signs in, the device
+/// The reasons are events. The signed-in replica becomes ready, the device
 /// regains connectivity, a push arrives while the app is open, and a local game
 /// finishes. An app also calls [run] when the player comes back to it and on
 /// pull-to-refresh; coming back is the application's lifecycle to observe,
@@ -68,7 +68,7 @@ final syncCoordinatorProvider = SyncCoordinatorProvider._();
 
 /// Runs the account's sync pass whenever there is reason to (decision 0013).
 ///
-/// The reasons are events, never a timer: somebody signs in, the device
+/// The reasons are events. The signed-in replica becomes ready, the device
 /// regains connectivity, a push arrives while the app is open, and a local game
 /// finishes. An app also calls [run] when the player comes back to it and on
 /// pull-to-refresh; coming back is the application's lifecycle to observe,
@@ -81,7 +81,7 @@ final class SyncCoordinatorProvider
     extends $NotifierProvider<SyncCoordinator, SyncStatus> {
   /// Runs the account's sync pass whenever there is reason to (decision 0013).
   ///
-  /// The reasons are events, never a timer: somebody signs in, the device
+  /// The reasons are events. The signed-in replica becomes ready, the device
   /// regains connectivity, a push arrives while the app is open, and a local game
   /// finishes. An app also calls [run] when the player comes back to it and on
   /// pull-to-refresh; coming back is the application's lifecycle to observe,
@@ -117,11 +117,11 @@ final class SyncCoordinatorProvider
   }
 }
 
-String _$syncCoordinatorHash() => r'88c1dd19b82c11b8a3d193afa70580e57de0ce0e';
+String _$syncCoordinatorHash() => r'a9923714ca77888d9b3f70c6567d71f3fbb41d3b';
 
 /// Runs the account's sync pass whenever there is reason to (decision 0013).
 ///
-/// The reasons are events, never a timer: somebody signs in, the device
+/// The reasons are events. The signed-in replica becomes ready, the device
 /// regains connectivity, a push arrives while the app is open, and a local game
 /// finishes. An app also calls [run] when the player comes back to it and on
 /// pull-to-refresh; coming back is the application's lifecycle to observe,

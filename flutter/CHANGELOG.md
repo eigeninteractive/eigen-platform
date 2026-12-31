@@ -17,6 +17,7 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 ## [Unreleased]
 ### Fixed
 - Bound the time spent waiting for browser storage detection.
+- Sync the signed-in account when its local database opens, including after storage recovery.
 
 ## [0.20.1] - 2026-12-31
 ### Changed
