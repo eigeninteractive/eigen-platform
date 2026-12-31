@@ -714,12 +714,13 @@ return value;
 ''',
     ),
     _helper(
-      name: '_payloadIntChoice',
-      returns: 'int',
+      name: '_payloadChoice',
+      returns: 'T',
+      typeParameters: ['T'],
       parameters: [
-        ('int', 'value'),
+        ('T', 'value'),
         ('String', 'path'),
-        ('List<int>', 'allowed'),
+        ('List<Object?>', 'allowed'),
       ],
       body: r'''
 if (allowed.contains(value)) return value;

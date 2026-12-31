@@ -105,11 +105,11 @@ class SampleRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
-  String? ratingPool(RatingPoolArgs args) =>
+  String? ratingPool(RatingPoolArgs<SampleConfig> args) =>
       args.access == GameAccess.public ? 'casual' : null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<SampleConfig> args) => true;
 }
 
 /// The sample game with an on-device half, for the tests that exercise offline

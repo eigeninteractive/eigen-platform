@@ -205,17 +205,16 @@ List<Bot> usableLocalBots(
   final rules = module.latestRules;
   final local = rules.local;
   if (local == null) return const [];
+  final gameConfig = rules.parseConfig(config);
   return [
     for (final bot in bots)
       if (bot.type != BotType.external_ &&
           bot.supportsGameSchema(module.latestSchemaVersion) &&
           local.hasBotAction(bot.username) &&
-          rules.botSeatable(
-            BotSeatableArgs(
-              gameConfig: config,
-              botConfig: (bot.config as Map).cast<String, dynamic>(),
-            ),
-          ))
+          rules.botSeatable((
+            gameConfig: gameConfig,
+            botConfig: (bot.config as Map).cast<String, dynamic>(),
+          )))
         bot,
   ];
 }

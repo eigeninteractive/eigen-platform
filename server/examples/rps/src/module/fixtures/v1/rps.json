@@ -167,6 +167,12 @@
       "expected": { "valid": false }
     },
     {
+      "kind": "timingOptions",
+      "name": "clock bounds match in the Worker and Flutter",
+      "config": { "targetWins": 3 },
+      "expected": [{ "mode": "perAction", "minSeconds": 30, "maxSeconds": 300 }, { "mode": "budget", "minBudgetSeconds": 120, "maxBudgetSeconds": 600, "minIncrementSeconds": 0, "maxIncrementSeconds": 60 }, { "mode": "untimed" }]
+    },
+    {
       "kind": "playerLimits",
       "name": "rps is exactly two seats, whatever the target",
       "config": { "targetWins": 3 },

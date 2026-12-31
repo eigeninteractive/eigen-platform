@@ -38,10 +38,10 @@ class ExampleGameRulesV1 extends ExampleGameV1RulesBase {
       const {'Untimed': UntimedConfig()};
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  String? ratingPool(RatingPoolArgs<ExampleGameV1Config> args) => null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<ExampleGameV1Config> args) => true;
 
   /// Offline play, opt-in. Remove this override and `local_rules.dart` if the
   /// game should only ever be played against the server.

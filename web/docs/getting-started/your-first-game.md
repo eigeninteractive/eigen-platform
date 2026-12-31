@@ -120,10 +120,10 @@ class RpsRulesV1 extends RpsV1RulesBase {
       const {'Untimed': UntimedConfig()};
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<RpsV1Config> args) => true;
 
   @override
-  String? ratingPool(RatingPoolArgs args) =>
+  String? ratingPool(RatingPoolArgs<RpsV1Config> args) =>
       args.access == GameAccess.public ? 'standard' : null;
 }
 ```

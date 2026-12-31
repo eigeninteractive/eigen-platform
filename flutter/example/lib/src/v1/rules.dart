@@ -59,12 +59,12 @@ class RpsRulesV1 extends RpsV1RulesBase {
   };
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<RpsV1Config> args) => true;
 
   /// Display-only twin of the TS `ratingPool`. The server recomputes it at
   /// creation, so a wrong answer here only mis-renders the Rated toggle.
   @override
-  String? ratingPool(RatingPoolArgs args) =>
+  String? ratingPool(RatingPoolArgs<RpsV1Config> args) =>
       args.access == GameAccess.public ? 'standard' : null;
 
   /// The offline half: the same four hooks, on the device. Declaring it is what

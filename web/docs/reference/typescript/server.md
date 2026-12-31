@@ -149,7 +149,7 @@ abort(
 ): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:390](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L390)
+Defined in: [server/packages/server/src/do/game-do.ts:389](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L389)
 
 Only reap the revision selected by cron. A command may have finished
 the game or refreshed its activity since D1 was read.
@@ -176,7 +176,7 @@ the game or refreshed its activity since D1 was read.
 alarm(): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:962](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L962)
+Defined in: [server/packages/server/src/do/game-do.ts:959](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L959)
 
 A timeout is derived from committed state, not submitted, so it carries no
 caller identity. It is idempotent because the kernel abstains once the state it was derived from
@@ -219,12 +219,12 @@ subclass picks the D1 database off its own Env.
 fetch(request): Promise<Response>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:981](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L981)
+Defined in: [server/packages/server/src/do/game-do.ts:978](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L978)
 
 The worker routes the upgrade here after authenticating; the principal
 header is worker-set (never client-supplied; the worker strips inbound
 headers when forwarding). One socket serves the game's whole lifetime and
-carries one message kind, the per-seat SessionSnapshot. A
+carries one message kind, the per-seat `SessionSnapshot`. A
 not-yet-seated user's socket receives the envelope with no frame until the
 roster contains them, which is how it learns the game started at all.
 
@@ -277,7 +277,7 @@ frames(args): Promise<{
 }>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1170](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1170)
+Defined in: [server/packages/server/src/do/game-do.ts:1167](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1167)
 
 Project a version range for one seat (null = public viewer, replay
 only). Live rows serve the stored frame; compacted/ratings rows
@@ -337,7 +337,7 @@ localRecord(
 ): Promise<LocalRecord | null>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:267](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L267)
+Defined in: [server/packages/server/src/do/game-do.ts:266](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L266)
 
 A local game's stored log: raw state and the action that produced it, plus
 the seed they were all derived from.
@@ -415,7 +415,7 @@ already committed and permanent.
 reconcile(gameId): Promise<ReconcileReport>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:924](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L924)
+Defined in: [server/packages/server/src/do/game-do.ts:921](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L921)
 
 Re-derive D1's read model from this object's committed state, and finish any
 post-commit work that never landed.
@@ -462,7 +462,7 @@ already matches.
 session(gameId, userId): Promise<SessionSnapshot | null>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1004](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1004)
+Defined in: [server/packages/server/src/do/game-do.ts:1001](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1001)
 
 The snapshot over RPC, for the HTTP paths that have no socket.
 
@@ -487,7 +487,7 @@ The snapshot over RPC, for the HTTP paths that have no socket.
 webSocketClose(): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1017](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1017)
+Defined in: [server/packages/server/src/do/game-do.ts:1014](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1014)
 
 ###### Returns
 
@@ -503,7 +503,7 @@ Defined in: [server/packages/server/src/do/game-do.ts:1017](https://github.com/e
 webSocketError(_ws, error): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1023](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1023)
+Defined in: [server/packages/server/src/do/game-do.ts:1020](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1020)
 
 ###### Parameters
 
@@ -526,7 +526,7 @@ Defined in: [server/packages/server/src/do/game-do.ts:1023](https://github.com/e
 webSocketMessage(ws): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1009](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1009)
+Defined in: [server/packages/server/src/do/game-do.ts:1006](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1006)
 
 ###### Parameters
 
@@ -2292,7 +2292,7 @@ Defined in: [server/packages/server/src/site/config.ts:41](https://github.com/ei
 The credit line in every page footer. Set `site.madeByCredit` to your own
 string, or to `null` to drop it.
 
-The footer links whichever part of the line reads CREDIT\_BRAND, so a
+The footer links whichever part of the line reads `EigenInteractive`, so a
 custom credit that names the engine gets the link too, and one that does not
 renders as plain text rather than pointing somewhere it never mentioned.
 

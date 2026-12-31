@@ -111,7 +111,7 @@
  *
  * ## What each kind records
  *
- * `action`, `playerLimits`, `ratingPool` and `botSeatable` pin one hook or
+ * `action`, `playerLimits`, `timingOptions`, `ratingPool` and `botSeatable` pin one hook or
  * predicate. The four kinds below exist for offline play (architecture
  * decision 0012): a device runs the Dart twin through a Dart port of the
  * kernel, so the pieces the online client never had to reproduce — the
@@ -288,11 +288,18 @@ export interface RngCase {
   draws: number[];
 }
 
-export type TwinFixtureCase = ActionCase | PlayerLimitsCase | RatingPoolCase | BotSeatableCase | InitialStateCase | LifecycleCase | TranscriptCase | RngCase;
+export interface TimingOptionsCase {
+  kind: "timingOptions";
+  name: string;
+  config: JsonObject;
+  expected: JsonObject[];
+}
+
+export type TwinFixtureCase = ActionCase | TimingOptionsCase | PlayerLimitsCase | RatingPoolCase | BotSeatableCase | InitialStateCase | LifecycleCase | TranscriptCase | RngCase;
 
 /** Every `kind` a fixture case may declare, in the order the error messages
  * and the evaluator switch list them. */
-const CASE_KINDS = ["action", "playerLimits", "ratingPool", "botSeatable", "initialState", "lifecycle", "transcript", "rng"] as const;
+const CASE_KINDS = ["action", "playerLimits", "timingOptions", "ratingPool", "botSeatable", "initialState", "lifecycle", "transcript", "rng"] as const;
 
 // ── Fixture validation ────────────────────────────────────────────────────────
 //
@@ -563,7 +570,7 @@ export function parseTwinFixtureFile(path: string, json: unknown): TwinFixtureFi
   const root = asObject(path, json);
   const schemaVersion = asNumber(`${path}.schemaVersion`, root.schemaVersion);
   if (!Array.isArray(root.cases)) fail(`${path}.cases`, "an array", root.cases);
-  const cases = root.cases.map((raw, i) => {
+  const cases = root.cases.map((raw, i): TwinFixtureCase => {
     // Prefer the case's own name in the location once we can read it: a
     // fixture author finds "cases[3] (seat 0 wins)" faster than an index.
     const indexed = `${path}.cases[${i}]`;
@@ -572,6 +579,14 @@ export function parseTwinFixtureFile(path: string, json: unknown): TwinFixtureFi
     switch (obj.kind) {
       case "action":
         return parseActionCase(where, obj);
+      case "timingOptions":
+        if (!Array.isArray(obj.expected)) fail(`${where}.expected`, "an array", obj.expected);
+        return {
+          kind: "timingOptions",
+          name: asString(`${where}.name`, obj.name),
+          config: asObject(`${where}.config`, obj.config),
+          expected: obj.expected.map((value, i) => asObject(`${where}.expected[${i}]`, value)),
+        };
       case "playerLimits":
         return parsePlayerLimitsCase(where, obj);
       case "ratingPool":
@@ -605,6 +620,14 @@ export function evaluateTwinCase(rules: GameRules, kase: TwinFixtureCase, schema
   switch (kase.kind) {
     case "action":
       return evaluateAction(rules, kase);
+    case "timingOptions": {
+      const failures: string[] = [];
+      const config = parseWith(rules, "config", kase.config, failures);
+      if (config === undefined) return failures;
+      const actual = [...rules.timingOptions({ config })];
+      if (!deepEquals(actual, kase.expected)) failures.push(`timingOptions returned ${JSON.stringify(actual)}, fixture expects ${JSON.stringify(kase.expected)}`);
+      return failures;
+    }
     case "playerLimits":
       return evaluatePlayerLimits(rules, kase);
     case "ratingPool":

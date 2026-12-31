@@ -218,14 +218,8 @@
               ]
             },
             "level": {
-              "anyOf": [
-                {
-                  "const": 1
-                },
-                {
-                  "const": 2
-                }
-              ]
+              "type": "number",
+              "enum": [1, 2]
             },
             "labels": {
               "type": "array",

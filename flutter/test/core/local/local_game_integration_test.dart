@@ -407,10 +407,10 @@ class _CounterRules
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  String? ratingPool(RatingPoolArgs<Map<String, dynamic>> args) => null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<Map<String, dynamic>> args) => true;
 
   @override
   CounterLocalRules get local => const CounterLocalRules();

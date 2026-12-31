@@ -105,11 +105,11 @@ class SampleRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
-  String? ratingPool(RatingPoolArgs args) =>
+  String? ratingPool(RatingPoolArgs<SampleConfig> args) =>
       args.access == GameAccess.public ? 'casual' : null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<SampleConfig> args) => true;
 }
 
 /// A minimal [GameModule] for use as a `currentGameModuleProvider` override.

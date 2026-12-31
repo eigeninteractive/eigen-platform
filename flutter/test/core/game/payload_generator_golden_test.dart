@@ -27,10 +27,10 @@ class _SecondVersion extends Game2048ArenaV2RulesBase {
       const {'Untimed': UntimedConfig()};
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  String? ratingPool(RatingPoolArgs<Game2048ArenaV2Config> args) => null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<Game2048ArenaV2Config> args) => true;
 
   @override
   bool isValidAction({

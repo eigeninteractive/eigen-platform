@@ -99,8 +99,8 @@ class ExampleRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
-  String? ratingPool(RatingPoolArgs args) => null;
+  String? ratingPool(RatingPoolArgs<ExampleConfig> args) => null;
 
   @override
-  bool botSeatable(BotSeatableArgs args) => true;
+  bool botSeatable(BotSeatableArgs<ExampleConfig> args) => true;
 }

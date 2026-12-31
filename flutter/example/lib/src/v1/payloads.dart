@@ -149,7 +149,7 @@ List<dynamic> _payloadListBounds(
   return value;
 }
 
-int _payloadIntChoice(int value, String path, List<int> allowed) {
+T _payloadChoice<T>(T value, String path, List<Object?> allowed) {
   if (allowed.contains(value)) return value;
   throw FormatException('$path: expected one of $allowed');
 }

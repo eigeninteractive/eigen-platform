@@ -149,7 +149,7 @@ List<dynamic> _payloadListBounds(
   return value;
 }
 
-int _payloadIntChoice(int value, String path, List<int> allowed) {
+T _payloadChoice<T>(T value, String path, List<Object?> allowed) {
   if (allowed.contains(value)) return value;
   throw FormatException('$path: expected one of $allowed');
 }
@@ -620,10 +620,18 @@ final class Game2048ArenaV1Config {
         _payloadRequired(json, "mode", "$path.mode"),
         "$path.mode",
       ),
-      level: _payloadIntChoice(
-        _payloadInt(
-          _payloadRequired(json, "level", "$path.level"),
+      level: _payloadChoice(
+        _payloadNumberBounds(
+          _payloadNum(
+            _payloadRequired(json, "level", "$path.level"),
+            "$path.level",
+          ),
           "$path.level",
+          null,
+          null,
+          null,
+          null,
+          null,
         ),
         "$path.level",
         const [1, 2],
@@ -656,7 +664,7 @@ final class Game2048ArenaV1Config {
 
   final Game2048ArenaV1ConfigMode mode;
 
-  final int level;
+  final num level;
 
   final List<String?> labels;
 

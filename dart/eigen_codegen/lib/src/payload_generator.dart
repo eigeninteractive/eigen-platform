@@ -366,7 +366,6 @@ final class _GenerationContext {
       'number' => const _DartType('num'),
       'string' => const _DartType('String'),
       'boolean' => const _DartType('bool'),
-      _ when _numericConstants(schema) => const _DartType('int'),
       _ => throw FormatException(
         'Unsupported schema for $suggestedName: ${jsonEncode(schema)}',
       ),
@@ -426,16 +425,21 @@ final class _GenerationContext {
           'final index = entry.\$1; final item = entry.\$2; '
           'return $itemDecode; }).toList()';
     }
-    return switch (schema['type']) {
+    final decoded = switch (schema['type']) {
       'integer' => _constrainedNumber(schema, value, path, integer: true),
       'number' => _constrainedNumber(schema, value, path, integer: false),
       'string' => _constrainedString(schema, value, path),
       'boolean' => '_payloadBool($value, $path)',
-      _ when _numericConstants(schema) =>
-        '_payloadIntChoice(_payloadInt($value, $path), $path, '
-            'const ${jsonEncode(_numericConstantValues(schema))})',
       _ => throw FormatException('Unsupported decoder for $suggestedName'),
     };
+    final choices = schema.containsKey('const')
+        ? [schema['const']]
+        : schema['enum'] as List?;
+    if (choices == null) return decoded;
+    final literals = choices
+        .map((v) => v is String ? _dartString(v) : jsonEncode(v))
+        .join(', ');
+    return '_payloadChoice($decoded, $path, const [$literals])';
   }
 
   String _encode(
@@ -530,12 +534,6 @@ String _discriminator(String path, List<Map<String, dynamic>> variants) {
 
 String _numberLiteral(Object? value) => value == null ? 'null' : '$value';
 
-List<int> _numericConstantValues(Map<String, dynamic> schema) =>
-    (schema['anyOf'] as List<dynamic>)
-        .cast<Map<String, dynamic>>()
-        .map((branch) => (branch['const'] as num).toInt())
-        .toList(growable: false);
-
 void _validateSchemaProfile(
   Map<String, dynamic> schema, {
   required String path,
@@ -618,6 +616,12 @@ void _validateSchemaProfile(
       throw FormatException('$path supports only boolean additionalProperties');
     }
   }
+  if (schema.containsKey('pattern') && schema['pattern'] is! String) {
+    throw FormatException('$path.pattern must be a string');
+  }
+  if (schema.containsKey('const') && schema.containsKey('enum')) {
+    throw FormatException('$path cannot combine const and enum');
+  }
   if (schema['pattern'] case final String pattern) {
     try {
       RegExp(pattern, unicode: true);
@@ -642,17 +646,9 @@ void _validateSchemaProfile(
     final nullable =
         typed.length == 2 &&
         typed.where((branch) => branch['type'] == 'null').length == 1;
-    final integerConstants =
-        typed.isNotEmpty &&
-        typed.every(
-          (branch) =>
-              branch['const'] is num &&
-              (branch['const'] as num).toInt() == branch['const'],
-        );
-    if (!nullable && !integerConstants) {
+    if (!nullable) {
       throw FormatException(
-        '$path uses unsupported anyOf; only nullable values and integer '
-        'constant unions are in the portable profile',
+        '$path uses unsupported anyOf; only nullable pairs are portable',
       );
     }
     for (var index = 0; index < typed.length; index++) {
@@ -709,6 +705,10 @@ final class _DartType {
 }
 
 Map<String, dynamic>? _nullableBranch(Map<String, dynamic> schema) {
+  if (schema['type'] case final List types
+      when types.length == 2 && types.contains('null')) {
+    return {...schema, 'type': types.firstWhere((t) => t != 'null')};
+  }
   final anyOf = schema['anyOf'] as List<dynamic>?;
   if (anyOf == null || anyOf.length != 2) return null;
   final branches = anyOf.cast<Map<String, dynamic>>();
@@ -716,30 +716,12 @@ Map<String, dynamic>? _nullableBranch(Map<String, dynamic> schema) {
   return nullIndex == -1 ? null : branches[1 - nullIndex];
 }
 
-bool _numericConstants(Map<String, dynamic> schema) {
-  final anyOf = schema['anyOf'] as List<dynamic>?;
-  return anyOf != null &&
-      anyOf.isNotEmpty &&
-      anyOf.every(
-        (branch) =>
-            branch is Map<String, dynamic> &&
-            branch['const'] is num &&
-            (branch['const'] as num).toInt() == branch['const'],
-      );
-}
-
 bool _usesIdentityEncoding(Map<String, dynamic> schema) {
   final nullable = _nullableBranch(schema);
   if (nullable != null) return _usesIdentityEncoding(nullable);
   return schema[r'$ref'] == null &&
       !_isStringEnum(schema) &&
-      (const {
-            'integer',
-            'number',
-            'string',
-            'boolean',
-          }.contains(schema['type']) ||
-          _numericConstants(schema));
+      const {'integer', 'number', 'string', 'boolean'}.contains(schema['type']);
 }
 
 bool _isStringEnum(Map<String, dynamic> schema) =>

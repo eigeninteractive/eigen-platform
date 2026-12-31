@@ -80,17 +80,16 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
     // creation). Creation targets the latest version's rules. Null pool ⇒ this
     // config is casual-only, so the toggle is hidden; guests are always
     // unrated.
-    final pool = _module.latestRules.ratingPool(
-      RatingPoolArgs(
-        access: _access,
-        turnSeconds: _timing.turnSeconds,
-        budgetSeconds: _timing.budgetSeconds,
-        incrementSeconds: _timing.incrementSeconds,
-        minPlayers: _minPlayers,
-        maxPlayers: _maxPlayers,
-        config: _gameConfig,
-      ),
-    );
+    final rules = _module.latestRules;
+    final pool = rules.ratingPool((
+      access: _access,
+      turnSeconds: _timing.turnSeconds,
+      budgetSeconds: _timing.budgetSeconds,
+      incrementSeconds: _timing.incrementSeconds,
+      minPlayers: _minPlayers,
+      maxPlayers: _maxPlayers,
+      config: rules.parseConfig(_gameConfig),
+    ));
     final ratingEligible = !isAnonymous && pool != null;
     final effectiveRated = ratingEligible && _rated;
 

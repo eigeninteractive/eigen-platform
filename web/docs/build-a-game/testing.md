@@ -65,7 +65,7 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 }
 ```
 
-`kind` is `action`, `playerLimits`, `ratingPool`, `botSeatable`, `initialState`,
+`kind` is `action`, `playerLimits`, `timingOptions`, `ratingPool`, `botSeatable`, `initialState`,
 `lifecycle`, `transcript`, or `rng`. The two runners read the same file and
 check different things:
 
@@ -77,6 +77,10 @@ check different things:
 | `expected.valid`                         | `applyAction` throws or not | `isValidAction`                                   |
 | `expected.state` / `pending` / `outcome` | the returned envelope       | Dart local envelope when implemented              |
 | `expected.observation`                   | `computeObservation` output | `previewAction` output, **when non-null**         |
+
+A `timingOptions` case takes `config` and an `expected` array of Worker
+timing bands in order. Both runners compare modes and bounds. Flutter labels
+and preset buttons can vary independently.
 
 ### `obs` is the field hidden-information games need
 
@@ -297,10 +301,9 @@ file. `eigen-contract` rejects a path such as `v2/case.json` whose document says
 Write fixtures for the interesting states, especially hidden-information reveals
 and `computeObservation` masking, because those are exactly where the two halves
 drift. At minimum: one legal move with its expected observation, one illegal
-move, one game-ending move, and one case per `playerLimits` / `ratingPool` /
+move, one game-ending move, and one case per `playerLimits` / `timingOptions` / `ratingPool` /
 `botSeatable` branch. `playerLimits` is worth a case even in a fixed-size game:
-it is the only twin the server _enforces_, so drift there fails creation rather
-than a pixel. Grow the suite with the rules.
+the server checks the seat count during creation. Grow the suite with the rules.
 
 ## The other layers
 

@@ -22,6 +22,7 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 - BREAKING: Use the generated context for typed observations, transitions, config and actions. Supply defaultConfig on the module and timingOptions on each rules version.
 - The board rejects submissions when canAct is false. Games can omit buildCreationConfig when the shared controls suffice.
 - BREAKING: Keep storage and repository wiring out of the game import. Reuse hosted checkout IDs when retrying a lost response.
+- BREAKING: Use RatingPoolArgs<TConfig> and BotSeatableArgs<TConfig> records for typed game settings. Check timingOptions with shared fixtures.
 
 ## [0.20.2] - 2026-12-31
 ### Fixed

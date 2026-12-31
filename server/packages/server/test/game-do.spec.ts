@@ -363,7 +363,7 @@ describe("finish sequence", () => {
     expect(frames[3].ratings).toHaveLength(2);
   });
 
-  it("keeps the outbox on a failed apply and recovers via reconcile", async () => {
+  it("keeps the outbox on a failed apply and recovers via the alarm", async () => {
     // The defect this guards: the outbox row is the *only* record that a finished
     // game's ratings never landed, and D1 cannot see it. Without a caller for the
     // retry, the row is kept forever and those deltas are never written.
@@ -384,10 +384,12 @@ describe("finish sequence", () => {
       expect(state.storage.sql.exec("SELECT COUNT(*) AS n FROM frames").one().n).toBeGreaterThan(0);
     });
 
-    // Restore the row and reconcile — the same call the cron sweep makes. The
-    // apply is idempotent, so the ratings transition commits N+1 late.
+    // Only the object knows the finish has not been delivered.
+    const range = { seat: 0, from: 0, to: 10, isReplay: true };
+    expect((await stub.frames(range)).finalized).toBe(false);
     await db.insert(games).values(backup);
-    expect(await stub.reconcile(gameId)).toMatchObject({ initialized: true, status: "finished", finishRepoked: true });
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await stub.frames(range)).toMatchObject({ latestVersion: 3, finalized: true });
 
     // The deltas landed, and D1 now carries the terminal row it never got.
     expect(await db.select().from(ratingHistory).where(eq(ratingHistory.gameId, gameId)).all()).toHaveLength(2);

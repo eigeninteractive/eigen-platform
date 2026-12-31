@@ -135,6 +135,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
       return usableLocalBots(bots, module, config: _config);
     }
     final rules = module.latestRules;
+    final gameConfig = rules.parseConfig(_config);
     return bots.where((b) {
       // Solo creation always targets the latest rules unit.
       if (!b.supportsGameSchema(module.latestSchemaVersion)) return false;
@@ -145,12 +146,10 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
       // the chosen config (the Dart twin of the server's GameRules.botSeatable,
       // which enforces it at seating). Local UX only, with no network
       // round-trip per config.
-      return rules.botSeatable(
-        BotSeatableArgs(
-          gameConfig: _config,
-          botConfig: b.config as Map<String, dynamic>,
-        ),
-      );
+      return rules.botSeatable((
+        gameConfig: gameConfig,
+        botConfig: b.config as Map<String, dynamic>,
+      ));
     }).toList();
   }
 
@@ -212,7 +211,8 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                   configs: _options,
                   enabled: !_creating,
                   value: _timing,
-                  onChanged: (timing) => _changeSettings(() => _timing = timing),
+                  onChanged: (timing) =>
+                      _changeSettings(() => _timing = timing),
                 ),
                 const SizedBox(height: 16),
                 // Opponent selectors, filtered locally by module.botSeatable, so

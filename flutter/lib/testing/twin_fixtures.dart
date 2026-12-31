@@ -7,7 +7,7 @@
 /// One fixture file per concern lives under `fixtures/v<N>/*.json` and is
 /// consumed by both sides: `@eigeninteractive/testkit` runs each case against
 /// the TypeScript unit in the game's Worker (schemas + `applyAction` +
-/// `computeObservation` + the two predicates), while this library runs the
+/// `computeObservation` + creation hooks), while this library runs the
 /// same file against the Dart twin (generated payload parsing,
 /// [GameRules.isValidAction], [GameRules.previewAction], and the predicate
 /// twins). A behavioral divergence then fails one side's tests instead of
@@ -163,6 +163,18 @@ final class RatingPoolCase extends TwinFixtureCase {
   final String? expected;
 }
 
+/// Ordered clock modes and bounds. Labels and presets belong to the UI.
+final class TimingOptionsCase extends TwinFixtureCase {
+  const TimingOptionsCase({
+    required super.name,
+    required this.config,
+    required this.expected,
+  });
+
+  final Map<String, dynamic> config;
+  final List<Map<String, dynamic>> expected;
+}
+
 /// A [GameRules.playerLimits] case: the seats one config may be played with.
 final class PlayerLimitsCase extends TwinFixtureCase {
   const PlayerLimitsCase({
@@ -236,6 +248,17 @@ TwinFixtureCase _parseCase(String indexed, dynamic raw) {
   final where = name is String ? '$indexed ($name)' : indexed;
   return switch (map['kind']) {
     'action' => _parseActionCase(where, map),
+    'timingOptions' => TimingOptionsCase(
+      name: _string('$where.name', map['name']),
+      config: _object('$where.config', map['config']),
+      expected: [
+        for (final (i, option) in _list(
+          '$where.expected',
+          map['expected'],
+        ).indexed)
+          _object('$where.expected[$i]', option),
+      ],
+    ),
     'playerLimits' => _parsePlayerLimitsCase(where, map),
     'ratingPool' => _parseRatingPoolCase(where, map),
     'botSeatable' => _parseBotSeatableCase(where, map),
@@ -245,7 +268,7 @@ TwinFixtureCase _parseCase(String indexed, dynamic raw) {
     'rng' => _parseRngCase(where, map),
     final kind => throw FormatException(
       '$where.kind: expected one of '
-      'action | playerLimits | ratingPool | botSeatable | initialState | '
+      'action | playerLimits | timingOptions | ratingPool | botSeatable | initialState | '
       'lifecycle | transcript | rng, '
       'got ${jsonEncode(kind)}',
     ),
@@ -685,6 +708,7 @@ List<String> runTwinFixtureCase(
   TwinFixtureCase fixtureCase,
 ) => switch (fixtureCase) {
   ActionCase() => _runActionCase(rules, fixtureCase),
+  TimingOptionsCase() => _runTimingOptionsCase(rules, fixtureCase),
   PlayerLimitsCase() => _runPlayerLimitsCase(rules, fixtureCase),
   RatingPoolCase() => _runRatingPoolCase(rules, fixtureCase),
   BotSeatableCase() => _runBotSeatableCase(rules, fixtureCase),
@@ -1103,21 +1127,50 @@ List<String> _runRatingPoolCase(
   GameRules<dynamic, dynamic, dynamic> rules,
   RatingPoolCase c,
 ) {
-  final pool = rules.ratingPool(
-    RatingPoolArgs(
-      access: c.access,
-      turnSeconds: c.turnSeconds,
-      budgetSeconds: c.budgetSeconds,
-      incrementSeconds: c.incrementSeconds,
-      minPlayers: c.minPlayers,
-      maxPlayers: c.maxPlayers,
-      config: c.config,
-    ),
-  );
+  final failures = <String>[];
+  final config = _parse('config', () => rules.parseConfig(c.config), failures);
+  if (failures.isNotEmpty) return failures;
+  final pool = rules.ratingPool((
+    access: c.access,
+    turnSeconds: c.turnSeconds,
+    budgetSeconds: c.budgetSeconds,
+    incrementSeconds: c.incrementSeconds,
+    minPlayers: c.minPlayers,
+    maxPlayers: c.maxPlayers,
+    config: config,
+  ));
   if (pool == c.expected) return const [];
   return [
     'ratingPool returned ${jsonEncode(pool)}, fixture expects '
         '${jsonEncode(c.expected)}',
+  ];
+}
+
+List<String> _runTimingOptionsCase(GameRules rules, TimingOptionsCase c) {
+  final failures = <String>[];
+  final config = _parse('config', () => rules.parseConfig(c.config), failures);
+  if (failures.isNotEmpty) return failures;
+  final actual = [
+    for (final option in rules.timingOptions(config).values)
+      switch (option) {
+        UntimedConfig() => {'mode': 'untimed'},
+        PerActionConfig() => {
+          'mode': 'perAction',
+          'minSeconds': option.minSeconds,
+          'maxSeconds': option.maxSeconds,
+        },
+        BudgetConfig() => {
+          'mode': 'budget',
+          'minBudgetSeconds': option.minBudgetSeconds,
+          'maxBudgetSeconds': option.maxBudgetSeconds,
+          'minIncrementSeconds': option.minIncrementSeconds,
+          'maxIncrementSeconds': option.maxIncrementSeconds,
+        },
+      },
+  ];
+  if (jsonEquals(actual, c.expected)) return const [];
+  return [
+    'timingOptions returned ${jsonEncode(actual)}, fixture expects ${jsonEncode(c.expected)}',
   ];
 }
 
@@ -1140,9 +1193,17 @@ List<String> _runBotSeatableCase(
   GameRules<dynamic, dynamic, dynamic> rules,
   BotSeatableCase c,
 ) {
-  final seatable = rules.botSeatable(
-    BotSeatableArgs(gameConfig: c.gameConfig, botConfig: c.botConfig),
+  final failures = <String>[];
+  final config = _parse(
+    'gameConfig',
+    () => rules.parseConfig(c.gameConfig),
+    failures,
   );
+  if (failures.isNotEmpty) return failures;
+  final seatable = rules.botSeatable((
+    gameConfig: config,
+    botConfig: c.botConfig,
+  ));
   if (seatable == c.expected) return const [];
   return ['botSeatable returned $seatable, fixture expects ${c.expected}'];
 }

@@ -282,6 +282,9 @@ class _AddBotDialogState extends ConsumerState<_AddBotDialog> {
     final rules = ref
         .read(currentGameModuleProvider)
         .versions[widget.schemaVersion];
+    final gameConfig = rules?.parseConfig(
+      widget.config as Map<String, dynamic>,
+    );
     final usable = rules == null
         ? const <Bot>[]
         : bots
@@ -289,12 +292,10 @@ class _AddBotDialogState extends ConsumerState<_AddBotDialog> {
                 (b) =>
                     b.supportsGameSchema(widget.schemaVersion) &&
                     (!widget.rated || b.ratedEligible) &&
-                    rules.botSeatable(
-                      BotSeatableArgs(
-                        gameConfig: widget.config as Map<String, dynamic>,
-                        botConfig: b.config as Map<String, dynamic>,
-                      ),
-                    ),
+                    rules.botSeatable((
+                      gameConfig: gameConfig,
+                      botConfig: b.config as Map<String, dynamic>,
+                    )),
               )
               .toList();
     if (usable.isEmpty) {

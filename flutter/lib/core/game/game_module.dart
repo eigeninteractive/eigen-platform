@@ -22,8 +22,7 @@ enum ActionSubmitResult {
 
   /// The submission failed in transit and the outcome is unknown: the
   /// server may still have committed it. Revert optimistic rendering; if the
-  /// action did commit, its frame arrives over the game socket and re-applies
-  /// the move.
+  /// action did commit, its frame arrives through the session refresh or socket.
   unconfirmed,
 }
 
@@ -131,25 +130,15 @@ class GameContentContext<TObs, TAction, TConfig> {
 /// Field-for-field twin of the TS `RatingPoolArgs` interface, with the same
 /// names and types, so the Dart and TS `ratingPool` implementations read
 /// identically and stay trivially diffable.
-class RatingPoolArgs {
-  const RatingPoolArgs({
-    required this.access,
-    this.turnSeconds,
-    this.budgetSeconds,
-    this.incrementSeconds,
-    required this.minPlayers,
-    required this.maxPlayers,
-    required this.config,
-  });
-
-  final GameAccess access;
-  final int? turnSeconds;
-  final int? budgetSeconds;
-  final int? incrementSeconds;
-  final int minPlayers;
-  final int maxPlayers;
-  final Map<String, dynamic> config;
-}
+typedef RatingPoolArgs<TConfig> = ({
+  GameAccess access,
+  int? turnSeconds,
+  int? budgetSeconds,
+  int? incrementSeconds,
+  int minPlayers,
+  int maxPlayers,
+  TConfig config,
+});
 
 /// The seats one config may be played with, returned by
 /// [GameRules.playerLimits].
@@ -180,16 +169,14 @@ class PlayerLimits {
 
 /// A candidate bot seating, passed to [GameRules.botSeatable].
 ///
-/// Field-for-field twin of the TS `BotSeatableArgs` interface. [gameConfig]
-/// is the game's creation config; [botConfig] is the bot's declared
+/// Field-for-field twin of the TS `BotSeatableArgs` interface. `gameConfig`
+/// is the game's creation config; `botConfig` is the bot's declared
 /// capabilities (`bots.config`): game-owned but unversioned, so it stays an
 /// opaque map.
-class BotSeatableArgs {
-  const BotSeatableArgs({required this.gameConfig, required this.botConfig});
-
-  final Map<String, dynamic> gameConfig;
-  final Map<String, dynamic> botConfig;
-}
+typedef BotSeatableArgs<TConfig> = ({
+  TConfig gameConfig,
+  Map<String, dynamic> botConfig,
+});
 
 /// The client-side surface of one `schemaVersion` of the game: the Dart
 /// twin of the same-named TS `GameRules` unit.
@@ -370,13 +357,13 @@ abstract class GameRules<TObs, TAction, TConfig> {
   /// recomputes the authoritative pool (the TS `GameRules.ratingPool` twin) at
   /// creation and a guest is always forced unrated, so a wrong value here only
   /// affects the UI, never the stored rating.
-  String? ratingPool(RatingPoolArgs args);
+  String? ratingPool(RatingPoolArgs<TConfig> args);
 
-  /// Whether a bot whose declared capabilities are [BotSeatableArgs.botConfig]
-  /// can play a game with [BotSeatableArgs.gameConfig]. Used to filter the bot
+  /// Whether a bot whose declared capabilities are `botConfig`
+  /// can play a game with `gameConfig`. Used to filter the bot
   /// pickers locally (no network call). **UX only**; the server enforces the
   /// same rule (the TS `GameRules.botSeatable` twin) before seating.
-  bool botSeatable(BotSeatableArgs args);
+  bool botSeatable(BotSeatableArgs<TConfig> args);
 
   /// This version's offline half, or null when the version cannot be played
   /// locally.

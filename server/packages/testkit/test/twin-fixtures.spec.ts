@@ -72,7 +72,7 @@ const evaluate = (kase: JsonObject): string[] => evaluateTwinCase(rules, load(ka
 
 describe("fixture validation", () => {
   it("names every kind it accepts", () => {
-    expect(() => load({ kind: "transcripts", name: "typo" })).toThrow(/expected one of action \| playerLimits \| ratingPool \| botSeatable \| initialState \| lifecycle \| transcript \| rng/);
+    expect(() => load({ kind: "transcripts", name: "typo" })).toThrow(/expected one of action \| playerLimits \| timingOptions \| ratingPool \| botSeatable \| initialState \| lifecycle \| transcript \| rng/);
   });
 
   it("refuses a timeout that names a seat", () => {

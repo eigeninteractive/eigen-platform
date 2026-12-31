@@ -192,8 +192,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       return { ok: false, code: "unknownGame", message: "No game with this id" };
     }
     const result = await this.#importBatch(cmd);
-    // Untimed, so the derived alarm is null; reconciled anyway, for the same
-    // reason `handle()` does it — one rule covers a commit and a refusal.
+    // Local games have no turn clock, but a pending finish still needs delivery.
     await this.#reconcileAlarm();
     return result;
   }
@@ -423,10 +422,10 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   /** Tell connected clients after the terminal commit, close their sockets,
    * and mirror the durable tombstone into the D1 read model. The caller
    * reconciles the alarm, which an aborted game no longer wants. */
-  #announceAbort(gameId: string, closeReason: string, session: SessionSnapshot | null): void {
+  #announceAbort(gameId: string, closeReason: string, session: SessionSnapshot): void {
     // Told before the sockets close. A terminal status remains absorbing even
     // if a client misses this delivery and learns it on its next canonical read.
-    if (session !== null) this.#sendToAll(session);
+    this.#sendToAll(session);
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.close(1000, closeReason);
@@ -434,9 +433,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
         // Already closing, nothing to do.
       }
     }
-    // A never-touched lobby has no object state and so no revision beyond the
-    // create's, which is 0.
-    const seq = session?.seq ?? 0;
+    const seq = session.seq;
     this.#mirrorD1(`aborted mirror for game ${gameId}`, () => mirrorRoster(this.d1(this.env), { gameId, status: "aborted", seats: [], seq, now: Date.now() }));
   }
 
@@ -975,7 +972,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   /** The worker routes the upgrade here after authenticating; the principal
    * header is worker-set (never client-supplied; the worker strips inbound
    * headers when forwarding). One socket serves the game's whole lifetime and
-   * carries one message kind, the per-seat {@link SessionSnapshot}. A
+   * carries one message kind, the per-seat `SessionSnapshot`. A
    * not-yet-seated user's socket receives the envelope with no frame until the
    * roster contains them, which is how it learns the game started at all. */
   async fetch(request: Request): Promise<Response> {
@@ -1368,9 +1365,13 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    * active game's committed deadline IS the desired alarm, so there is no
    * desired-alarm column, no generation counter, and nothing that can disagree
    * with the transition it belongs to. */
-  #desiredAlarm(): number | null {
+  #desiredAlarm(armed: number | null): number | null {
     const meta = this.#loadMeta();
-    if (meta?.status === "finished" && this.#db.select().from(t.outbox).get()) return Date.now() + 60_000;
+    if (meta?.status === "finished" && this.#db.select().from(t.outbox).get()) {
+      // A repeated command must never push an outstanding retry further out.
+      const retryAt = Date.now() + 60_000;
+      return Math.min(armed ?? retryAt, retryAt);
+    }
     if (meta?.status !== "active") return null;
     // Nothing runs on a device game's behalf between imported batches.
     if (meta.origin === "local") return null;
@@ -1392,7 +1393,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    */
   async #reconcileAlarm(): Promise<boolean> {
     const armed = await this.ctx.storage.getAlarm();
-    const desired = this.#desiredAlarm();
+    const desired = this.#desiredAlarm(armed);
     if (desired === armed) return false;
     if (desired === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(desired);
