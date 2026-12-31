@@ -1,4 +1,8 @@
 # Changelog
+## [Unreleased]
+### Changed
+- Requires `eigen_api` 0.15.0, the client generated from engine 0.15.0.
+
 ## [0.11.0] - 2026-12-29
 ### Changed
 - Require Dart 3.14 and verify local random streams against the server's explicit sfc32 generator.
@@ -75,6 +79,7 @@ by a later active snapshot.
 ## [0.1.0] - 2026-08-21
 - Initial pure Dart client and domain package.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.0...HEAD
 [0.11.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.10.1...eigen_client-v0.11.0
 [0.10.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.10.0...eigen_client-v0.10.1
 [0.10.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.9.1...eigen_client-v0.10.0

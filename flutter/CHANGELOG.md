@@ -14,6 +14,10 @@ Pre-1.0, breaking changes land in a **MINOR** bump: `^0.1.0` resolves to
 [Versions and compatibility](https://eigeninteractive.com/docs/reference/compatibility)
 for how this package, the engine and the generated `eigen_api` client pair up.
 
+## [Unreleased]
+### Changed
+- Requires `eigen_api` 0.15.0, the client generated from engine 0.15.0.
+
 ## [0.20.0] - 2026-12-31
 ### Changed
 - Expose enabled sign-in methods and email codes, support browser sessions and handle expired credentials.
@@ -398,6 +402,7 @@ server-side concern now live in the engine.
 - `google_fonts`, which fetched Inter at runtime, replaced by the bundled
 package font above.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.0...HEAD
 [0.20.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.19.1...eigen_flutter-v0.20.0
 [0.19.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.19.0...eigen_flutter-v0.19.1
 [0.19.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.18.1...eigen_flutter-v0.19.0

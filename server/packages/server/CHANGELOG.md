@@ -1,5 +1,17 @@
 # @eigeninteractive/server
 
+## 0.15.0
+
+### Minor Changes
+
+- [#197](https://github.com/eigeninteractive/eigen-platform/pull/197) [`02e9609`](https://github.com/eigeninteractive/eigen-platform/commit/02e9609ac52cd8b87196f91aa026d919b089c68c) Thanks [@seenu-k](https://github.com/seenu-k)! - Use Better Auth for explicit guest sign-in, Google and email OTP. This breaking release requires a fresh database and matching app shell. Generated games include a credential-free local launcher, practice bot and development inbox. Firebase becomes optional for notifications and telemetry.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @eigeninteractive/kernel@0.15.0
+  - @eigeninteractive/rules@0.15.0
+
 ## 0.14.2
 
 ### Patch Changes
