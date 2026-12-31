@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 ### Fixed
 - Offer a retry when browser storage cannot open, without blocking online play.
+- Allow cookie sign-in when browser preferences are unavailable and preserve encoded return links.
 
 ## [0.11.1] - 2026-12-31
 ### Changed

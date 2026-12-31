@@ -42,9 +42,16 @@ final class BetterAuth implements AuthGateway {
   Future<void> _restore() async {
     // Read the bearer and its owner together. A crash between two writes must
     // never reopen the previous player's replica under a new credential.
-    final stored = kIsWeb
-        ? await _preferences!.getString(_key)
-        : await _storage.read(key: _key);
+    String? stored;
+    if (kIsWeb) {
+      try {
+        stored = await _preferences!.getString(_key);
+      } on Object {
+        // A browser may deny local storage while still accepting cookies.
+      }
+    } else {
+      stored = await _storage.read(key: _key);
+    }
     Map<String, dynamic>? cached;
     if (stored != null) {
       try {
@@ -145,11 +152,7 @@ final class BetterAuth implements AuthGateway {
             if (!kIsWeb) 'token': token,
           });
     if (kIsWeb) {
-      if (snapshot == null) {
-        await _preferences!.remove(_key);
-      } else {
-        await _preferences!.setString(_key, snapshot);
-      }
+      await _cacheWebUser(snapshot);
     } else {
       await _storage.write(key: _key, value: snapshot);
     }
@@ -167,6 +170,23 @@ final class BetterAuth implements AuthGateway {
             : AuthEvent.signedIn,
       ),
     );
+  }
+
+  // The cookie owns the web session. This cache only enables offline startup.
+  Future<void> _cacheWebUser(String? snapshot) async {
+    if (snapshot != null) {
+      try {
+        await _preferences!.setString(_key, snapshot);
+        return;
+      } on Object {
+        // Quota failures can leave a previous player's snapshot behind.
+      }
+    }
+    try {
+      await _preferences!.remove(_key);
+    } on Object {
+      // Storage is unavailable even for removal.
+    }
   }
 
   Future<AuthUpgradeResult> _finish(Map<String, dynamic> result) async {

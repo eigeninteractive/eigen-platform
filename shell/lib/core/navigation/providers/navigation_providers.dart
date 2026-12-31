@@ -32,17 +32,24 @@ GoRouter goRouter(Ref ref) {
       // Not authenticated → redirect to login, preserving the intended
       // destination so deep links survive the auth flow.
       if (!isAuthenticated && !isGoingToLogin) {
-        final destination = state.uri.toString();
-        final encoded = Uri.encodeComponent(destination);
-        return '/login?redirect=$encoded';
+        return Uri(
+          path: '/login',
+          queryParameters: {'redirect': state.uri.toString()},
+        ).toString();
       }
 
       // Authenticated and on the login page → go to the preserved destination
       // (e.g. a /join/:code deep link) or fall back to home.
       if (isAuthenticated && isGoingToLogin) {
-        final redirectTo = state.uri.queryParameters['redirect'];
-        if (redirectTo != null && redirectTo.isNotEmpty) {
-          return Uri.decodeComponent(redirectTo);
+        final target = Uri.tryParse(
+          state.uri.queryParameters['redirect'] ?? '',
+        );
+        if (target != null &&
+            !target.hasScheme &&
+            !target.hasAuthority &&
+            target.hasAbsolutePath &&
+            target.path != '/login') {
+          return target.toString();
         }
         return '/home';
       }
