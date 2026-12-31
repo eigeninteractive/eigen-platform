@@ -46,6 +46,12 @@ describe("Better Auth with D1", () => {
     expect(response.headers.get("set-cookie")).toContain("HttpOnly");
     const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
     expect((await call("engine/me", undefined, { ...web, cookie })).status).toBe(200);
+    expect((await call("auth/guest", {}, { ...native, cookie })).status).toBe(403);
+    const browserHeaders: Record<string, string>[] = [{ origin: web.origin }, { "sec-fetch-mode": "cors" }, { "sec-fetch-site": "same-origin" }];
+    for (const headers of browserHeaders) {
+      expect((await call("auth/guest", {}, { ...native, ...headers })).status).toBe(401);
+    }
+    expect((await call("engine/me", undefined, { ...web, authorization: "Bearer invalid", cookie })).status).toBe(401);
     const stale = { ...web, cookie, "x-eigen-player": "wrong-player" };
     expect((await call("engine/me", undefined, stale)).status).toBe(401);
     expect((await call("auth/sign-out", {}, stale)).status).toBe(409);
@@ -53,6 +59,26 @@ describe("Better Auth with D1", () => {
     expect((await call("auth/sign-out", {}, { origin: "https://untrusted.test", cookie })).status).toBe(403);
     expect((await call("auth/sign-out", {}, { ...web, cookie })).status).toBe(200);
     expect((await call("engine/me", undefined, { ...web, cookie })).status).toBe(401);
+  });
+  it("keeps the verification budget across resends and releases it after cooldown", async () => {
+    let otp = "";
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+      otp = JSON.parse(String(init?.body)).otp;
+      return new Response("OK");
+    });
+    const email = `${crypto.randomUUID()}@example.org`;
+    await call("auth/send", { email }, native);
+    const wrong = { email, otp: otp === "000000" ? "111111" : "000000" };
+    expect((await call("auth/email", wrong, native)).status).toBe(400);
+    // The tenth attempt can follow immediately. A fresh code cannot grant an eleventh.
+    await env.DB.prepare("UPDATE auth_rate_limit SET count=9 WHERE key LIKE 'email:%'").run();
+    expect((await call("auth/email", wrong, native)).status).toBe(400);
+    await env.DB.prepare("UPDATE auth_rate_limit SET last_request=0 WHERE key LIKE 'send:%'").run();
+    expect((await call("auth/send", { email }, native)).status).toBe(200);
+    expect((await call("auth/email", { email: email.toUpperCase(), otp }, native)).status).toBe(429);
+    await env.DB.prepare("UPDATE auth_rate_limit SET last_request=0 WHERE key LIKE 'email:%'").run();
+    expect((await call("auth/email", { email, otp }, native)).status).toBe(200);
+    expect(await env.DB.prepare("SELECT count FROM auth_rate_limit WHERE key LIKE 'email:%'").first()).toBeNull();
   });
   it("upgrades in place, retires guest credentials, prevents replay and keeps a conflicting guest until confirmation", async () => {
     let otp = "";

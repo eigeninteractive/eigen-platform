@@ -348,6 +348,13 @@ export function buildApp(ctx: RouteContext) {
 
   const app = newOpenApiApp();
   app.onError(errorHandler);
+  app.use("*", async (c, next) => {
+    await next();
+    if (!c.res.headers.get("content-type")?.startsWith("text/html")) return;
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    c.header("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'");
+  });
   // CORS belongs on the outer app, before the authenticated sub-app is
   // mounted. That lets an OPTIONS preflight finish without a session.
   // The public health/avatar reads use the same allowlist because CanvasKit

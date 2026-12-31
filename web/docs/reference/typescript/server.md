@@ -3765,7 +3765,7 @@ Stable structural identity for set membership, logs, and error details.
 function createEngine<TEnv, TDO>(cfg): ExportedHandler<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:487](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L487)
+Defined in: [server/packages/server/src/engine.ts:494](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L494)
 
 Creates the complete Cloudflare Worker for one game deployment.
 
@@ -4010,7 +4010,7 @@ leave the roster a newer one wrote, not delete it and put back an older one.
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:594](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L594)
+Defined in: [server/packages/server/src/engine.ts:601](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L601)
 
 #### Parameters
 

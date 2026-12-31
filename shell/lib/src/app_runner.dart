@@ -141,7 +141,8 @@ class _ReplicaGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final storage = ref.watch(replicaStorageProvider).value;
+    final replica = ref.watch(replicaStorageProvider);
+    final storage = replica.value;
     final colorScheme = Theme.of(context).colorScheme;
     if (storage == ReplicaStorage.heldElsewhere) {
       return const Scaffold(
@@ -158,9 +159,30 @@ class _ReplicaGate extends ConsumerWidget {
     // the page, and then nothing this app reads or writes ever answers. Only
     // reopening recovers it, which is what a reload does (decision 0014).
     final answering = ref.watch(replicaAnsweringProvider).value ?? true;
+    final failed =
+        kIsWeb &&
+        (replica.hasError || ref.watch(replicaDatabaseProvider).hasError);
+    // Navigator obscures semantics painted before it. Paint the status
+    // last so its retry button stays reachable by keyboard and screen reader.
     return Column(
+      verticalDirection: VerticalDirection.up,
       children: [
-        if (!answering)
+        Expanded(child: child),
+        if (failed)
+          SafeArea(
+            bottom: false,
+            child: StatusBanner(
+              leading: const Icon(Icons.storage_outlined, size: 16),
+              label: 'Browser storage unavailable. Offline play is off.',
+              backgroundColor: colorScheme.errorContainer,
+              foregroundColor: colorScheme.onErrorContainer,
+              trailing: TextButton(
+                onPressed: () => ref.invalidate(replicaHostProvider),
+                child: const Text('Retry storage'),
+              ),
+            ),
+          )
+        else if (!answering)
           SafeArea(
             bottom: false,
             child: StatusBanner(
@@ -192,7 +214,6 @@ class _ReplicaGate extends ConsumerWidget {
               foregroundColor: colorScheme.onSurfaceVariant,
             ),
           ),
-        Expanded(child: child),
       ],
     );
   }

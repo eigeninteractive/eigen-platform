@@ -16,7 +16,10 @@ pending account switch. Only **Play as guest** creates a guest.
 Google sign-in uses a popup on web and a native ID token on Android.
 Email sign-in verifies a six-digit code, valid for five minutes and consumed
 on success. Requesting another code replaces the previous one. Each code
-allows five attempts. The Worker also limits requests by IP and email address.
+allows five attempts. Across resends, the Worker allows ten verification
+attempts per address. A successful verification or 15 minutes without an
+accepted attempt resets that limit. Requests for a new code are at least
+30 seconds apart per address. IP limits also apply.
 Matching verified addresses identify the same registered player.
 Third-party Google addresses require proof by email.
 
@@ -26,7 +29,8 @@ The Worker exposes only the flows used by the shell. Send JSON to
 or `/api/auth/sign-out`. The Google callback returns to
 `/api/auth/callback/google`. Android sends `X-Eigen-Client: native` and keeps
 the resulting bearer in secure storage. Web requests include the HttpOnly
-session cookie. The shell sends `X-Eigen-Player` to detect an account
+session cookie. The Worker rejects requests mixing browser credentials or
+browser headers with a native marker or bearer token. The shell sends `X-Eigen-Player` to detect an account
 change in another tab. The Worker checks the session independently and
 rejects mismatches. The shell refreshes the session without replaying a
 failed action. Auth and player responses are private and uncached. The

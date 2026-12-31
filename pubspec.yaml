@@ -85,4 +85,6 @@ melos:
       # versions them -- and that works the same in either mode. The release
       # workflow names every package it releases explicitly, so nothing is
       # versioned by accident.
+      # CI already checked out the exact main commit with all tags.
+      fetchTags: false
       mode: independent

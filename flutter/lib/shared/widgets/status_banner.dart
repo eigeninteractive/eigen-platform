@@ -25,32 +25,32 @@ class StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      role: SemanticsRole.status,
-      label: label,
-      excludeSemantics: true,
-      child: Container(
-        width: double.infinity,
-        color: backgroundColor,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            leading,
-            const SizedBox(width: 10),
-            Expanded(
+    return Container(
+      width: double.infinity,
+      color: backgroundColor,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          ExcludeSemantics(child: leading),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Semantics(
+              container: true,
+              role: SemanticsRole.status,
+              label: label,
+              excludeSemantics: true,
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: foregroundColor),
               ),
             ),
-            if (trailing case final action?) ...[
-              const SizedBox(width: 8),
-              action,
-            ],
+          ),
+          if (trailing case final action?) ...[
+            const SizedBox(width: 8),
+            action,
           ],
-        ),
+        ],
       ),
     );
   }

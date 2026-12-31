@@ -161,8 +161,8 @@ run_flutter() {
   # start offline, which is the whole of offline play on the web, and the build
   # would still be green. The worker must precache the runtime and the entry
   # points by name, or it installs and still fails offline.
+  test -f build/web/index.html
   for precached in \
-    index.html \
     flutter_bootstrap.js \
     main.dart.js \
     assets/packages/eigen_flutter/assets/drift/sqlite3.wasm \

@@ -28,9 +28,11 @@ during development.
 
 ## Validation
 
-Run the complete checks before handoff:
+The web scaffold check uses Playwright. Install the browsers once, then run
+the full checks before handoff.
 
 ```bash
+pnpm --dir server exec playwright install --only-shell chromium webkit
 ./tool/check.sh all
 ```
 
@@ -79,13 +81,9 @@ five hand-written Dart packages need an entry in that package's changelog. Use
 `cider --project-root=<package-path> log <type> "<description>"`; do not edit
 package versions.
 
-Write those entries with `cider` rather than by hand. Its parser recognises a
-section heading only as `## [Unreleased]` or `## [X.Y.Z] - YYYY-MM-DD` whose
-bracketed label resolves to a link definition at the foot of the file. A heading
-that misses either rule is not rejected: it is demoted to ordinary text, and the
-next rewrite folds every entry below it into the neighbouring release. The loss
-is silent and the file still reads correctly to a human, which is why
-`tool/check-dart-releases.mjs` checks for it.
+Dart entries default to a patch. Start a breaking change description with
+`BREAKING:` to advance the compatibility line (for example, 0.2.0 to 0.3.0).
+The release workflow collects npm and Dart changes into one PR.
 
 Maintainers release through the root workflow described in
 [`docs/operations/releases.md`](docs/operations/releases.md); contributors do

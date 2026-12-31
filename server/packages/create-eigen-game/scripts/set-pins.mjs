@@ -1,47 +1,8 @@
 #!/usr/bin/env node
 
-// Raises the published Dart floors a scaffolded app installs, from the versions
-// a release is about to create.
-//
-//     node scripts/set-pins.mjs eigen_flutter=0.12.0 eigen_shell=0.3.1
-//
-// ── Why this runs inside the release commit ──────────────────────────────────
-//
-// `src/index.ts` states four floors and derives none of them, for the reason
-// written there: a published `eigen_flutter` records which WIRE it speaks, not
-// whether its Dart API still matches the templates, so nothing can compute the
-// floor from the registry. Only compiling a scaffolded app establishes it.
-//
-// That left them raised by hand, and always LATE -- a floor names a published
-// version, so it could not move until the release published, and until someone
-// raised it `scripts/scaffold-e2e.mjs` failed every pull request in the
-// repository for a reason unrelated to the change in it.
-//
-// The lateness turns out to be avoidable. The gate resolves the Dart half
-// through `pubspec_overrides.yaml` pointing at this checkout, so it compiles
-// the templates against the source about to be released rather than against
-// pub.dev, and a floor naming a version that has not published yet resolves
-// exactly as well as one that has. So the floor can move in the same commit
-// that creates the version it names, which is the only commit that knows the
-// number without being told.
-//
-// `version-dart-package.yml` calls this with the versions melos just wrote. The
-// pin is therefore already correct when the tags publish, and no window exists
-// in which the repository disagrees with itself.
-//
-// What still has to be true at PUBLICATION is that pub.dev has these versions,
-// since a user scaffolding from npm resolves for real with no overrides. That
-// is `release.yml`'s gate, not this script's: the ordering makes it true
-// (create-eigen-game publishes through Changesets, which merges after the tags)
-// and the gate is what refuses to rely on the ordering.
-//
-// ── Not in `src/` ────────────────────────────────────────────────────────────
-//
-// Release tooling, not CLI behaviour. `src/` ships in the tarball, and a module
-// no published code path imports would be dead weight in it. Its test is
-// `.mjs` for the same reason `tsconfig.json` includes only `src` and `test`:
-// this is plain JavaScript that vitest runs and `tsc` has no business
-// compiling.
+// Melos determines the Dart releases before Changesets versions npm packages.
+// The generated Changeset joins any existing CLI changes in a single bump.
+// A local scaffold uses workspace sources. Publication checks the registry.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -80,21 +41,8 @@ const compare = (a, b) => {
   return 0;
 };
 
-/**
- * The floor `released` calls for, or `undefined` when the current one already
- * names it.
- *
- * Raises to the EXACT released version rather than to the bottom of its line.
- * `^0.4.0` and `^0.4.1` protect the same line, but only the second is true:
- * the templates were compiled against 0.4.1, and `^0.4.0` also resolves 0.4.0,
- * where whatever the release added does not exist. That distinction is not
- * hypothetical -- `flutterClientVersion` carries a note about the release where
- * exactly this bit.
- *
- * Never lowers. A floor above what a release is publishing means the two
- * disagree about what exists, and guessing which is right is how a scaffold
- * ends up pinned to nothing.
- */
+// A patch may add an API the template now uses, so the minimum is the
+// tested version. A lower release would strand an existing floor.
 export function nextFloor(current, released, name) {
   const floor = /^\^(\d+\.\d+\.\d+)$/.exec(current);
   if (!floor) throw new Error(`${name}'s floor must be a caret on an exact version, got ${JSON.stringify(current)}`);
@@ -116,15 +64,7 @@ export function rewriteConstant(source, constant, floor) {
   return source.replace(pattern, `$1${floor}$2`);
 }
 
-/**
- * Replaces every `name@^x.y.z` in the unit test's expected `pub add` arguments.
- *
- * Counted rather than trusted. `scaffold-e2e.mjs` records why: a script that
- * scraped a version out of source once stopped matching, and did not fail --
- * it matched something else and reported the wrong string. A rewrite that
- * silently touches nothing would leave the test asserting the old floor and
- * the failure would surface as an unrelated red.
- */
+/** Check the match count so a changed test format cannot skip a floor. */
 export function rewriteExpectations(spec, name, floor, expected) {
   const pattern = new RegExp(`${name}@\\^\\d+\\.\\d+\\.\\d+`, "g");
   const found = spec.match(pattern) ?? [];
@@ -167,7 +107,6 @@ const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 function main(args) {
   const sourcePath = resolve(packageRoot, "src/index.ts");
   const specPath = resolve(packageRoot, "test/scaffold.spec.ts");
-  const changesetPath = resolve(packageRoot, "../../.changeset/scaffold-pins.md");
 
   let source = readFileSync(sourcePath, "utf8");
   let spec = readFileSync(specPath, "utf8");
@@ -194,9 +133,9 @@ function main(args) {
   writeFileSync(sourcePath, source);
   writeFileSync(specPath, spec);
 
-  // A fixed filename, so re-running on a refreshed release branch replaces this
-  // changeset rather than stacking a second one describing the same raise.
-  writeFileSync(changesetPath, ["---", '"create-eigen-game": patch', "---", "", "Install the newly released Dart packages in a scaffolded app.", "", ...raised.map(({ name, to }) => `- \`${name}\` ${to}`), ""].join("\n"));
+  const changesetPath = resolve(packageRoot, `../../.changeset/scaffold-${raised[0].name}-${raised[0].to.slice(1)}.md`);
+  const versions = raised.map(({ name, to }) => `${name} ${to}`).join(", ");
+  writeFileSync(changesetPath, ["---", '"create-eigen-game": patch', "---", "", `Use ${versions} in new games.`, ""].join("\n"));
 
   for (const { name, from, to } of raised) {
     console.log(`::notice::scaffolder floor ${name} ${from} -> ${to}`);

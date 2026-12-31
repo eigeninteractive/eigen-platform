@@ -24,7 +24,9 @@ module.exports = {
   // A file over the limit would be left out with only a warning, and the app
   // would then fail offline, so the limit is set well above anything expected.
   maximumFileSizeToCacheInBytes: 32 * 1024 * 1024,
-  navigateFallback: "index.html",
+  // Wrangler redirects /index.html. Cache the canonical navigation response.
+  modifyURLPrefix: { "index.html": "/" },
+  navigateFallback: "/",
   navigateFallbackDenylist: workerRoutes,
   runtimeCaching: [
     {

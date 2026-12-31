@@ -18,7 +18,10 @@ export function sessions(c: Context, d1: D1Database, appName: string, origins: r
   if (local ? !["localhost", "127.0.0.1", "10.0.2.2"].includes(url.hostname) : url.origin !== origin) throw new AuthError("Invalid authentication origin");
   const db = orm(d1);
   const expected = request.headers.get("x-eigen-player");
-  const native = request.headers.get("x-eigen-client") === "native" && !request.headers.has("origin");
+  // Never exchange ambient browser credentials for a readable bearer.
+  const browser = ["cookie", "origin", "sec-fetch-mode", "sec-fetch-site"].some((key) => request.headers.has(key));
+  const native = request.headers.get("x-eigen-client") === "native";
+  if (browser && (native || request.headers.has("authorization"))) throw new AuthError("Mixed session credentials");
   const name = local ? "eigen_session" : "__Host-eigen_session";
   const pending = `${name}_pending`;
   const cookie = (key: string, value: string, maxAge: number) => generateCookie(key, value, { secure: !local, httpOnly: true, sameSite: "Lax", path: "/", maxAge });
@@ -50,6 +53,7 @@ export function sessions(c: Context, d1: D1Database, appName: string, origins: r
     return { claims: claimsFor(session.user, row.user.id), user: row.user };
   }
   async function handle() {
+    if (request.headers.has("authorization") && !native) throw new AuthError("Native client required");
     const path = c.req.path.slice("/api/auth/".length);
     const callback = path === "callback/google" && !!google && request.method === "GET";
     if (path === "session" && request.method === "GET") {
@@ -104,6 +108,7 @@ export function sessions(c: Context, d1: D1Database, appName: string, origins: r
     // Only forward a fixed subset of Better Auth's endpoints and fields. In
     // particular never pass the guest cookie into automatic account linking.
     let route: string;
+    let verificationKey: string | undefined;
     let body: Record<string, unknown> = {};
     if (path === "guest" && !current) route = "sign-in/anonymous";
     else if ((path === "send" || path === "email") && emailEnabled && typeof data.email === "string") {
@@ -116,16 +121,26 @@ export function sessions(c: Context, d1: D1Database, appName: string, origins: r
         route = "sign-in/email-otp";
         body = { email, otp: data.otp };
       }
-      // Atomic, per-address throttle alongside Better Auth's IP limits.
+      // Separate keys keep resends from resetting the verification limit.
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
       const key = `${path}:${Array.from(new Uint8Array(digest)).join(".")}`;
       const now = Date.now();
+      const limit = path === "send" ? 1 : 10;
+      const cooldown = path === "send" ? 30_000 : 15 * 60_000;
+      const { count, lastRequest } = authRateLimit;
+      const expired = sql`${lastRequest} <= ${now - cooldown}`;
+      // Reserve an attempt atomically before calling Better Auth.
       const result = await db
         .insert(authRateLimit)
         .values({ id: crypto.randomUUID(), key, lastRequest: now, count: 1 })
-        .onConflictDoUpdate({ target: authRateLimit.key, set: { lastRequest: now }, setWhere: sql`${authRateLimit.lastRequest} <= ${now - (path === "send" ? 30000 : 500)}` })
+        .onConflictDoUpdate({
+          target: authRateLimit.key,
+          set: { lastRequest: now, count: sql`case when ${expired} then 1 else ${count} + 1 end` },
+          setWhere: sql`${count} < ${limit} or ${expired}`,
+        })
         .returning();
       if (!result.length) return error("Please wait before trying again", 429);
+      if (path === "email") verificationKey = key;
     } else if (path === "google" && google) {
       if (native && (typeof data.idToken !== "string" || !data.idToken)) return error("Missing Google credential");
       route = "sign-in/social";
@@ -139,6 +154,7 @@ export function sessions(c: Context, d1: D1Database, appName: string, origins: r
     }
     const response = await authenticate(new Request(`${origin}/api/auth/${route}${callback ? url.search : ""}`, { method: callback ? "GET" : "POST", headers: upstream, body: callback ? undefined : JSON.stringify(body) }), current?.session.id);
     if (!callback && !response.ok) return error("Sign-in failed. Check the code or try again.", Math.max(response.status, 400));
+    if (verificationKey) await db.delete(authRateLimit).where(eq(authRateLimit.key, verificationKey));
     if (path === "send") return Response.json({ ok: true });
     if (path === "google" && !native) {
       for (const value of response.headers.getSetCookie()) headers.append("set-cookie", value);

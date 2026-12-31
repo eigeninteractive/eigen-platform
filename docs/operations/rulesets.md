@@ -24,9 +24,8 @@ request still provides a reviewable diff, runs the gate before merge, and keeps
 automation away from direct writes to `main`, without making the maintainer find
 a second account to approve routine work.
 
-There is no release-bot bypass. Changesets writes its version commit to
-`changeset-release/main`, and the Dart coordinators write package tags. None of
-these workflows needs to push directly to `main`.
+There is no release-bot bypass. The coordinator pushes the version commit to
+`release/platform` and creates package tags at the checked merge commit.
 
 ## What validates a commit
 
@@ -36,19 +35,18 @@ these workflows needs to push directly to `main`.
   succeeds;
 - the squash-merged `main` commit runs again, because that exact commit is the
   release boundary;
-- npm publishing and Dart tag creation listen for the successful `main` run and
-  operate on its exact commit;
-- package-specific pub.dev workflows repeat the package's own validation at its
+- `release.yml` calls the same checks on pushes to `main` before publishing
+  npm packages or creating Dart tags at that SHA;
+- tag-triggered pub.dev jobs repeat the package's own validation at its
   tag, without rerunning unrelated platform shards.
 
-Documentation-only changes and Changesets' deterministic version pull request
+Documentation-only changes and the release bot's version pull request
 use documented narrow paths through the gate. Unknown paths fail closed to the
 complete platform check.
 
 Routine third-party Actions use maintained major or exact-version tags and are
 updated by Dependabot. `actions/create-github-app-token` uses an exact-version
-tag; `changesets/action` remains pinned to a full commit SHA. Version tags can
-be moved upstream, whereas a commit SHA fixes the action's source revision.
+tag.
 Repository-wide SHA enforcement is deliberately off because it also rejects
 version-tagged actions used internally by standard composite actions such as
 `setup-java`.

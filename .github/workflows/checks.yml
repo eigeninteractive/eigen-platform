@@ -4,16 +4,14 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-  # The pull request run gates merge. The main run verifies the exact merged
-  # commit and is the release coordinator's trusted publication boundary.
-  push:
-    branches: [main]
+  # release.yml calls these same checks on the exact push to main.
+  workflow_call:
 
 concurrency:
   # Superseding an in-flight run is useful on a branch that moves quickly.
-  # Release publication listens for the successful main run.
-  group: platform-checks-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  # Every merged release must finish the gate at its own SHA.
+  group: platform-checks-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -38,15 +36,19 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           HEAD_REF: ${{ github.head_ref }}
+          RELEASE_AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           full=true
-          # Changesets' generated PR contains only deterministic release
+          # The release app's PR contains only deterministic release
           # metadata from an already-checked main commit. Its merged main
           # commit receives the complete gate before publication, so running
           # every shard on this intermediate PR adds no release safety.
           if [ "$EVENT_NAME" = "pull_request" ] \
-             && [ "$HEAD_REF" = "changeset-release/main" ]; then
+             && [ "$HEAD_REF" = "release/platform" ] \
+             && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] \
+             && [ "$RELEASE_AUTHOR" = 'eigen-release[bot]' ]; then
             full=false
           elif [[ "$EVENT_NAME" == "pull_request" || "$EVENT_NAME" == "push" ]] \
                && [ -n "$BASE_SHA" ] \
@@ -254,6 +256,11 @@ jobs:
         if: needs.scope.outputs.full == 'true'
         working-directory: server
         run: pnpm install --frozen-lockfile
+
+      - name: Install headless browsers
+        if: needs.scope.outputs.full == 'true' && matrix.target == 'web'
+        working-directory: server
+        run: pnpm exec playwright install --with-deps --only-shell chromium webkit
 
       - name: Check a newly scaffolded game
         if: needs.scope.outputs.full == 'true'

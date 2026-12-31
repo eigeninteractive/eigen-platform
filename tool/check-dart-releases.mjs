@@ -2,7 +2,13 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { FLOORS } from "../server/packages/create-eigen-game/scripts/set-pins.mjs";
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const scaffold = await readFile(
+  join(root, "server/packages/create-eigen-game/src/index.ts"),
+  "utf8",
+);
 const packages = [
   ["eigen_client", "dart/eigen_client"],
   ["eigen_codegen", "dart/eigen_codegen"],
@@ -20,6 +26,9 @@ async function checkPackage([name, path]) {
   ]);
   const version = pubspec.match(/^version:\s*(\S+)/m)?.[1];
   if (!version) throw new Error(`${path}/pubspec.yaml has no version`);
+  if (FLOORS[name] && !scaffold.includes(`const ${FLOORS[name]} = "^${version}";`)) {
+    throw new Error(`Scaffolder must require ${name} ^${version}`);
+  }
   if (/^##\s+\\\[/m.test(changelog)) {
     throw new Error(`${path}/CHANGELOG.md contains an escaped section heading`);
   }
