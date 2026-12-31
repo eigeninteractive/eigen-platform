@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/features/game/presentation/screens/lobby_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

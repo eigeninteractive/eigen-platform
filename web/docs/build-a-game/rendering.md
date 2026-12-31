@@ -145,11 +145,11 @@ Pairs the Dart twin's `previewAction` with the `ActionSubmitResult` that
 `onAction` returns. Compute the predicted observation locally, render it while
 the request is in flight, and let the result tell you what the stream will do:
 
-| Result        | What it guarantees                                                          | What to do                                                                  |
-| ------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `committed`   | The move committed. Other responses can arrive before its frame.            | Reconcile with each frame. Use `context.canAct` to enable input.            |
-| `rejected`    | The move did not commit and **no frame is coming**.                         | Revert. The engine has already surfaced the error.                          |
-| `unconfirmed` | The request failed in transit; the server may or may not have committed it. | Revert. If it did commit, its frame arrives over the socket and re-applies. |
+| Result        | What it guarantees                                                          | What to do                                                         |
+| ------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `committed`   | The move committed. Other responses can arrive before its frame.            | Reconcile with each frame. Use `context.canAct` to enable input.   |
+| `rejected`    | The move did not commit and **no frame is coming**.                         | Revert. The engine has already surfaced the error.                 |
+| `unconfirmed` | The request failed in transit; the server may or may not have committed it. | Revert. Reconcile with the refreshed session or next socket frame. |
 
 Predict only the actor's own moves; opponents' moves always arrive as server
 frames. And `previewAction` returning null is always correct: see

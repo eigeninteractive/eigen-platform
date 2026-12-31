@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/features/commerce/data/commerce_service.dart';
 import 'package:eigen_flutter/features/commerce/domain/purchase_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,32 +12,33 @@ AccessSnapshot _access() => AccessSnapshot.fromJson({
   'limits': <Object>[],
 });
 
-CommerceCatalog _catalog() => CommerceCatalog.fromJson({
-  'offers': [
-    {
-      'key': 'supporter',
-      'name': 'Supporter',
-      'description': 'Permanent cosmetics',
-      'kind': 'oneTime',
-      'entitlements': ['supporter'],
-      'repeatable': false,
-      'products': [
+CommerceCatalog _catalog({bool repeatable = false}) =>
+    CommerceCatalog.fromJson({
+      'offers': [
         {
-          'provider': 'google_play',
-          'providerReference': 'supporter_once',
-          'displayPrice': r'$4.99',
-          'currencyCode': 'USD',
-        },
-        {
-          'provider': 'stripe',
-          'providerReference': 'price_supporter',
-          'displayPrice': r'$4.99',
-          'currencyCode': 'USD',
+          'key': 'supporter',
+          'name': 'Supporter',
+          'description': 'Permanent cosmetics',
+          'kind': 'oneTime',
+          'entitlements': ['supporter'],
+          'repeatable': repeatable,
+          'products': [
+            {
+              'provider': 'google_play',
+              'providerReference': 'supporter_once',
+              'displayPrice': r'$4.99',
+              'currencyCode': 'USD',
+            },
+            {
+              'provider': 'stripe',
+              'providerReference': 'price_supporter',
+              'displayPrice': r'$4.99',
+              'currencyCode': 'USD',
+            },
+          ],
         },
       ],
-    },
-  ],
-});
+    });
 
 class _Repository implements CommerceRepository {
   _Repository({CommerceCatalog Function() catalog = _catalog, this.failedToken})
@@ -48,6 +49,7 @@ class _Repository implements CommerceRepository {
   final claims = <CommercePurchaseClaim>[];
   final checkouts =
       <({String provider, String offerKey, String operationId})>[];
+  bool loseCheckout = false;
   final checkoutReturnUrls = <Uri>[];
   Iterable<String>? requestedProviders;
 
@@ -79,6 +81,7 @@ class _Repository implements CommerceRepository {
       operationId: operationId,
     ));
     checkoutReturnUrls.add(returnUrl);
+    if (loseCheckout) throw const EngineException('gateway', statusCode: 502);
     return Uri.parse('https://checkout.example/$offerKey');
   }
 
@@ -421,6 +424,38 @@ void main() {
     // a number this build could never render, on a request a player waits for.
     expect(repository.requestedProviders, ['google_play']);
   });
+
+  test(
+    'a lost checkout reuses its ID until the next deliberate purchase',
+    () async {
+      final repository = _Repository()..loseCheckout = true;
+      final hosted = _Hosted(
+        (_) => const PurchaseUpdate(
+          offerKey: 'supporter',
+          providerReference: 'price_supporter',
+          state: PurchaseUpdateState.cancelled,
+        ),
+      );
+      final service = CommerceService(
+        repository,
+        [hosted],
+        _Deliveries(),
+        accountId: 'alice',
+      );
+      final offer = _catalog(repeatable: true).offers.single;
+      await expectLater(
+        service.purchase(offer, const {}),
+        throwsA(isA<EngineException>()),
+      );
+      repository.loseCheckout = false;
+      await service.purchase(offer, const {});
+      await service.purchase(offer, const {});
+      final ids = repository.checkouts.map((c) => c.operationId).toList();
+      expect(ids[1], ids[0]);
+      expect(ids[2], isNot(ids[0]));
+      await service.dispose();
+    },
+  );
 
   test('prices hosted offers from the server, never from an SDK', () async {
     final hosted = _Hosted(

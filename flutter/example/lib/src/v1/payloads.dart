@@ -78,7 +78,17 @@ T _payloadNumberBounds<T extends num>(
   num? maximum,
   num? exclusiveMinimum,
   num? exclusiveMaximum,
+  num? multipleOf,
 ) {
+  if (multipleOf != null) {
+    // Match Zod's decimal rounding tolerance for floating-point division.
+    final ratio = value / multipleOf;
+    final tolerance =
+        4 * 2.220446049250313e-16 * (ratio.abs() < 1 ? 1 : ratio.abs());
+    if (!ratio.isFinite || (ratio - ratio.roundToDouble()).abs() >= tolerance) {
+      throw FormatException('$path: must be a multiple of $multipleOf');
+    }
+  }
   if (minimum != null && value < minimum) {
     throw FormatException('$path: must be at least $minimum');
   }
@@ -99,7 +109,11 @@ String _payloadStringBounds(
   String path,
   int? minimum,
   int? maximum,
+  String? pattern,
 ) {
+  if (pattern != null && !RegExp(pattern, unicode: true).hasMatch(value)) {
+    throw FormatException('$path: does not match the required pattern');
+  }
   final length = value.runes.length;
   if (minimum != null && length < minimum) {
     throw FormatException('$path: must contain at least $minimum characters');
@@ -197,6 +211,7 @@ final class RpsV1Round {
       null,
       null,
     );
+
     return RpsV1Round(
       moves:
           _payloadListBounds(
@@ -223,6 +238,7 @@ final class RpsV1Round {
               "$path.winner",
               0,
               1,
+              null,
               null,
               null,
             ),
@@ -269,6 +285,7 @@ final class RpsV1State {
       null,
       null,
     );
+
     return RpsV1State(
       commits:
           _payloadListBounds(
@@ -305,6 +322,7 @@ final class RpsV1State {
         9007199254740991,
         null,
         null,
+        null,
       ),
       wins:
           _payloadListBounds(
@@ -324,6 +342,7 @@ final class RpsV1State {
               "$path.wins[$index]",
               0,
               9007199254740991,
+              null,
               null,
               null,
             );
@@ -386,6 +405,7 @@ final class RpsV1Observation {
       null,
       null,
     );
+
     return RpsV1Observation(
       commits: json.containsKey("commits")
           ? _payloadListBounds(
@@ -420,6 +440,7 @@ final class RpsV1Observation {
         9007199254740991,
         null,
         null,
+        null,
       ),
       wins:
           _payloadListBounds(
@@ -439,6 +460,7 @@ final class RpsV1Observation {
               "$path.wins[$index]",
               0,
               9007199254740991,
+              null,
               null,
               null,
             );
@@ -498,6 +520,7 @@ final class RpsV1Action {
   factory RpsV1Action.fromJson(Map<String, dynamic> json) {
     const path = "RpsV1Action";
     _payloadObjectBounds(json, path, const <String>{"move"}, true, null, null);
+
     return RpsV1Action(
       move: RpsV1Move.fromJson(
         _payloadRequired(json, "move", "$path.move"),
@@ -532,6 +555,7 @@ final class RpsV1Config {
       null,
       null,
     );
+
     return RpsV1Config(
       targetWins: _payloadNumberBounds(
         _payloadInt(
@@ -541,6 +565,7 @@ final class RpsV1Config {
         "$path.targetWins",
         1,
         10,
+        null,
         null,
         null,
       ),

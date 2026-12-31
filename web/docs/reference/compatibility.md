@@ -85,6 +85,11 @@ pnpm create eigen-game my-game
 npm create eigen-game@latest my-game
 ```
 
+The generated root pins `create-eigen-game` as a development dependency.
+Its `eigen` executable supplies the launcher, deployment checks, service
+worker generation and Firebase setup. Upgrade that dependency to pick up tool
+fixes. The game owns its scripts, branding, Worker configuration and deployment.
+
 The Worker range starts at the engine version used to compile the template.
 Each Dart range starts at the tested package version. The wire version alone
 cannot tell you which Dart APIs the generated app needs.
@@ -96,6 +101,18 @@ show a new line before the corresponding CLI is available.
 If you need a combination the current scaffolder does not emit, take the manual
 path: [Set up without the scaffolder](../getting-started/manual-setup.md) uses
 the same public contracts, and the table above is what to write into it.
+
+## Which version changes?
+
+- SDK releases version the APIs used to build the game. Use `eigen_flutter.dart`
+  for game code and `eigen_shell` for the shared app. Worker bindings and
+  providers use `@eigeninteractive/server`. Internal database writers, the
+  object RPC and client adapter wiring are outside the game contract.
+- The engine and generated `eigen_api` share a wire version.
+- Each game owns its [rules versions](../build-a-game/versions.md). Keep versions
+  referenced by existing games installed, including their replay projections.
+- Database versions track storage changes independently. Apply Worker migrations
+  before deployment. Drift upgrades the device replica on open.
 
 ## The breaking axis is the minor, for now
 

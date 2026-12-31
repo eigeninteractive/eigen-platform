@@ -56,7 +56,7 @@ library eigen_flutter.testing;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/core/game/game_module.dart';
 
 /// One fixture file's cases, all targeting one `schemaVersion` unit.

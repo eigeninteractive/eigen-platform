@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 - Display each active player’s bank independently and switch to a shared countdown during timed reactions.
 - Refresh timing choices when game settings change and preserve the selected time within the new bounds.
 
+### Fixed
+- Join an invite once, keep uncertain moves unconfirmed and cache only finalized replays.
+
 ## [0.11.2] - 2026-12-31
 ### Fixed
 - Offer a retry when browser storage cannot open, without blocking online play.

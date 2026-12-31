@@ -68,8 +68,6 @@ export function capabilityKey(capability: EngineAccessCapability): string {
       return `${capability.kind}.${capability.access}`;
     case "bot.use":
       return `${capability.kind}.${capability.tier}`;
-    case "analysis.use":
-      return capability.analysisType === undefined ? capability.kind : `${capability.kind}.${capability.analysisType}`;
     case "content.use":
       return `${capability.kind}.${capability.collection}.${capability.id}`;
   }
@@ -80,9 +78,7 @@ export function capabilityKey(capability: EngineAccessCapability): string {
  * names and nothing wider: a creation access mode, a bot tier, a content item.
  * As with `game.create`, there is no unparameterized grant standing for "all of
  * them", because that is the grant that silently gives away what a deployment
- * sells. `analysis.use` still accepts an untyped grant, which covers untyped
- * analysis only; whether an analysis type must be named belongs to the decision
- * that ships analysis.
+ * sells.
  */
 export function capabilityAllows(granted: EngineAccessCapability, required: EngineAccessCapability): boolean {
   if (granted.kind !== required.kind) return false;
@@ -96,8 +92,6 @@ export function capabilityAllows(granted: EngineAccessCapability, required: Engi
       return (granted.kind === "game.create" || granted.kind === "game.join") && granted.access === required.access;
     case "bot.use":
       return granted.kind === "bot.use" && granted.tier === required.tier;
-    case "analysis.use":
-      return granted.kind === "analysis.use" && granted.analysisType === required.analysisType;
     case "content.use":
       return granted.kind === "content.use" && granted.collection === required.collection && granted.id === required.id;
   }

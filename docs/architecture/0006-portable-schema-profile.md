@@ -84,10 +84,9 @@ does not bound the array length. For nullability, the emitter accepts
 The [Dart generator](../../dart/eigen_codegen/lib/src/payload_generator.dart)
 checks the schema again and rejects unsupported keywords. Its
 [generated validators](../../dart/eigen_codegen/lib/src/payload_emitter.dart)
-check numeric bounds, string lengths, array lengths and uniqueness, and
-object property counts. The TypeScript profile also admits `pattern`,
-`multipleOf` and discriminated `oneOf`, which the Dart generator rejects.
-A contract using those keywords cannot complete both generation steps yet.
+check numeric bounds and multiples, string lengths and patterns, array
+lengths and uniqueness, and object property counts. A discriminated
+`oneOf` becomes a sealed Dart type with one class per wire tag.
 
 See the [payload guide](../../web/docs/build-a-game/schemas.md) for supported
 declarations and the commands to generate both sides.

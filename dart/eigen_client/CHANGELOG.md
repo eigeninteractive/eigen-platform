@@ -4,6 +4,7 @@
 - BREAKING: Use Decision for offline turns, collections and optional claims, Envelope.finished for results, and LifecycleTimeout.expired for timed-out seats. Persist reaction eligibility and concurrent clocks.
 - Read the trigger from data.type in applyLifecycle. TimingContext uses absolute deadlines without windowMillis.
 - BREAKING: Type frames and transitions by observation. Move creation settings to versioned rules and allow fixed clock values.
+- BREAKING: Use runtime.dart for adapter internals. Read complete paged replays and refresh game sessions after ambiguous writes.
 
 ## [0.11.1] - 2026-12-31
 ### Changed

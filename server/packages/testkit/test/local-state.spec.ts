@@ -34,13 +34,13 @@ function writeD1(f: Fixture, overrides: Partial<{ status: string; pendingPlayers
     create table games (id text primary key, created_by text, status text not null, access text not null, schema_version integer not null,
       config text not null, turn_seconds integer, budget_seconds integer, increment_seconds integer, rated integer not null, rating_pool text,
       min_players integer not null, max_players integer not null, short_code text not null, pending_players text, turn_deadline integer,
-      outcomes text, finish_id text, finished_at integer, archived_at integer, created_at integer not null, updated_at integer not null);
+      outcomes text, finish_id text, finished_at integer, created_at integer not null, updated_at integer not null);
     create table participants (id text primary key, game_id text not null, user_id text, bot_id text, player_index integer not null, type text not null, created_at integer not null);
     create table users (id text primary key, username text not null, email text, display_name text not null, avatar_url text, is_anonymous integer not null, created_at integer not null, updated_at integer not null);
     create table bots (id text primary key, username text not null, display_name text not null, avatar_url text, schema_version integer not null, type text not null, webhook_url text, rated_eligible integer not null, config text not null, created_at integer not null);
   `);
   const now = Date.now();
-  db.prepare("insert into games values (?, 'user-a', ?, 'private', 1, '{\"target\":10}', null, null, null, 0, null, 2, 2, 'ABC123', ?, null, null, null, null, null, ?, ?)").run(GAME_ID, overrides.status ?? "ready", overrides.pendingPlayers ?? null, now, now);
+  db.prepare("insert into games values (?, 'user-a', ?, 'private', 1, '{\"target\":10}', null, null, null, 0, null, 2, 2, 'ABC123', ?, null, null, null, null, ?, ?)").run(GAME_ID, overrides.status ?? "ready", overrides.pendingPlayers ?? null, now, now);
   for (let seat = 0; seat < (overrides.seats ?? 2); seat += 1) {
     db.prepare("insert into participants values (?, ?, ?, null, ?, 'human', ?)").run(`p${seat}`, GAME_ID, `user-${seat === 0 ? "a" : "b"}`, seat, now);
   }

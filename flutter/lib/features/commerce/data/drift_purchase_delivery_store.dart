@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/features/commerce/domain/purchase_gateway.dart';
 
 /// Durable purchase-delivery outbox, in the replica database.

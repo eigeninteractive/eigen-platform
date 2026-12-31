@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/features/auth/domain/auth_gateway.dart';
 
 /// Converts a raw exception into a message suitable for display in a snackbar

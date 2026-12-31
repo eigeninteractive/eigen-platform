@@ -8,14 +8,9 @@ import 'package:json_annotation/json_annotation.dart';
 /// Runs a generated API call, rethrowing a server-reported failure as the
 /// domain [EngineException] so nothing above the data layer handles Dio types.
 ///
-/// Only failures that carried a response are converted: those are the server
-/// answering `{ error, code? }`, and the stable `code` survives onto
-/// [EngineException.code] for callers and `humanize` to dispatch on. A failure
-/// with no response (connection refused, DNS, timeout, a cancelled request)
-/// propagates untouched, preserving the distinction between "the server said
-/// no" and "the outcome is unknown". That difference matters for a
-/// state-changing command: a rejected move did not happen, whereas a timed-out
-/// one may well have landed.
+/// HTTP failures retain the status even for gateway errors. Failures
+/// without a response propagate unchanged. For writes, only
+/// [EngineException.isRejection] establishes a definitive refusal.
 ///
 /// Wrap every generated call at the data layer:
 ///

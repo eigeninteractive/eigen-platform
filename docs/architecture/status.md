@@ -22,9 +22,8 @@ for released versions.
   replica is a cache of the server except for a game played on the device, which
   is the only copy of that game until it synchronizes.
 - There is no generic public command identity, capability endpoint, runtime
-  contract digest, or durable client command journal. Creation alone has an
-  operation-specific identity because a duplicate game can consume a commercial
-  allowance or concurrent slot twice.
+  contract digest, or durable client command journal. Game creation and hosted checkout have
+  operation-specific IDs for retrying an uncertain result.
 - Commerce is optional and deployment-local. Its access capabilities are
   authenticated product permissions, not protocol capability negotiation.
 - WebSockets authenticate with short-lived, game-scoped tickets obtained over
@@ -44,7 +43,9 @@ for released versions.
   builds and publishes from this repository. The [contributor guide](../../CONTRIBUTING.md)
   covers the shared Dart workspace, generation and local checks.
 - The server owns transitions, timing, reconciliation, per-player views and
-  replay. Both creation routes use `creationId` to prevent duplicate games and
+  replay. Independent roster and summary revisions handle out-of-order
+  projection writes. The client validates paged ranges and refreshes the
+  session after an ambiguous game command. Both creation routes use `creationId` to prevent duplicate games and
   charges against commercial limits.
 - [Decisions](../../web/docs/reference/envelope.md) cover sequential turns,
   simultaneous responses and optional claims. The game chooses how to resolve
@@ -55,7 +56,8 @@ for released versions.
 - [Offline play](0012-offline-play.md) supports local bots and server replay
   of imported games. The [device replica](0013-device-replica-and-sync.md)
   feeds the UI. The [web shell](0014-web-application-shell.md) precaches the
-  app for offline startup.
+  app for offline startup. WebKit coverage includes a guest completing a
+  local game offline and finding it in history after reconnecting.
 - [Commerce](0011-commerce-entitlements-and-access.md) includes catalogs,
   access policies, limits, claims, restoration, webhooks and reconciliation.
   The shell integrates Google Play Billing. Flutter provides hosted Stripe
@@ -63,19 +65,8 @@ for released versions.
 
 ## Open implementation gaps
 
-- A newer D1 summary can block a delayed roster update. Repair can reset
-  activity time, cleanup can abort a game that finished after selection,
-  and a failed finish can drop out of scheduled recovery.
-- Replay and live gap recovery fetch one page of up to 1,000 frames.
-  A partial replay can be cached as complete.
-- A gateway error can be shown as a rejected move without a session refresh.
-  Joining by code still runs inside a provider subject to read retries.
-
 - Real Google OAuth, Resend and SES delivery and installed Android session
   acceptance require a configured pilot deployment.
-
-- The [portable schema profile](0006-portable-schema-profile.md#implementation-notes)
-  and Dart generator still differ on some keywords.
 
 ## Next product work
 
@@ -88,9 +79,6 @@ for released versions.
 4. [Test the Google Play, Stripe and Razorpay storefronts](https://github.com/eigeninteractive/eigen-platform/issues/87) against provider
    sandboxes with the first consuming game's merchant accounts and product
    identifiers, and add an App Store storefront once a game sells on iOS.
-5. Define the engine-owned analysis execution boundary before enabling
-   `analysis.use` or `analysis.run.success` in a production catalog, including
-   atomic success metering and failure semantics.
 
 ### Commerce production gaps
 

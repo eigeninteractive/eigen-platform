@@ -122,7 +122,10 @@ displaying a finished game while mid-game moves play.
 A cold open does not animate: with no predecessor rendered there is nothing to
 animate from, so it snaps to the present. The same range endpoint serves
 finished-game **replay** (the server re-projects from its immutable log), so
-replay is the whole range rather than a missing slice.
+each page carries up to 1,000 frames and the authoritative `latestVersion`.
+The client reads consecutive pages through that version or the requested gap
+end. Only a replay marked `finalized` can enter the cache, since a rated
+game can still receive a final ratings frame after play ends.
 
 ### Commands answer with the same value
 
@@ -160,9 +163,9 @@ Four reasons, none of which is "a socket cannot do it":
   Revocation takes effect on the next command. An existing socket keeps the
   identity established at upgrade.
 
-It also keeps a command's outcome unambiguous: it is an HTTP status, not
-something to correlate against a later broadcast, which is what keeps "the server
-said no" distinguishable from "the outcome is unknown".
+A client error such as an illegal move rejects the command. A lost response,
+timeout or gateway failure leaves its outcome unknown. The client refreshes
+the session without resending the command.
 
 If a game ever needs input faster than about one message per second per seat, or
 continuous input such as dragging, this is worth reopening. It would be additive:

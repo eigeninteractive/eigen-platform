@@ -266,13 +266,13 @@ export default createEngine({
         },
         {
           key: "pro",
-          permissions: [{ kind: "analysis.use" }],
-          limits: [{ metric: "analysis.run.success", maximum: 100, period: { kind: "subscriptionPeriod" } }],
+          permissions: [{ kind: "content.use", collection: "test_variant", id: "supporter_mode" }],
+          limits: [{ metric: "bot.game.success", maximum: 100, period: { kind: "subscriptionPeriod" } }],
         },
       ],
       offers: [
         { key: "supporter", name: "Supporter", description: "Permanent supporter cosmetics.", kind: "oneTime", entitlements: ["supporter"], providerReferences: { fake: "supporter_once", fake_web: "supporter_web" } },
-        { key: "pro_monthly", name: "Pro", description: "Monthly analysis access.", kind: "subscription", entitlements: ["pro"], providerReferences: { fake: "pro_monthly" } },
+        { key: "pro_monthly", name: "Pro", description: "Monthly bot access.", kind: "subscription", entitlements: ["pro"], providerReferences: { fake: "pro_monthly" } },
       ],
       content: {
         board_theme: { supporter_gold: { classification: "cosmetic" } },

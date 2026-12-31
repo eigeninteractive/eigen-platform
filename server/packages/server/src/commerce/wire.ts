@@ -7,12 +7,11 @@ export const accessModeShape = z.enum(["public", "private", "friends"]);
  * preserve discriminated object unions reliably for Dart. */
 export const accessCapabilityShape = z
   .object({
-    kind: z.enum(["app.access", "game.create", "game.join", "game.create.rated", "bot.use", "content.use", "replay.read", "analysis.use"]),
+    kind: z.enum(["app.access", "game.create", "game.join", "game.create.rated", "bot.use", "content.use", "replay.read"]),
     access: accessModeShape.optional(),
     tier: z.string().optional(),
     collection: z.string().optional(),
     id: z.string().optional(),
-    analysisType: z.string().optional(),
   })
   .openapi("AccessCapability");
 
@@ -24,7 +23,7 @@ export const commercialPeriodKindShape = z.enum(["calendarMonth", "subscriptionP
 
 export const limitAccessShape = z
   .object({
-    metric: z.enum(["game.create.success", "games.openCreated", "bot.game.success", "analysis.run.success"]),
+    metric: z.enum(["game.create.success", "games.openCreated", "bot.game.success"]),
     /** Null exactly when `noCommercialLimit` is true. Kept as two ordinary
      * fields because OpenAPI Generator emits invalid Dart for number/string
      * scalar unions. */

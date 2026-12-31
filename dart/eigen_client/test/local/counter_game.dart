@@ -1,4 +1,4 @@
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 
 /// A minimal but complete local game, used to exercise the kernel and the
 /// engine without dragging a real game's contract into this package.

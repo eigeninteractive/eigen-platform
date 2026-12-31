@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:eigen_api/eigen_api.dart';
 
@@ -128,15 +127,14 @@ final class LocalGameEngine {
     DateTime Function() clock = DateTime.now,
     String Function()? newGameId,
     String Function()? newSeed,
-    Random? random,
   }) async {
     final game = LocalGame(
-      id: (newGameId ?? () => newLocalGameId(random))(),
+      id: (newGameId ?? newLocalGameId)(),
       createdBy: userId,
       createdAt: clock(),
       schemaVersion: schemaVersion,
       config: config,
-      seed: (newSeed ?? () => newLocalSeed(random))(),
+      seed: (newSeed ?? newLocalSeed)(),
       roster: [
         LocalSeat(
           playerIndex: 0,

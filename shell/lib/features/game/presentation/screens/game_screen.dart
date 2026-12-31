@@ -12,7 +12,7 @@ import 'package:eigen_shell/core/updates/required_update_button.dart';
 import 'package:eigen_shell/core/utils/deep_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_shell/core/notifications/game_notification_nudge.dart';
 import 'package:eigen_shell/features/game/presentation/widgets/budget_clock.dart';
 import 'package:eigen_shell/features/game/presentation/widgets/turn_countdown.dart';
@@ -342,9 +342,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// (via [GameContentContext.onAction]). Error display stays here; the game
   /// only uses the [ActionSubmitResult] to manage optimistic rendering.
   ///
-  /// An [EngineException] is a definitive server verdict → [rejected]; any
-  /// other failure is transport-shaped, so the server may still have
-  /// committed → [unconfirmed].
+  /// A timeout or gateway failure can follow a successful commit.
   Future<ActionSubmitResult> _submitAction(
     Map<String, dynamic> actionJson,
     int gameVersion,
@@ -379,12 +377,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         );
       }
       return ActionSubmitResult.committed;
-    } on EngineException catch (e) {
-      _onSubmitFailed(e);
-      return ActionSubmitResult.rejected;
     } catch (e) {
       _onSubmitFailed(e);
-      return ActionSubmitResult.unconfirmed;
+      return e is EngineException && e.isRejection
+          ? ActionSubmitResult.rejected
+          : ActionSubmitResult.unconfirmed;
     }
   }
 

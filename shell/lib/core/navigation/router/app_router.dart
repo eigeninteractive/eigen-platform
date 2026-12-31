@@ -99,7 +99,7 @@ final List<RouteBase> appRoutes = [
     parentNavigatorKey: rootNavigatorKey,
     builder: (context, state) {
       final code = state.pathParameters['code']!;
-      return JoinGameScreen(code: code);
+      return JoinGameScreen(key: ValueKey(code), code: code);
     },
   ),
 

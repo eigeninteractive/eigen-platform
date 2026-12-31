@@ -310,14 +310,12 @@ export interface GameStub {
    * cold HTTP read, a deep-link preview, a spectator. Null when no such game
    * exists. `userId` null means "no seat", which yields `frame: null`. */
   session(gameId: string, userId: string | null): Promise<SessionSnapshot | null>;
-  frames(args: { seat: number | null; from: number; to: number; isReplay?: boolean }): Promise<FrameMessage[]>;
+  frames(args: { seat: number | null; from: number; to: number; isReplay?: boolean }): Promise<{ frames: FrameMessage[]; latestVersion: number | null; finalized: boolean }>;
   /** The one repair entry point: re-derive D1's read model from committed state,
    * retry a finish whose apply never landed, and re-arm the alarm if it
    * disagrees. Idempotent; safe on a healthy game. */
   reconcile(gameId: string): Promise<ReconcileReport>;
-  /** Unconditional teardown: mark the game aborted and compact game data. Used
-   * by the cron reap for abandoned lobbies /
-   * untimed games, with no creator gate, unlike the `cancel` command. */
-  abort(gameId: string): Promise<void>;
+  /** Reap only an unchanged lobby or an idle untimed game. */
+  abort(gameId: string, expectedSeq: number, idleBefore: number): Promise<void>;
   fetch(request: Request): Promise<Response>;
 }

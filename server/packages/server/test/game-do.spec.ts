@@ -13,9 +13,10 @@ import { env } from "cloudflare:workers";
 import type { GameStatus } from "@eigeninteractive/kernel";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { createGame } from "../src/d1/apply.js";
 import { orm } from "../src/d1/orm.js";
 import { games, playerRatings, ratingHistory, users } from "../src/d1/schema.js";
-import { createGame } from "../src/index.js";
+import { runScheduled } from "../src/lifecycle/cron.js";
 import type { SessionSnapshot, SingleCommand } from "../src/protocol.js";
 import { userRow } from "./factories.js";
 import { LEAK_SENTINEL } from "./worker.js";
@@ -229,9 +230,9 @@ describe("cancel", () => {
     // handling a never-touched D1 lobby.
     expect(await stub.session(gameId, "user-a")).toMatchObject({ seq: 0 });
 
-    await stub.abort(gameId);
+    await stub.abort(gameId, 0, Date.now());
     const first = await stub.session(gameId, "user-a");
-    await stub.abort(gameId);
+    await stub.abort(gameId, 0, Date.now());
     const repeated = await stub.session(gameId, "user-a");
 
     expect(first).toMatchObject({ status: "aborted", seq: 1, players: [], frame: null });
@@ -295,8 +296,8 @@ describe("deadline alarm", () => {
   it("clears the alarm when the game is no longer active", async () => {
     const { gameId, stub } = await startGame({ turnSeconds: 60 });
     await playToFinish(gameId, stub);
-    await runInDurableObject(stub, async (_i, state) => {
-      expect(await state.storage.getAlarm()).toBeNull();
+    await vi.waitFor(async () => {
+      expect(await runInDurableObject(stub, (_i, state) => state.storage.getAlarm())).toBeNull();
     });
   });
 });
@@ -357,7 +358,7 @@ describe("finish sequence", () => {
     });
 
     // Replay range fetch surfaces the deltas frame with `ratings` attached.
-    const frames = await stub.frames({ seat: null, from: 0, to: 10, isReplay: true });
+    const { frames } = await stub.frames({ seat: null, from: 0, to: 10, isReplay: true });
     expect(frames).toHaveLength(4);
     expect(frames[3].ratings).toHaveLength(2);
   });
@@ -585,8 +586,67 @@ describe("gap recovery", () => {
     const { gameId, stub } = await startGame();
     await stub.handle(action(gameId, 0, 1, 0, "user-a"));
     await stub.handle(action(gameId, 1, 1, 1, "user-b"));
-    const frames = await stub.frames({ seat: 0, from: 1, to: 2 });
+    const { frames } = await stub.frames({ seat: 0, from: 1, to: 2 });
     expect(frames.map((f) => f.version)).toEqual([1, 2]);
     expect(frames[1].data).toEqual({ count: 2 });
+  });
+});
+
+describe("lifecycle recovery", () => {
+  const readGame = (gameId: string) => db.select().from(games).where(eq(games.id, gameId)).get();
+  const idleFor = async (gameId: string, days: number) => {
+    const updatedAt = Date.now() - days * 86400000;
+    await db.update(games).set({ updatedAt }).where(eq(games.id, gameId)).run();
+    return updatedAt;
+  };
+
+  it("a same-revision repair does not advance the inactivity clock", async () => {
+    const { gameId, stub } = await startGame();
+    await vi.waitFor(async () => expect((await readGame(gameId))?.status).toBe("active"));
+    const old = await idleFor(gameId, 8);
+    await stub.reconcile(gameId);
+    expect((await readGame(gameId))?.updatedAt).toEqual(old);
+  });
+
+  it("a game finished after cron selection stays finished", async () => {
+    const { gameId, stub } = await startGame();
+    await vi.waitFor(async () => expect((await readGame(gameId))?.status).toBe("active"));
+    await idleFor(gameId, 31);
+    // Pause delivery of cron's abort command until the two players finish.
+    let finished = false;
+    await runScheduled({
+      d1: env.DB,
+      avatarBucket: null,
+      stub: () =>
+        new Proxy(stub, {
+          get(target, key) {
+            if (key !== "abort") return Reflect.get(target, key);
+            return async (id: string, seq: number, cutoff: number) => {
+              await playToFinish(id, stub);
+              await vi.waitFor(async () => expect((await readGame(id))?.status).toBe("finished"));
+              finished = true;
+              await stub.abort(id, seq, cutoff);
+            };
+          },
+        }),
+    });
+    expect(finished).toBe(true);
+    expect((await stub.session(gameId, "user-a"))?.status).toBe("finished");
+  });
+
+  it("failed finish repair remains discoverable by scheduled reconciliation", async () => {
+    const { gameId, stub } = await startGame({ rated: true });
+    // Fail finish writes only. Roster updates still work.
+    await env.DB.prepare("CREATE TRIGGER test_failed_finish BEFORE INSERT ON game_finishes BEGIN SELECT RAISE(ABORT, 'test unavailability'); END;").run();
+    try {
+      await playToFinish(gameId, stub);
+      const report = await stub.reconcile(gameId);
+      expect(report.finishRepoked).toBe(false);
+    } finally {
+      await env.DB.prepare("DROP TRIGGER test_failed_finish").run();
+    }
+    await idleFor(gameId, 8);
+    await runScheduled({ d1: env.DB, avatarBucket: null, stub: stubFor });
+    expect((await readGame(gameId))?.finishId).toBeTruthy();
   });
 });

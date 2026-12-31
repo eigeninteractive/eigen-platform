@@ -246,7 +246,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       const gameId = cmd.gameId;
       const state = this.#latestTransition();
       if (state !== null) {
-        this.#mirrorD1(`local import summary for game ${gameId}`, () => updateSummary(this.d1(this.env), { gameId, pendingPlayers: state.pending, turnDeadline: state.deadline, seq: settled.seq, now: Date.now() }));
+        this.#mirrorD1(`local import summary for game ${gameId}`, () => updateSummary(this.d1(this.env), { gameId, pendingPlayers: state.pending, turnDeadline: state.deadline, seq: settled.seq, now: settled.activityAt }));
       }
     }
     // Read the settled session even when the batch committed nothing. Every
@@ -344,7 +344,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
         tx.insert(t.roster).values({ playerIndex: seat.playerIndex, userId: seat.userId, botId: seat.botId, type: seat.type }).run();
       }
       tx.update(t.meta)
-        .set({ seq, ...(status !== meta.status ? { status } : {}) })
+        .set({ seq, activityAt: now, ...(status !== meta.status ? { status } : {}) })
         .where(eq(t.meta.id, 1))
         .run();
     });
@@ -385,15 +385,17 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     return response;
   }
 
-  /** Unconditional teardown (cron reap): mark the game aborted in D1 and
-   * compact its game data, with no creator gate or init requirement. A
-   * never-touched lobby's DO has no `meta` row, so the caller passes the
-   * gameId. Idempotent; `cancel` shares the teardown for its live path. */
-  async abort(gameId: string): Promise<void> {
-    const meta = this.#loadMeta();
-    // A never-touched lobby has no meta row, so there is no header to build and
-    // no socket to tell: the aborted D1 row is the whole outcome.
-    const session = meta === undefined ? null : this.#commitAbort(meta);
+  /** Only reap the revision selected by cron. A command may have finished
+   * the game or refreshed its activity since D1 was read. */
+  async abort(gameId: string, expectedSeq: number, idleBefore: number): Promise<void> {
+    if (!(await this.#ensureInit(gameId))) return;
+    const meta = this.#meta();
+    if (meta.status === "finished") return;
+    if (meta.status !== "aborted") {
+      if (meta.seq !== expectedSeq) return;
+      if (meta.status === "active" && (meta.turnSeconds !== null || meta.budgetSeconds !== null || meta.activityAt >= idleBefore)) return;
+    }
+    const session = this.#commitAbort(meta);
     this.#announceAbort(gameId, "Game aborted", session);
     await this.#reconcileAlarm();
   }
@@ -582,6 +584,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       tx.update(t.meta)
         .set({
           seq,
+          activityAt: now,
           ...(cmd.kind === "start" ? { status, rngSeed: next.rngSeed } : status !== meta.status ? { status } : {}),
           ...(finish !== null ? { outcomes: finish.outcomes } : {}),
         })
@@ -602,7 +605,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     // its own .catch so a failure logs rather than becoming an unhandled
     // rejection. #finishEffects also self-catches; the outer .catch is a belt.
     if (finish !== null) {
-      void this.#finishEffects(meta, roster, finish.outcomes, finish.finishId, next, seq).catch((error) => console.error(`finish effects failed for game ${gameId}`, error));
+      void this.#finishEffects(meta, roster, finish.outcomes, finish.finishId, next, seq, now).catch((error) => console.error(`finish effects failed for game ${gameId}`, error));
     } else if (mode === "live") {
       // Skipped under `batch`: an import commits a whole run at once and writes
       // this row once at the end, rather than once per transition for a value
@@ -610,7 +613,6 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       this.#mirrorD1(`summary upsert for game ${gameId}`, () =>
         updateSummary(this.d1(this.env), {
           gameId,
-          ...(cmd.kind === "start" ? { status: "active" as const } : {}),
           pendingPlayers: next.pending,
           turnDeadline: next.deadline,
           seq,
@@ -813,8 +815,11 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
 
   /** `seq` is the finishing commit's, which is also the object's current one
    * until the ratings transition below commits. */
-  async #finishEffects(meta: MetaRow, roster: Seat[], outcomes: OutcomeEntry[], finishId: string, finalState: StateRow, seq: number): Promise<void> {
+  async #finishEffects(meta: MetaRow, roster: Seat[], outcomes: OutcomeEntry[], finishId: string, finalState: StateRow, seq: number, now: number): Promise<void> {
     try {
+      // D1 can commit just before this object restarts. Once D1 records
+      // finishId, only the object knows that compaction is still pending.
+      await this.#reconcileAlarm();
       const deltas = await applyFinish(this.d1(this.env), {
         gameId: meta.gameId,
         finishId,
@@ -823,12 +828,14 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
         rated: meta.rated,
         ratingPool: meta.ratingPool,
         seq,
-        now: Date.now(),
+        now,
       });
+      // A concurrent retry may already have compacted this outbox entry.
+      if (!this.#db.select().from(t.outbox).get()) return;
       this.#commitRatingsTransition(meta, roster, finalState, deltas);
+      await this.#reconcileAlarm();
     } catch (error) {
-      // Single attempt: the outbox row is the recovery signal; a gated
-      // admin re-poke re-runs the apply, idempotent via finish_id.
+      // The alarm or reconciliation retries the same finishId.
       console.error(`finish apply failed for game ${meta.gameId} (finish_id ${finishId}); outbox retained`, error);
     }
   }
@@ -877,19 +884,14 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    * ratings transition hasn't been committed. Returns false when there is nothing
    * to do.
    *
-   * Private, and reachable only through {@link reconcile}. It used to be public
-   * RPC as its own operator entry point, which meant two ways to ask for a repair
-   * where one is a strict subset of the other — and the narrow one gives an
-   * operator no way to know it was the right choice. `reconcile` does this plus
-   * the read-model rewrite, is equally idempotent, and reports which part
-   * actually recovered something. */
+   * Invoked by the alarm and operator or scheduled reconciliation. */
   async #repokeFinish(): Promise<boolean> {
     const meta = this.#meta();
     const row = this.#db.select().from(t.outbox).get();
     if (row === undefined) return false;
     const latest = this.#latestTransition();
     if (latest === null) throw new GameBugError("outbox row exists but no transitions");
-    await this.#finishEffects(meta, this.#roster(), row.outcomes, row.finishId, this.#toStateRow(latest, meta), meta.seq);
+    await this.#finishEffects(meta, this.#roster(), row.outcomes, row.finishId, this.#toStateRow(latest, meta), meta.seq, row.createdAt);
     return this.#db.select({ finishId: t.outbox.finishId }).from(t.outbox).get() === undefined;
   }
 
@@ -931,24 +933,26 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     const meta = this.#meta();
     const roster = this.#roster();
     const latest = this.#latestTransition();
-    const now = Date.now();
+    const now = meta.activityAt;
     const d1 = this.d1(this.env);
-    // The roster mirror owns `status` and rewrites participants wholesale, which
-    // is why it is idempotent. A finished game keeps its roster; a cancelled one
-    // has none, and writing that empty roster is the same thing `#cancel` did.
+    // Only the finish transaction may mark the projection finished. Its
+    // durable outbox survives a failed attempt and remains eligible for cron.
+    if (meta.status === "finished" && this.#db.select().from(t.outbox).get()) {
+      return { gameId, initialized: true, status: meta.status, mirrorRewritten: false, finishRepoked, alarmRearmed: await this.#reconcileAlarm() };
+    }
     await mirrorRoster(d1, { gameId, status: meta.status, seats: roster, seq: meta.seq, now });
     // The per-turn summary only exists once play has started. `applyFinish` owns
     // the terminal row, so a finished game gets nothing further from here — its
     // repair is the outbox retry above.
     if (latest !== null && meta.status === "active") {
       const state = this.#toStateRow(latest, meta);
-      await updateSummary(d1, { gameId, status: "active", pendingPlayers: state.pending, turnDeadline: state.deadline, seq: meta.seq, now });
+      await updateSummary(d1, { gameId, pendingPlayers: state.pending, turnDeadline: state.deadline, seq: meta.seq, now });
     }
     const alarmRearmed = await this.#reconcileAlarm();
     return { gameId, initialized: true, status: meta.status, mirrorRewritten: true, finishRepoked, alarmRearmed };
   }
 
-  // ── Deadline alarm: the ONLY alarm client ─────────────────────────
+  // ── Turn deadlines and finish retries ─────────────────────────
 
   /** A timeout is derived from committed state, not submitted, so it carries no
    * caller identity. It is idempotent because the kernel abstains once the state it was derived from
@@ -957,7 +961,12 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    * re-arms the alarm for the next turn on its way out. */
   async alarm(): Promise<void> {
     const meta = this.#loadMeta();
-    if (meta === undefined || meta.status !== "active") return;
+    if (meta?.status === "finished") {
+      await this.#repokeFinish();
+      await this.#reconcileAlarm();
+      return;
+    }
+    if (meta?.status !== "active") return;
     await this.handle({ kind: "lifecycle", type: "timeout", gameId: meta.gameId, actor: null });
   }
 
@@ -1158,7 +1167,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   /** Project a version range for one seat (null = public viewer, replay
    * only). Live rows serve the stored frame; compacted/ratings rows
    * re-project. Raw state never leaves the DO. */
-  async frames(args: { seat: number | null; from: number; to: number; isReplay?: boolean }): Promise<FrameMessage[]> {
+  async frames(args: { seat: number | null; from: number; to: number; isReplay?: boolean }): Promise<{ frames: FrameMessage[]; latestVersion: number | null; finalized: boolean }> {
     const meta = this.#meta();
     const roster = this.#roster();
     const isReplay = args.isReplay ?? false;
@@ -1194,7 +1203,9 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
         ...(ratings !== null ? { ratings } : {}),
       });
     }
-    return out;
+    const latestVersion = this.#db.select({ version: t.transitions.version }).from(t.transitions).orderBy(desc(t.transitions.version)).get()?.version ?? null;
+    const finalized = isReplay && meta.status === "finished" && !this.#db.select().from(t.outbox).get();
+    return { frames: out, latestVersion, finalized };
   }
 
   #viewFor(meta: MetaRow, roster: Seat[], row: TransitionRow, seat: number | null, isReplay: boolean): SeatView | null {
@@ -1284,6 +1295,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
             shortCode: row.shortCode,
             outcomes: row.outcomes,
             seq: 0,
+            activityAt: row.updatedAt,
           })
           .run();
         for (const seat of row.participants) {
@@ -1358,7 +1370,8 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    * with the transition it belongs to. */
   #desiredAlarm(): number | null {
     const meta = this.#loadMeta();
-    if (meta === undefined || meta.status !== "active") return null;
+    if (meta?.status === "finished" && this.#db.select().from(t.outbox).get()) return Date.now() + 60_000;
+    if (meta?.status !== "active") return null;
     // Nothing runs on a device game's behalf between imported batches.
     if (meta.origin === "local") return null;
     return alarmForDeadline(this.#latestTransition()?.deadline ?? null);
@@ -1378,8 +1391,9 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    * inherited from a method's visibility. Returns whether it had to write.
    */
   async #reconcileAlarm(): Promise<boolean> {
+    const armed = await this.ctx.storage.getAlarm();
     const desired = this.#desiredAlarm();
-    if (desired === (await this.ctx.storage.getAlarm())) return false;
+    if (desired === armed) return false;
     if (desired === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(desired);
     return true;

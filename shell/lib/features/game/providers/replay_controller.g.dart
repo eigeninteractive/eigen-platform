@@ -101,7 +101,7 @@ final class ReplayFramesProvider
   }
 }
 
-String _$replayFramesHash() => r'946b19caf4fc455a78712f94001386ed4d11713d';
+String _$replayFramesHash() => r'4ab70a161e588487a1e421c4472c59f081d46299';
 
 /// The full ordered frame history of a finished game.
 ///

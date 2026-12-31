@@ -1,5 +1,8 @@
 # Changelog
 ## [Unreleased]
+### Added
+- Generate sealed action variants from discriminated oneOf schemas and validate pattern and multipleOf.
+
 ### Changed
 - BREAKING: Generate a typed board context for each version. Regenerate with the matching Flutter package and implement the four creation hooks on the rules unit.
 

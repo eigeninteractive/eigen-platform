@@ -20,10 +20,20 @@ final class _PayloadEnumValue {
   final String wireValue;
 }
 
+typedef _VariantTag = ({String base, String key, String value});
+
+final class _PayloadUnion extends _PayloadDeclaration {
+  const _PayloadUnion(this.name, this.tag, this.cases);
+  final String name;
+  final String tag;
+  final Map<String, String> cases;
+}
+
 final class _PayloadClass extends _PayloadDeclaration {
   const _PayloadClass({
     required this.name,
     required this.fields,
+    required this.tag,
     required this.rejectUnknownFields,
     required this.minProperties,
     required this.maxProperties,
@@ -31,6 +41,7 @@ final class _PayloadClass extends _PayloadDeclaration {
 
   final String name;
   final List<_PayloadField> fields;
+  final _VariantTag? tag;
   final bool rejectUnknownFields;
   final int? minProperties;
   final int? maxProperties;
@@ -135,6 +146,7 @@ final class _PayloadEmitter {
   Spec _emitDeclaration(_PayloadDeclaration declaration) =>
       switch (declaration) {
         _PayloadEnum() => _emitEnum(declaration),
+        _PayloadUnion() => _emitUnion(declaration),
         _PayloadClass() => _emitClass(declaration),
         _PayloadRulesBase() => _emitRulesBase(declaration),
         _PayloadLocalRulesBase() => _emitLocalRulesBase(declaration),
@@ -203,11 +215,50 @@ final class _PayloadEmitter {
     );
   }
 
+  Class _emitUnion(_PayloadUnion union) {
+    final cases = union.cases.entries
+        .map((e) => '${_dartString(e.key)} => ${e.value}.fromJson(json),')
+        .join('\n');
+    final message = _dartString('${union.name}.${union.tag}: unknown variant');
+    return Class(
+      (b) => b
+        ..name = union.name
+        ..sealed = true
+        ..constructors.add(
+          Constructor(
+            (c) => c
+              ..name = 'fromJson'
+              ..factory = true
+              ..requiredParameters.add(
+                Parameter(
+                  (p) => p
+                    ..name = 'json'
+                    ..type = refer('Map<String,dynamic>'),
+                ),
+              )
+              ..body = Code(
+                'return switch(json[${_dartString(union.tag)}]) { $cases _ => throw FormatException($message), };',
+              ),
+          ),
+        )
+        ..methods.add(
+          Method(
+            (m) => m
+              ..name = 'toJson'
+              ..returns = refer('Map<String,dynamic>'),
+          ),
+        ),
+    );
+  }
+
   Class _emitClass(_PayloadClass declaration) {
     return Class(
       (builder) => builder
         ..name = declaration.name
         ..modifier = ClassModifier.final$
+        ..implements.addAll([
+          if (declaration.tag case final tag?) refer(tag.base),
+        ])
         ..constructors.addAll([
           _payloadConstructor(declaration),
           _fromJsonConstructor(declaration),
@@ -262,6 +313,10 @@ final class _PayloadEmitter {
   }
 
   Constructor _fromJsonConstructor(_PayloadClass declaration) {
+    final tag = declaration.tag;
+    final check = tag == null
+        ? ''
+        : 'if(json[${_dartString(tag.key)}] != ${_dartString(tag.value)}) { throw FormatException(${_dartString('${declaration.name}.${tag.key}: invalid tag')}); }';
     final arguments = declaration.fields
         .map((field) {
           final value = field.required
@@ -285,16 +340,21 @@ final class _PayloadEmitter {
         ..body = Code(
           'const path = ${_dartString(declaration.name)};\n'
           '_payloadObjectBounds(json, path, '
-          'const ${_stringSet(declaration.fields.map((field) => field.wireName))}, '
+          'const ${_stringSet([if (tag != null) tag.key, ...declaration.fields.map((field) => field.wireName)])}, '
           '${declaration.rejectUnknownFields}, '
           '${declaration.minProperties ?? 'null'}, '
           '${declaration.maxProperties ?? 'null'});\n'
+          '$check\n'
           'return ${declaration.name}(\n$arguments\n);',
         ),
     );
   }
 
   Method _toJsonMethod(_PayloadClass declaration) {
+    final tag = declaration.tag;
+    final constant = tag == null
+        ? ''
+        : '${_dartString(tag.key)}: ${_dartString(tag.value)},';
     final entries = declaration.fields
         .map((field) {
           final entry = '${_dartString(field.wireName)}: ${field.encode},';
@@ -308,9 +368,10 @@ final class _PayloadEmitter {
     return Method(
       (builder) => builder
         ..name = 'toJson'
+        ..annotations.addAll([if (tag != null) refer('override')])
         ..returns = refer('Map<String, dynamic>')
         ..lambda = true
-        ..body = Code('{\n$entries\n}'),
+        ..body = Code('{\n$constant$entries\n}'),
     );
   }
 
@@ -575,8 +636,17 @@ throw FormatException('$path: required field is missing');
         ('num?', 'maximum'),
         ('num?', 'exclusiveMinimum'),
         ('num?', 'exclusiveMaximum'),
+        ('num?', 'multipleOf'),
       ],
       body: r'''
+if (multipleOf != null) {
+  // Match Zod's decimal rounding tolerance for floating-point division.
+  final ratio = value / multipleOf;
+  final tolerance = 4 * 2.220446049250313e-16 * (ratio.abs() < 1 ? 1 : ratio.abs());
+  if (!ratio.isFinite || (ratio - ratio.roundToDouble()).abs() >= tolerance) {
+    throw FormatException('$path: must be a multiple of $multipleOf');
+  }
+}
 if (minimum != null && value < minimum) {
   throw FormatException('$path: must be at least $minimum');
 }
@@ -600,8 +670,12 @@ return value;
         ('String', 'path'),
         ('int?', 'minimum'),
         ('int?', 'maximum'),
+        ('String?', 'pattern'),
       ],
       body: r'''
+if (pattern != null && !RegExp(pattern, unicode:true).hasMatch(value)) {
+  throw FormatException('$path: does not match the required pattern');
+}
 final length = value.runes.length;
 if (minimum != null && length < minimum) {
   throw FormatException('$path: must contain at least $minimum characters');

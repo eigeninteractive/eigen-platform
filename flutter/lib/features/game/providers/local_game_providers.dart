@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/core/game/game_module.dart';
 import 'package:eigen_flutter/core/local/isolate_bot_runner.dart';
 import 'package:eigen_flutter/core/replica/replica_host.dart';

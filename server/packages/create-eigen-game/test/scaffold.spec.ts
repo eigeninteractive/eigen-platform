@@ -182,9 +182,10 @@ describe("scaffoldGame", () => {
     expect(rootManifest.scripts.contract).toContain("cd server && npm run contract");
     expect(rootManifest.scripts.contract).toContain("cd ../app && dart run eigen_codegen:generate_payloads");
     // A web build is not finished until Workbox has written its service worker.
-    expect(rootManifest.scripts["build:web"]).toMatch(/flutter build web .*&& cd \.\. && node tool\/build-service-worker\.mjs$/);
+    expect(rootManifest.scripts["build:web"]).toMatch(/flutter build web .*&& cd \.\. && eigen build-service-worker$/);
     expect(rootManifest.devDependencies).toHaveProperty("workbox-build");
-    expect(readFileSync(resolve(root, "tool/build-service-worker.mjs"), "utf8")).toContain("generateSW(config)");
+    expect(rootManifest.devDependencies["create-eigen-game"]).toBe(JSON.parse(readFileSync(resolve(import.meta.dirname, "../package.json"), "utf8")).version);
+    expect(existsSync(resolve(root, "tool"))).toBe(false);
     expect(readFileSync(resolve(root, "workbox-config.cjs"), "utf8")).toContain('globDirectory: "server/public"');
     expect(rootManifest.scripts.contract).toContain("--fixtures-output test/fixtures");
     expect(rootManifest.scripts["contract:check"]).toContain("npm run contract:check");
@@ -195,7 +196,7 @@ describe("scaffoldGame", () => {
     expect(rootManifest.scripts.deploy).toContain("run build:web");
     // `--worker` is what lets a re-run fill in the Worker's FIREBASE_PROJECT_ID,
     // so the command a project keeps does exactly what scaffolding did.
-    expect(rootManifest.scripts["firebase:configure"]).toContain("node ../tool/enable-firebase.mjs --configure");
+    expect(rootManifest.scripts["firebase:configure"]).toContain("eigen enable-firebase --configure");
   });
 
   it("uses ecosystem CLIs to bootstrap both halves", () => {

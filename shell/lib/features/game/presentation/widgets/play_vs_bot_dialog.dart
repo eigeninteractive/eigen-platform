@@ -3,7 +3,7 @@ import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.dart';
 import 'package:eigen_shell/features/store/providers/store_providers.dart';
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
@@ -51,6 +51,11 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   bool _creating = false;
   String? _creationId;
 
+  void _changeSettings(VoidCallback change) {
+    _creationId = null;
+    setState(change);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -69,7 +74,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
     );
     _creationConfigWidget = module.buildCreationConfig(
       onChanged: (config) {
-        setState(() {
+        _changeSettings(() {
           _config = config;
           _options = module.timingForConfig(config);
           _timing = TimingSelector.initial(
@@ -199,7 +204,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                     max: _maxPlayers,
                     value: _totalPlayers,
                     enabled: !_creating,
-                    onChanged: (n) => setState(() => _totalPlayers = n),
+                    onChanged: (n) => _changeSettings(() => _totalPlayers = n),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -207,7 +212,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                   configs: _options,
                   enabled: !_creating,
                   value: _timing,
-                  onChanged: (timing) => setState(() => _timing = timing),
+                  onChanged: (timing) => _changeSettings(() => _timing = timing),
                 ),
                 const SizedBox(height: 16),
                 // Opponent selectors, filtered locally by module.botSeatable, so
@@ -229,7 +234,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                           locked: locked,
                           enabled: !_creating,
                           onChanged: (id) =>
-                              setState(() => _seatOverrides[i] = id),
+                              _changeSettings(() => _seatOverrides[i] = id),
                         ),
                     ],
                   ),
@@ -306,7 +311,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
     } catch (e) {
       // Preserve an ambiguous operation across transport retry, but start a
       // fresh identity after a definitive server rejection.
-      if (e is EngineException) _creationId = null;
+      if (e is EngineException && e.isRejection) _creationId = null;
       if (!mounted) return;
       setState(() => _creating = false);
       // A refusal a purchase could lift carries the way to lift it.

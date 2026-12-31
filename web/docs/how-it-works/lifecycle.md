@@ -39,7 +39,7 @@ rules). Highlights:
   a seat yet). The creator cannot leave; they cancel.
 - **Add-bot** is creator-only and passes the [bot seating gates](./bots.md).
 - **Cancel** is creator-only. It marks the game `aborted` in the DO, compacts the
-  game's data while keeping its command receipts, and mirrors `aborted` to D1 in
+  game's data while keeping the terminal revision, and mirrors `aborted` to D1 in
   the background like any other read model: the DO holds the aborted status
   itself, so a mirror failure never fails a command whose truth is committed.
 - **Start** is creator-only, commits version 0 via the kernel, and arms the
@@ -91,19 +91,18 @@ post-commit and off the response path:
    games) runs the [rating CAS](./storage.md). It is idempotent via `finish_id`.
 2. On success, a final **ratings transition** (version N+1) is appended for
    rated games, carrying each seat's rating delta, and **the compaction rides
-   the outbox clear**: one SQLite transaction empties the live-only `frames` and
-   `commands` tables and deletes the `outbox` row. ~20–40 KB of permanent
-   `transitions` + `meta` + `roster` remain.
+   the outbox clear**. One SQLite transaction empties the live-only `frames`
+   table and deletes the `outbox` row. The transition log stays available for
+   replay.
 
-The outbox row is the recovery signal: if the D1 apply fails, it survives, and a
-gated admin re-poke re-runs the apply (idempotent). DO storage is **never**
-dropped at finish, only at cancel/abort. The finished DO _is_ the game's
-history.
+The object arms a retry before contacting D1. If a restart interrupts the
+finish after D1 commits, retrying the same `finish_id` recovers the recorded
+deltas and completes compaction.
 
-## Cancel & abort
+## Cancel and abort
 
-Cancel (creator, pre-start) and abort (the cron reap of abandoned games; see
-[Account lifecycle & the cron](./account-lifecycle.md)) mark the D1 row
-`aborted` and drop the DO's storage entirely; there is no history object for a
-game that never really happened. Abort is unconditional (no creator gate, works
-even on a never-initialized DO).
+The creator can cancel before start. [Scheduled cleanup](./account-lifecycle.md)
+selects old lobbies and inactive untimed games. The Durable Object verifies
+the selected revision and checks whether the game is still eligible before
+aborting. Both paths remove play data and retain an aborted status and
+sequence so a late request sees the terminal state.

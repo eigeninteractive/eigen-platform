@@ -115,6 +115,7 @@ export function portableSchemaViolations(schema: unknown, pointer = ""): Portabl
   if (types.includes("array") && !("items" in node)) {
     at(pointer, "array schemas require items (use items with minItems/maxItems for a fixed length)");
   }
+  if ("multipleOf" in node && (typeof node.multipleOf !== "number" || !Number.isFinite(node.multipleOf) || node.multipleOf <= 0)) at(`${pointer}/multipleOf`, "multipleOf must be positive");
   if (types.includes("integer")) {
     for (const bound of ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"]) {
       if (bound in node && !Number.isSafeInteger(node[bound])) at(`${pointer}/${bound}`, "integer bound must be a safe integer");
@@ -144,6 +145,14 @@ export function portableSchemaViolations(schema: unknown, pointer = ""): Portabl
     if (!Array.isArray(branches) || branches.length < 2) {
       at(`${pointer}/oneOf`, "oneOf requires at least two branches");
     } else {
+      const keys: unknown = branches[0]?.required;
+      const tagged =
+        Array.isArray(keys) &&
+        keys.some((key) => {
+          const tags = branches.map((branch) => (branch?.type === "object" && Array.isArray(branch.required) && branch.required.includes(key) ? branch.properties?.[key]?.const : undefined));
+          return tags.every((tag) => typeof tag === "string" && tag.length > 0) && new Set(tags).size === branches.length;
+        });
+      if (!tagged) at(`${pointer}/oneOf`, "branches must share a required tag with distinct string constants");
       branches.forEach((branch, index) => {
         found.push(...portableSchemaViolations(branch, `${pointer}/oneOf/${index}`));
       });

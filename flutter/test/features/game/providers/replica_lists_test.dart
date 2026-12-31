@@ -1,5 +1,5 @@
 import 'package:checks/checks.dart';
-import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_client/runtime.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_flutter/testing/memory_replica_host.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -239,13 +239,13 @@ describe("grant composition", () => {
       entitlements: [
         {
           key: "lifetime",
-          limits: [{ metric: "analysis.run.success", maximum: "noCommercialLimit" }],
+          limits: [{ metric: "bot.game.success", maximum: "noCommercialLimit" }],
         },
         {
           key: "metered",
           limits: [
             {
-              metric: "analysis.run.success",
+              metric: "bot.game.success",
               maximum: 100,
               period: { kind: "subscriptionPeriod" },
             },
@@ -308,12 +308,6 @@ describe("capability matching", () => {
     expect(capabilityAllows(standard, advanced)).toBe(false);
     expect(capabilityAllows(advanced, standard)).toBe(false);
   });
-
-  it("matches an analysis type exactly, so an untyped grant covers untyped analysis only", () => {
-    expect(capabilityAllows({ kind: "analysis.use" }, { kind: "analysis.use" })).toBe(true);
-    expect(capabilityAllows({ kind: "analysis.use" }, { kind: "analysis.use", analysisType: "deep" })).toBe(false);
-    expect(capabilityAllows({ kind: "analysis.use", analysisType: "deep" }, { kind: "analysis.use", analysisType: "deep" })).toBe(true);
-  });
 });
 
 describe("catalog validation", () => {
@@ -368,7 +362,7 @@ describe("catalog validation", () => {
           free: {
             limits: [
               {
-                metric: "analysis.run.success",
+                metric: "bot.game.success",
                 maximum: 1,
                 period: { kind: "subscriptionPeriod" },
               },
@@ -392,7 +386,7 @@ describe("catalog validation", () => {
               key: "pro",
               limits: [
                 {
-                  metric: "analysis.run.success",
+                  metric: "bot.game.success",
                   maximum: 10,
                   period: { kind: "subscriptionPeriod" },
                 },

@@ -115,7 +115,10 @@ rejected. Join and leave express a desired membership state; start and cancel
 are idempotent lifecycle transitions; bot seating is guarded by the lobby
 version it was chosen from.
 
-Creation is the one deliberately ambiguous case. If the connection fails before
+Both online creation routes accept a `creationId`. Reuse it for the same
+request after an uncertain result. A new game needs a fresh ID. A timeout
+or gateway error can also follow a committed move. Refresh the session by
+game ID before acting again. If the connection fails before
 the response arrives, the client reloads its game list and the player may create
 again. The platform does not retain permanent receipts for this rare early-stage
 case.

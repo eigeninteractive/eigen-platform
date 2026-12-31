@@ -37,7 +37,7 @@
 EigenInteractive games may be free, paid once, subscription-funded, or combine
 those models. A chess deployment might let everyone play human opponents, sell
 a permanent supporter pack with higher limits and cosmetics, and separately
-sell a subscription for server-hosted AI and analysis. Another game may impose
+sell a subscription for server-hosted bots. Another game may impose
 no commercial gameplay limits and sell only cosmetic content.
 
 The repeated engineering problem is not checkout alone. Purchases may be
@@ -101,8 +101,7 @@ a human-versus-human game. Supported paid value is limited to:
 
 - shared rulesets or content applied symmetrically to the whole game;
 - cosmetic presentation that authoritative rules cannot read; and
-- services outside the human match, such as AI opponents or post-game
-  analysis.
+- services outside the human match, such as hosted bot opponents.
 
 Paid extra actions, stronger pieces or cards, additional clock time, hints in a
 competitive game, outcome modifiers, and similar advantages are outside the
@@ -229,8 +228,7 @@ type EngineAccessCapability =
 			collection: string;
 			id: string;
 	  }
-	| { kind: "replay.read" }
-	| { kind: "analysis.use"; analysisType?: string };
+	| { kind: "replay.read" };
 ```
 
 Canonical log and error names may render the structured creation permissions as
@@ -245,7 +243,7 @@ There is no `custom` escape hatch. A genuinely new commercial operation
 requires an intentional engine capability with server enforcement, typed API
 surface, standard errors, client behavior, tests, and documentation.
 
-Resource parameters such as a bot tier, analysis type, content collection, and
+Resource parameters such as a bot tier, content collection, and
 content item are declared by the game in a validated catalog. They are nouns
 under fixed engine-owned verbs, not new permissions.
 
@@ -253,9 +251,7 @@ A grant covers exactly the resource it names. As with `game.create`, there is
 no unparameterized grant meaning "all of them": every bot belongs to exactly one
 tier, `standard` unless `botTiers` lists it, so `bot.use` always names a tier.
 An "every bot" grant is the one a free profile reaches for to keep ordinary bots
-free, and it would silently cover the paid tiers too. `analysis.use` still
-accepts an untyped grant, which covers untyped analysis only; whether an
-analysis type must be named belongs to the decision that ships analysis.
+free, and it would silently cover the paid tiers too.
 
 ### Composed operations
 
@@ -368,8 +364,7 @@ Content has one of two commercial classifications:
 - `cosmetic`: a per-account or snapshotted presentation choice that
   authoritative game rules MUST NOT read.
 
-External services such as AI and analysis use their fixed capabilities rather
-than pretending to be content.
+Online bots use their own tiered capability.
 
 ### Extracting selected content
 
@@ -414,7 +409,7 @@ type OwnershipScope = "creator" | "eachParticipant" | "viewer";
 - `eachParticipant`: checked before a participant is seated. It is appropriate
   for personal cosmetics or other non-advantageous personal content, not paid
   gameplay power.
-- `viewer`: checked when opening a protected replay or analysis surface.
+- `viewer`: checked when opening a protected replay.
 
 At creation, the engine persists the resolved content references,
 classifications, and scopes with the game. Join and replay decisions use that
@@ -431,10 +426,7 @@ The initial metric families are:
 
 ```ts
 type CommercialMetric =
-	| "game.create.success"
-	| "games.openCreated"
-	| "bot.game.success"
-	| "analysis.run.success";
+	"game.create.success" | "games.openCreated" | "bot.game.success";
 ```
 
 Metric names are engine-owned. New metered operations require the same deliberate
@@ -480,7 +472,7 @@ Game A permanent supporter entitlement
 Game A Pro subscription
   game.create.success = noCommercialLimit while active
   bot.use/advanced
-  analysis.run.success = 100 per subscription period
+  bot.game.success = 100 per subscription period
 
 Game B free profile
   no game-creation metric
@@ -539,7 +531,6 @@ selection metadata; it does not scatter entitlement reads through routes.
 | Join or join by code            | `game.join(stored access)` plus snapshotted `eachParticipant` content                                                 |
 | Add bot                         | `bot.use` for the selected bot's tier                                                                                 |
 | Open protected replay           | `replay.read` plus snapshotted viewer requirements; neither for a game played offline                                 |
-| Run analysis                    | `analysis.use` plus its configured allowance                                                                          |
 | Equip cosmetic                  | `content.use(collection, id)` before persisting selection                                                             |
 | Import a local game             | `app.access` and abuse limits only; no capability, content, or limit check                                            |
 
@@ -707,7 +698,7 @@ the provider binds to a different account may, and leaves the old account's
 row for the sweep.
 
 An account with permanent `supporter` and active subscription `pro` receives
-the union of both. When `pro` expires, its AI, analysis, and temporary limit
+the union of both. When `pro` expires, its bot access and temporary limit
 grants disappear while permanent supporter content and limits remain.
 
 The client SHOULD prevent a new checkout when an equivalent entitlement is
@@ -719,14 +710,14 @@ granting or incorrect revocation.
 
 Expiry affects new protected operations, not already committed game history:
 
-- new premium creation, enrollment, AI, or analysis may be denied;
+- new premium creation, enrollment, or bot access may be denied;
 - an already seated player may reconnect and finish;
 - existing games are not cancelled or altered;
 - snapshotted shared content and cosmetics remain renderable in the game and
   replay;
 - a later participant is checked only when the stored ownership scope requires
   that participant to own the resource; and
-- an online service such as analysis may stop immediately after its verified
+- an online service such as a hosted bot may stop immediately after its verified
   access period ends.
 
 ## Provider adapters
@@ -1130,7 +1121,7 @@ its own accepted decision rather than an escape hatch in this model.
 
 Games can choose no commercial limits, UTC calendar-month creation allowances,
 concurrent creator capacity, subscription-period service allowances, permanent
-limit removal, cosmetics, shared variants, AI, analysis, or combinations of
+limit removal, cosmetics, shared variants, bot access, or combinations of
 them without changing engine routes.
 
 The engine takes on meaningful security, storage, reconciliation, client, and

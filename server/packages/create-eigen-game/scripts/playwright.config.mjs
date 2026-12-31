@@ -8,7 +8,7 @@ export default defineConfig({
   testMatch: "browser.smoke.mjs",
   outputDir: `${root}/test-results`,
   use: { baseURL, viewport: { width: 390, height: 844 } },
-  webServer: { cwd: root, command: "node tool/dev.mjs server", url: `${baseURL}/api/auth/session` },
+  webServer: { cwd: root, command: "pnpm run dev:server", url: `${baseURL}/api/auth/session` },
   fullyParallel: true,
   workers: 2,
   timeout: 45000,

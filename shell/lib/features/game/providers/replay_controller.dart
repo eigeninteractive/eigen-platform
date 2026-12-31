@@ -21,7 +21,9 @@ Future<List<Frame>> replayFrames(Ref ref, {required String gameId}) async {
   final replica = await ref.watch(accountReplicaProvider.future);
   final held = await replica?.replayFrames(gameId);
   if (held != null) return held;
-  final frames = await ref.watch(gameRepositoryProvider).getFrames(gameId);
+  final frames = await ref
+      .watch(gameRepositoryProvider)
+      .getFrames(gameId, replay: true);
   await replica?.applyReplay(gameId, frames);
   return frames;
 }

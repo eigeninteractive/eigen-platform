@@ -7,7 +7,7 @@ import { parseEnv } from "node:util";
 import { startInbox } from "./inbox.mjs";
 
 const mode = process.argv[2] ?? "web";
-const manager = "{{PACKAGE_MANAGER}}";
+const manager = process.env.npm_config_user_agent?.startsWith("pnpm/") ? "pnpm" : "npm";
 const run = (command, args, cwd = ".") => execFileSync(command, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
 const vars = "server/.dev.vars";
 const url = "http://localhost:8787";

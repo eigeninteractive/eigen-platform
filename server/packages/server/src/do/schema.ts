@@ -71,6 +71,7 @@ export const meta = snakeCase.table(
      * its live-only rows, so ordering remains monotonic after eviction and a cold
      * open. */
     seq: integer().notNull(),
+    activityAt: integer().notNull().default(0),
   },
   (t) => [check("meta_origin_valid", sql`${t.origin} IN ('online', 'local')`)],
 );

@@ -4,8 +4,7 @@
  * finish → D1 summary → viewer replay with the post-game reveal.
  */
 
-import { env, exports } from "cloudflare:workers";
-import { readGameRow } from "@eigeninteractive/server";
+import { exports } from "cloudflare:workers";
 import { testBearer, testMutationHeaders } from "@eigeninteractive/server/testing";
 import { expect, it } from "vitest";
 
@@ -65,14 +64,16 @@ it("plays a full game: waiting room, same-view simultaneous commits, finish, rep
   expect(resolved).toMatchObject({ session: { version: 2, status: "finished" } });
   expect(resolved.session.frame.outcomes).toHaveLength(2);
 
-  // The finish apply lands in D1 (single attempt, post-commit). `readGameRow`
-  // is the engine's own accessor; the D1 table definitions are internal.
-  await expect.poll(async () => (await readGameRow(env.rps_dev, gameId))?.status).toBe("finished");
-
-  // A non-participant replays the finished public game as viewer: the
-  // post-game projection reveals the hidden commits.
+  // The public replay becomes final once the finish effects land.
+  await expect
+    .poll(async () => {
+      const replay = await api(VIEWER, "GET", `/games/${gameId}/frames`);
+      return replay.ok && ((await replay.json()) as { finalized: boolean }).finalized;
+    })
+    .toBe(true);
   const replay = await api(VIEWER, "GET", `/games/${gameId}/frames?from=0&to=10`);
-  const { frames } = (await replay.json()) as { frames: { version: number; data: { commits?: unknown } }[] };
+  const { frames, latestVersion } = (await replay.json()) as { latestVersion: number; frames: { version: number; data: { commits?: unknown } }[] };
+  expect(latestVersion).toBe(2);
   expect(frames.map((f) => f.version)).toEqual([0, 1, 2]);
   expect(frames[1]?.data.commits).toEqual(["rock", null]);
 });

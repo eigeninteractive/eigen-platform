@@ -78,7 +78,17 @@ T _payloadNumberBounds<T extends num>(
   num? maximum,
   num? exclusiveMinimum,
   num? exclusiveMaximum,
+  num? multipleOf,
 ) {
+  if (multipleOf != null) {
+    // Match Zod's decimal rounding tolerance for floating-point division.
+    final ratio = value / multipleOf;
+    final tolerance =
+        4 * 2.220446049250313e-16 * (ratio.abs() < 1 ? 1 : ratio.abs());
+    if (!ratio.isFinite || (ratio - ratio.roundToDouble()).abs() >= tolerance) {
+      throw FormatException('$path: must be a multiple of $multipleOf');
+    }
+  }
   if (minimum != null && value < minimum) {
     throw FormatException('$path: must be at least $minimum');
   }
@@ -99,7 +109,11 @@ String _payloadStringBounds(
   String path,
   int? minimum,
   int? maximum,
+  String? pattern,
 ) {
+  if (pattern != null && !RegExp(pattern, unicode: true).hasMatch(value)) {
+    throw FormatException('$path: does not match the required pattern');
+  }
   final length = value.runes.length;
   if (minimum != null && length < minimum) {
     throw FormatException('$path: must contain at least $minimum characters');
@@ -200,6 +214,7 @@ final class Game2048ArenaV1Profile {
       null,
       null,
     );
+
     return Game2048ArenaV1Profile(
       displayName: _payloadStringBounds(
         _payloadString(
@@ -207,6 +222,7 @@ final class Game2048ArenaV1Profile {
           "$path.display-name",
         ),
         "$path.display-name",
+        null,
         null,
         null,
       ),
@@ -218,6 +234,7 @@ final class Game2048ArenaV1Profile {
                 "$path.nickname",
               ),
               "$path.nickname",
+              null,
               null,
               null,
             ),
@@ -251,10 +268,12 @@ final class Game2048ArenaV1State {
   factory Game2048ArenaV1State.fromJson(Map<String, dynamic> json) {
     const path = "Game2048ArenaV1State";
     _payloadObjectBounds(json, path, const <String>{"turn"}, false, null, null);
+
     return Game2048ArenaV1State(
       turn: _payloadNumberBounds(
         _payloadInt(_payloadRequired(json, "turn", "$path.turn"), "$path.turn"),
         "$path.turn",
+        null,
         null,
         null,
         null,
@@ -305,6 +324,7 @@ final class Game2048ArenaV1Observation {
       null,
       null,
     );
+
     return Game2048ArenaV1Observation(
       profile: Game2048ArenaV1Profile.fromJson(
         _payloadMap(
@@ -347,6 +367,7 @@ final class Game2048ArenaV1Observation {
               null,
               null,
               null,
+              null,
             );
           }).toList(),
       possibleMoves:
@@ -375,6 +396,7 @@ final class Game2048ArenaV1Observation {
               "$path.note",
               null,
               null,
+              null,
             )
           : null,
       quoteKey: _payloadStringBounds(
@@ -383,6 +405,7 @@ final class Game2048ArenaV1Observation {
           "$path.quote'\$key",
         ),
         "$path.quote'\$key",
+        null,
         null,
         null,
       ),
@@ -448,6 +471,7 @@ final class Game2048ArenaV1ActionMetadata {
       null,
       null,
     );
+
     return Game2048ArenaV1ActionMetadata(
       switchValue: _payloadBool(
         _payloadRequired(json, "switch", "$path.switch"),
@@ -487,6 +511,7 @@ final class Game2048ArenaV1Action {
       null,
       null,
     );
+
     return Game2048ArenaV1Action(
       move: Game2048ArenaV1Move.fromJson(
         _payloadRequired(json, "move", "$path.move"),
@@ -508,6 +533,7 @@ final class Game2048ArenaV1Action {
             return _payloadNumberBounds(
               _payloadInt(item, "$path.targets[$index]"),
               "$path.targets[$index]",
+              null,
               null,
               null,
               null,
@@ -588,6 +614,7 @@ final class Game2048ArenaV1Config {
       null,
       null,
     );
+
     return Game2048ArenaV1Config(
       mode: Game2048ArenaV1ConfigMode.fromJson(
         _payloadRequired(json, "mode", "$path.mode"),
@@ -619,6 +646,7 @@ final class Game2048ArenaV1Config {
                 : _payloadStringBounds(
                     _payloadString(item, "$path.labels[$index]"),
                     "$path.labels[$index]",
+                    null,
                     null,
                     null,
                   );
@@ -737,10 +765,12 @@ final class Game2048ArenaV2State {
   factory Game2048ArenaV2State.fromJson(Map<String, dynamic> json) {
     const path = "Game2048ArenaV2State";
     _payloadObjectBounds(json, path, const <String>{"turn"}, false, null, null);
+
     return Game2048ArenaV2State(
       turn: _payloadNumberBounds(
         _payloadInt(_payloadRequired(json, "turn", "$path.turn"), "$path.turn"),
         "$path.turn",
+        null,
         null,
         null,
         null,
@@ -768,10 +798,12 @@ final class Game2048ArenaV2Observation {
   factory Game2048ArenaV2Observation.fromJson(Map<String, dynamic> json) {
     const path = "Game2048ArenaV2Observation";
     _payloadObjectBounds(json, path, const <String>{"turn"}, false, null, null);
+
     return Game2048ArenaV2Observation(
       turn: _payloadNumberBounds(
         _payloadInt(_payloadRequired(json, "turn", "$path.turn"), "$path.turn"),
         "$path.turn",
+        null,
         null,
         null,
         null,
@@ -793,31 +825,104 @@ final class Game2048ArenaV2Observation {
   int get hashCode => Object.hashAll([_payloadHash(turn)]);
 }
 
-final class Game2048ArenaV2Action {
-  Game2048ArenaV2Action({required this.pass});
+final class Game2048ArenaV2ActionPass implements Game2048ArenaV2Action {
+  Game2048ArenaV2ActionPass();
 
-  factory Game2048ArenaV2Action.fromJson(Map<String, dynamic> json) {
-    const path = "Game2048ArenaV2Action";
-    _payloadObjectBounds(json, path, const <String>{"pass"}, false, null, null);
-    return Game2048ArenaV2Action(
-      pass: _payloadBool(
-        _payloadRequired(json, "pass", "$path.pass"),
-        "$path.pass",
+  factory Game2048ArenaV2ActionPass.fromJson(Map<String, dynamic> json) {
+    const path = "Game2048ArenaV2ActionPass";
+    _payloadObjectBounds(json, path, const <String>{"kind"}, true, null, null);
+    if (json["kind"] != "pass") {
+      throw FormatException("Game2048ArenaV2ActionPass.kind: invalid tag");
+    }
+    return Game2048ArenaV2ActionPass();
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {"kind": "pass"};
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is Game2048ArenaV2ActionPass;
+
+  @override
+  int get hashCode => Object.hashAll([]);
+}
+
+final class Game2048ArenaV2ActionBid implements Game2048ArenaV2Action {
+  Game2048ArenaV2ActionBid({required this.suit, required this.amount});
+
+  factory Game2048ArenaV2ActionBid.fromJson(Map<String, dynamic> json) {
+    const path = "Game2048ArenaV2ActionBid";
+    _payloadObjectBounds(
+      json,
+      path,
+      const <String>{"kind", "suit", "amount"},
+      true,
+      null,
+      null,
+    );
+    if (json["kind"] != "bid") {
+      throw FormatException("Game2048ArenaV2ActionBid.kind: invalid tag");
+    }
+    return Game2048ArenaV2ActionBid(
+      suit: _payloadStringBounds(
+        _payloadString(
+          _payloadRequired(json, "suit", "$path.suit"),
+          "$path.suit",
+        ),
+        "$path.suit",
+        null,
+        null,
+        "^[A-Z]+\$",
+      ),
+      amount: _payloadNumberBounds(
+        _payloadNum(
+          _payloadRequired(json, "amount", "$path.amount"),
+          "$path.amount",
+        ),
+        "$path.amount",
+        null,
+        null,
+        null,
+        null,
+        0.07,
       ),
     );
   }
 
-  final bool pass;
+  final String suit;
 
-  Map<String, dynamic> toJson() => {"pass": pass};
+  final num amount;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    "kind": "bid",
+    "suit": suit,
+    "amount": amount,
+  };
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Game2048ArenaV2Action && _payloadEquals(pass, other.pass);
+      other is Game2048ArenaV2ActionBid &&
+          _payloadEquals(suit, other.suit) &&
+          _payloadEquals(amount, other.amount);
 
   @override
-  int get hashCode => Object.hashAll([_payloadHash(pass)]);
+  int get hashCode =>
+      Object.hashAll([_payloadHash(suit), _payloadHash(amount)]);
+}
+
+sealed class Game2048ArenaV2Action {
+  factory Game2048ArenaV2Action.fromJson(Map<String, dynamic> json) {
+    return switch (json["kind"]) {
+      "pass" => Game2048ArenaV2ActionPass.fromJson(json),
+      "bid" => Game2048ArenaV2ActionBid.fromJson(json),
+      _ => throw FormatException("Game2048ArenaV2Action.kind: unknown variant"),
+    };
+  }
+
+  Map<String, dynamic> toJson();
 }
 
 final class Game2048ArenaV2Config {
@@ -833,6 +938,7 @@ final class Game2048ArenaV2Config {
       null,
       null,
     );
+
     return Game2048ArenaV2Config(
       boardSize: _payloadNumberBounds(
         _payloadInt(
@@ -840,6 +946,7 @@ final class Game2048ArenaV2Config {
           "$path.board-size",
         ),
         "$path.board-size",
+        null,
         null,
         null,
         null,

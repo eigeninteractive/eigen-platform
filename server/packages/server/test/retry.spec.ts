@@ -4,7 +4,8 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { isTransientD1Error, withRetry } from "../src/index.js";
+import { isTransientD1Error } from "../src/d1/errors.js";
+import { withRetry } from "../src/retry.js";
 
 /** No real delays: resolve immediately so the backoff schedule is exercised
  * without wall-clock waits. */

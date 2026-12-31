@@ -26,17 +26,17 @@ Each deployment has its own [Better Auth tables](./identity.md) for users,
 provider accounts, sessions, verification and rate limits. `player_identity`
 binds a login to one Eigen player. The game-facing tables use that player ID.
 
-| Table                  | Purpose                                                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `users`                | Identity, keyed by player ID (stable across guest→permanent upgrade). Merged users + profile. `avatar_url` defaults to the provider photo.                                                             |
-| `games`                | The summary/read-model row (timing, rated, pool, status, outcomes, short_code, `origin` (`online` or `local`, immutable), `seq`, `finish_id`, `finished_at`, a nullable `archived_at` cold-tier seam). |
-| `participants`         | The roster join table: one row per seat, the indexed access path for "games of user X". A display mirror of the DO roster.                                                                             |
-| `game_finishes`        | One row per finished game, appended by the finish apply: an AUTOINCREMENT `seq` and the game it belongs to. The order finishes committed in, and the history sync cursor.                              |
-| `relationships`        | Friend edges in canonical pair order.                                                                                                                                                                  |
-| `bots`                 | The [bot registry](./bots.md): `type` ∈ engine/external/local, `webhook_url` for external, capabilities `config`. CHECK-enforced.                                                                      |
-| `player_ratings`       | Per-identity per-pool OpenSkill rating + a `revision` CAS counter.                                                                                                                                     |
-| `rating_history`       | Immutable per-game rating log, unique per (game, identity), carrying `finish_id`.                                                                                                                      |
-| `device_installations` | FCM push targets keyed by Firebase Installation ID (FID).                                                                                                                                              |
+| Table                  | Purpose                                                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                | Identity, keyed by player ID (stable across guest→permanent upgrade). Merged users + profile. `avatar_url` defaults to the provider photo.                                                |
+| `games`                | The summary/read-model row (timing, rated, pool, status, outcomes, short_code, `origin` (`online` or `local`, immutable), `seq`, `finish_id`, `finished_at`, `roster_seq`, `checked_at`). |
+| `participants`         | The roster join table: one row per seat, the indexed access path for "games of user X". A display mirror of the DO roster.                                                                |
+| `game_finishes`        | One row per finished game, appended by the finish apply: an AUTOINCREMENT `seq` and the game it belongs to. The order finishes committed in, and the history sync cursor.                 |
+| `relationships`        | Friend edges in canonical pair order.                                                                                                                                                     |
+| `bots`                 | The [bot registry](./bots.md): `type` ∈ engine/external/local, `webhook_url` for external, capabilities `config`. CHECK-enforced.                                                         |
+| `player_ratings`       | Per-identity per-pool OpenSkill rating + a `revision` CAS counter.                                                                                                                        |
+| `rating_history`       | Immutable per-game rating log, unique per (game, identity), carrying `finish_id`.                                                                                                         |
+| `device_installations` | FCM push targets keyed by Firebase Installation ID (FID).                                                                                                                                 |
 
 Deleting an authentication user cascades to its credentials, sessions and
 binding. The [account lifecycle](./account-lifecycle.md) explicitly removes
@@ -46,15 +46,15 @@ Because `games` and `participants` are mirrors written after the DO's own commit
 they can lag it. To read both stores at once and see any disagreement between
 them, see [Debugging a live game](../build-a-game/debugging.md).
 
-### Two numbers that order the mirror
+### Ordering the mirror
 
-Mirror writes are dispatched without being awaited and retried, so two writes
-for one game can reach D1 in either order. Each carries `seq`, the game's own
-counter in its Durable Object, and lands only when the row is not already
-newer. Without that, a retried older write could put a finished game back to
-whose-turn-it-was.
+The Durable Object assigns each change a sequence number. D1 tracks the
+summary and roster separately with `seq` and `roster_seq`. If the start
+summary arrives before the last join, the join can still fill the missing
+seat without returning the game to the lobby. A finish writes the full
+roster in the same batch as the result.
 
-The second number is a row in `game_finishes`, appended inside the batch that
+The history cursor is a row in `game_finishes`, appended inside the batch that
 records a finish and under the same guard, so the number SQLite assigns follows
 the order finishes commit in. It is what a device syncs history by. `finished_at`
 cannot be: the instant is chosen before the write commits, and finishes commit
@@ -122,15 +122,5 @@ and finished-game replay are literally the same endpoint; the only difference is
 that a finished game's frames were compacted away, so replay re-projects from the
 immutable `transitions` instead of reading the drained `frames` table.
 
-Replay reads go through a one-method **`HistoryStore` seam**. V1 ships exactly one
-implementation (the DO range-fetch) and no dispatch logic, but the seam is real:
-a future cold tier can add an R2-backed implementation and a
-"DO-if-present-else-R2" composition behind the same interface, and the replay
-route never changes. Three more seams are already in place for that cold tier: a
-store-agnostic replay contract, the field-for-field frozen-blob shape the
-compaction already leaves behind, and a nullable `archived_at` column on the
-games row that v1 never touches. History _lists_ (as opposed to a single game's
-replay) always read D1 summaries.
-
-The free runway before any of that matters is ~125k–250k finished games in the
-account-wide 5 GB DO SQLite quota.
+History lists read D1 summaries. The Durable Object serves replay pages
+directly from its transition log.

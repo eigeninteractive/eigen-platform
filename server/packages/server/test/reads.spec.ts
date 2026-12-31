@@ -10,10 +10,10 @@
 
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { createGame } from "../src/d1/apply.js";
 import { orm } from "../src/d1/orm.js";
 import { readGame, readGameByCode } from "../src/d1/reads.js";
 import { users } from "../src/d1/schema.js";
-import { createGame } from "../src/index.js";
 import { userRow } from "./factories.js";
 
 const db = orm(env.DB);

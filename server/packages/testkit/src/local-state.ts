@@ -101,7 +101,6 @@ export interface LocalGameRow {
   outcomes: unknown;
   finishId: string | null;
   finishedAt: number | null;
-  archivedAt: number | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -536,7 +535,6 @@ function toGameRow(row: Record<string, unknown>): LocalGameRow {
     outcomes: json(row.outcomes),
     finishId: (row.finish_id as string | null) ?? null,
     finishedAt: (row.finished_at as number | null) ?? null,
-    archivedAt: (row.archived_at as number | null) ?? null,
     createdAt: row.created_at as number,
     updatedAt: row.updated_at as number,
   };

@@ -184,8 +184,26 @@ void main() {
     expect(v2.board.config.boardSize, 4);
     expect(v2.board.transition!.from.observation.turn, 6);
     expect(v2.board.frame.observation.turn, 7);
-    await v2.board.onAction(Game2048ArenaV2Action(pass: true));
-    expect(submitted, {'pass': true});
+    await v2.board.onAction(Game2048ArenaV2ActionPass());
+    expect(submitted, {'kind': 'pass'});
+  });
+
+  test('tagged actions round-trip and enforce variant constraints', () {
+    final wire = {'kind': 'bid', 'suit': 'S', 'amount': 2.03};
+    final bid = Game2048ArenaV2Action.fromJson(wire);
+    expect(bid, isA<Game2048ArenaV2ActionBid>());
+    expect(bid.toJson(), wire);
+    for (final invalid in [
+      {'kind': 'unknown'},
+      {...wire, 'suit': 's'},
+      {...wire, 'amount': 2.04},
+      {...wire, 'kind': 'pass'},
+    ]) {
+      expect(
+        () => Game2048ArenaV2Action.fromJson(invalid),
+        throwsFormatException,
+      );
+    }
   });
 
   test('required nullable fields distinguish absence from explicit null', () {

@@ -34,7 +34,7 @@ const KEY = "plan-change";
 
 const catalog: CommerceCatalog = {
   free: {},
-  entitlements: [{ key: "pro", permissions: [{ kind: "analysis.use" }] }, { key: "archive", permissions: [{ kind: "replay.read" }] }, { key: "supporter" }],
+  entitlements: [{ key: "pro", permissions: [{ kind: "game.create.rated" }] }, { key: "archive", permissions: [{ kind: "replay.read" }] }, { key: "supporter" }],
   offers: [
     // Two base plans of one Play subscription product: the reference is what
     // tells them apart, and the yearly plan grants more.
@@ -153,7 +153,7 @@ describe("a catalog that changes under existing purchases", () => {
     const snapshot = await access(accountId, next);
     expect(snapshot.entitlements.map((item) => item.key)).toEqual(["pro"]);
     expect(snapshot.permissions).not.toContainEqual({ kind: "replay.read" });
-    expect(snapshot.permissions).toContainEqual({ kind: "analysis.use" });
+    expect(snapshot.permissions).toContainEqual({ kind: "game.create.rated" });
   });
 
   it("grants an entitlement's new permissions to purchases made before the change", async () => {
@@ -163,7 +163,7 @@ describe("a catalog that changes under existing purchases", () => {
     const next: CommerceCatalog = { ...catalog, entitlements: catalog.entitlements.map((item) => (item.key === "pro" ? { key: "pro", permissions: [{ kind: "replay.read" }] } : item)) };
     const snapshot = await access(accountId, next);
     expect(snapshot.permissions).toContainEqual({ kind: "replay.read" });
-    expect(snapshot.permissions).not.toContainEqual({ kind: "analysis.use" });
+    expect(snapshot.permissions).not.toContainEqual({ kind: "game.create.rated" });
   });
 });
 

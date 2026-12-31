@@ -2,7 +2,7 @@
 
 sidebar_position: 9
 title: Monetization
-description: Add one-time products, subscriptions, cosmetics, shared variants, AI, analysis, or optional commercial limits without putting provider state in game rules.
+description: Add one-time products, subscriptions, cosmetics, shared variants, bots, or optional commercial limits without putting provider state in game rules.
 ---
 
 # Monetization
@@ -42,7 +42,7 @@ content resources such as `chess_variant/misere`.
 ## Configure the Worker
 
 Pass a `commerce` block to `createEngine`. This example has unrestricted human
-play, a permanent cosmetic/variant product, and a subscription for analysis:
+play, a permanent cosmetic/variant product, and a subscription for advanced bots.
 
 ```ts
 import { createEngine } from "@eigeninteractive/server";
@@ -99,13 +99,10 @@ export default createEngine({
 				},
 				{
 					key: "pro",
-					permissions: [
-						{ kind: "bot.use", tier: "advanced" },
-						{ kind: "analysis.use" },
-					],
+					permissions: [{ kind: "bot.use", tier: "advanced" }],
 					limits: [
 						{
-							metric: "analysis.run.success",
+							metric: "bot.game.success",
 							maximum: 100,
 							period: { kind: "subscriptionPeriod" },
 						},
@@ -127,7 +124,7 @@ export default createEngine({
 				{
 					key: "pro_monthly",
 					name: "Pro",
-					description: "AI and analysis services.",
+					description: "Advanced bot access.",
 					kind: "subscription",
 					entitlements: ["pro"],
 					providerReferences: {
@@ -225,8 +222,7 @@ type EngineAccessCapability =
 	| { kind: "game.create.rated" }
 	| { kind: "bot.use"; tier: string }
 	| { kind: "content.use"; collection: string; id: string }
-	| { kind: "replay.read" }
-	| { kind: "analysis.use"; analysisType?: string };
+	| { kind: "replay.read" };
 ```
 
 The structured create and join capabilities are deliberately explicit. A grant
@@ -351,22 +347,14 @@ period; it is valid only on an entitlement sold by a subscription offer.
 
 The supported metrics are:
 
-| Metric                 | Meaning                                                                 | Compatible period                             |
-| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
-| `game.create.success`  | Successfully created online games across all access modes               | calendar month, subscription period, lifetime |
-| `games.openCreated`    | Online games this account created that remain waiting, ready, or active | concurrent                                    |
-| `bot.game.success`     | Successfully created online games containing bots                       | calendar month, subscription period, lifetime |
-| `analysis.run.success` | Successfully completed analysis operations                              | calendar month, subscription period, lifetime |
+| Metric                | Meaning                                                                 | Compatible period                             |
+| --------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
+| `game.create.success` | Successfully created online games across all access modes               | calendar month, subscription period, lifetime |
+| `games.openCreated`   | Online games this account created that remain waiting, ready, or active | concurrent                                    |
+| `bot.game.success`    | Successfully created online games containing bots                       | calendar month, subscription period, lifetime |
 
 Every metric counts online play. A game played offline is outside commerce
 entirely; see [Offline play is not priced](#offline-play-is-not-priced).
-
-`analysis.use` and `analysis.run.success` are reserved parts of the closed
-engine vocabulary, but the current core does not yet expose a game-agnostic
-analysis execution route. Declaring them exposes access state; it does not make
-a custom game route enforce or meter itself. Keep paid analysis behind an
-engine-owned integration that checks the capability and records successful
-usage atomically before shipping it.
 
 For the same metric, permissions and content are unioned, numeric maxima use the
 greatest active value, and `noCommercialLimit` wins while its grant is active.
@@ -720,6 +708,11 @@ provider evidence, and settles provider delivery only after verification. A
 `HostedStorefront` opens a checkout URL the Worker created and reports what
 came back through the return URL; it settles nothing, because the provider
 already took the money.
+
+The Flutter commerce service keeps a checkout operation ID per account,
+provider, offer and return URL until it obtains a checkout URL or receives a
+definitive refusal. Within that service, retrying an uncertain response
+reuses the ID even for repeatable offers. A new purchase gets a new ID.
 
 The Worker reserves one hosted checkout for each account and non-repeatable
 offer before calling the storefront. A second request on the same storefront

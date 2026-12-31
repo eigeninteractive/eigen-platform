@@ -17,9 +17,9 @@ import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { createGame } from "../src/d1/apply.js";
 import { orm } from "../src/d1/orm.js";
 import { bots, games, playerRatings, ratingHistory } from "../src/d1/schema.js";
-import { createGame } from "../src/index.js";
 import { testBearer as bearer, testMutationHeaders as mutationHeaders, withCreationId } from "../src/testing.js";
 import { LEAK_SENTINEL, pushLog } from "./worker.js";
 

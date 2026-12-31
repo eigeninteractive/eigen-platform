@@ -27,14 +27,43 @@
           ]
         },
         "action": {
-          "type": "object",
-          "properties": {
-            "pass": {
-              "type": "boolean"
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "pass"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "bid"
+                },
+                "suit": {
+                  "type": "string",
+                  "pattern": "^[A-Z]+$"
+                },
+                "amount": {
+                  "type": "number",
+                  "multipleOf": 0.07
+                }
+              },
+              "required": [
+                "kind",
+                "suit",
+                "amount"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "pass"
           ]
         },
         "config": {

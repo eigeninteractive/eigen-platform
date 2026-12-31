@@ -25,8 +25,6 @@ class AccessCapability {
     this.collection,
 
     this.id,
-
-    this.analysisType,
   });
 
   @JsonKey(
@@ -54,9 +52,6 @@ class AccessCapability {
   @JsonKey(name: r'id', required: false, includeIfNull: false)
   final String? id;
 
-  @JsonKey(name: r'analysisType', required: false, includeIfNull: false)
-  final String? analysisType;
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -65,8 +60,7 @@ class AccessCapability {
           other.access == access &&
           other.tier == tier &&
           other.collection == collection &&
-          other.id == id &&
-          other.analysisType == analysisType;
+          other.id == id;
 
   @override
   int get hashCode =>
@@ -74,8 +68,7 @@ class AccessCapability {
       access.hashCode +
       tier.hashCode +
       collection.hashCode +
-      id.hashCode +
-      analysisType.hashCode;
+      id.hashCode;
 
   factory AccessCapability.fromJson(Map<String, dynamic> json) =>
       _$AccessCapabilityFromJson(json);
@@ -103,8 +96,6 @@ enum AccessCapabilityKindEnum {
   contentPeriodUse(r'content.use'),
   @JsonValue(r'replay.read')
   replayPeriodRead(r'replay.read'),
-  @JsonValue(r'analysis.use')
-  analysisPeriodUse(r'analysis.use'),
   @JsonValue(r'unknown_default_open_api')
   unknownDefaultOpenApi(r'unknown_default_open_api');
 

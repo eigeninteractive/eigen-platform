@@ -1644,7 +1644,7 @@ them as animation only when it has the frame's predecessor, and as static
 function assertPortableSchema(schema, label): void;
 ```
 
-Defined in: [server/packages/rules/src/portable-schema.ts:175](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L175)
+Defined in: [server/packages/rules/src/portable-schema.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L184)
 
 Throw [PortableSchemaError](#portableschemaerror) unless `schema` is inside the profile.
 

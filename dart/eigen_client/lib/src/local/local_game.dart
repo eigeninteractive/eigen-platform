@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:uuid/uuid.dart';
+
 import 'package:eigen_api/eigen_api.dart';
 
 import 'local_kernel.dart';
@@ -215,21 +217,7 @@ TransitionCause<Object?> causeOf(
 
 /// A fresh game id: a random UUID the device mints, which the server adopts
 /// verbatim when the game is imported.
-///
-/// Version 4, variant 1, which is what makes the id unguessable and collision
-/// -free without a server round trip. Pass a [Random] only in a test; the
-/// default is cryptographically secure.
-String newLocalGameId([Random? random]) {
-  final source = random ?? Random.secure();
-  final bytes = List<int>.generate(16, (_) => source.nextInt(256));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  String hex(int start, int end) => [
-    for (var index = start; index < end; index++)
-      bytes[index].toRadixString(16).padLeft(2, '0'),
-  ].join();
-  return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
-}
+String newLocalGameId() => const Uuid().v4();
 
 /// A fresh base RNG seed: 128 random bits, hex-encoded, exactly like the
 /// kernel's `randomSeed()`.
@@ -237,8 +225,8 @@ String newLocalGameId([Random? random]) {
 /// The whole randomness of the game derives from it, so it is minted once,
 /// stored with the game, and sent to the server on import rather than
 /// regenerated there.
-String newLocalSeed([Random? random]) {
-  final source = random ?? Random.secure();
+String newLocalSeed() {
+  final source = Random.secure();
   return [
     for (var index = 0; index < 16; index++)
       source.nextInt(256).toRadixString(16).padLeft(2, '0'),

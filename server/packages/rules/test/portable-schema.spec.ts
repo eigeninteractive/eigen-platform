@@ -15,6 +15,15 @@ const draft = "https://json-schema.org/draft/2020-12/schema";
 const object = (properties: Record<string, unknown>) => ({ $schema: draft, type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 
 describe("accepted forms", () => {
+  it("accepts a tagged union only when the wire tag picks exactly one branch", () => {
+    const pass = object({ kind: { type: "string", const: "pass" } });
+    const bid = object({ kind: { type: "string", const: "bid" }, amount: { type: "number", multipleOf: 0.07 } });
+    expect(portableSchemaViolations({ oneOf: [pass, bid] })).toEqual([]);
+    for (const invalid of [pass, { ...bid, required: [] }, object({})]) {
+      expect(portableSchemaViolations({ oneOf: [pass, invalid] }).map((v) => v.pointer)).toEqual(["/oneOf"]);
+    }
+  });
+
   it("accepts a closed object of scalars", () => {
     expect(portableSchemaViolations(object({ round: { type: "integer", minimum: 1 } }))).toEqual([]);
   });

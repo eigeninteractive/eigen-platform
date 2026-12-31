@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:eigen_api/eigen_api.dart';
 
 import '../api/engine_call.dart';
+import '../api/engine_exception.dart';
 import '../api/game_socket.dart';
 import '../api/games_page.dart';
 import '../domain/operation_identity.dart';
@@ -15,35 +16,11 @@ const lobbyPageSize = 50;
 /// Number of games shown in the replay list on a player's profile.
 const profileGamesPageSize = 10;
 
-void _validateGapFrames(
-  List<Frame> frames, {
-  required int from,
-  required int to,
-}) {
-  final expectedCount = to - from + 1;
-  if (frames.length != expectedCount) {
-    throw StateError(
-      'Incomplete frame gap: expected $expectedCount frames for $from..$to, '
-      'received ${frames.length}',
-    );
-  }
-  for (var offset = 0; offset < frames.length; offset++) {
-    final expectedVersion = from + offset;
-    if (frames[offset].version != expectedVersion) {
-      throw StateError(
-        'Invalid frame gap: expected version $expectedVersion, '
-        'received ${frames[offset].version}',
-      );
-    }
-  }
-}
-
 /// Everything a client does to a game: discovery, the waiting room, moves, and
 /// the live frame feed.
 ///
 /// Commands all travel over HTTP even while a socket is open - the socket is a
-/// one-way feed. That is what makes a command's outcome unambiguous: it is the
-/// HTTP status, not something to correlate against a later broadcast.
+/// one-way feed. A lost response triggers a read, never an automatic resend.
 class GameRepository {
   GameRepository(Dio http, this._socket)
     : _api = GamesApi(http),
@@ -63,6 +40,25 @@ class GameRepository {
       listener(session);
     }
     return session;
+  }
+
+  Future<T> _command<T>(
+    String gameId,
+    Future<Response<T>> Function() send,
+  ) async {
+    try {
+      return await engineData(send);
+    } catch (error) {
+      if (error is! EngineException || !error.isRejection) {
+        try {
+          await getSession(gameId);
+        } catch (_) {
+          // A failed refresh must not replace the original command error.
+          // The live feed will resynchronize on reconnect.
+        }
+      }
+      rethrow;
+    }
   }
 
   Future<T> _receiveBody<T>(
@@ -230,7 +226,8 @@ class GameRepository {
     String gameId, {
     required int clientSchemaVersion,
   }) async {
-    final body = await engineData(
+    final body = await _command(
+      gameId,
       () => _api.joinGame(
         gameId: gameId,
         join: Join(clientSchemaVersion: clientSchemaVersion),
@@ -260,19 +257,20 @@ class GameRepository {
 
   /// Gives up a seat before the game starts. The creator cancels instead.
   Future<Session> leaveGame(String gameId) async {
-    final body = await engineData(() => _api.leaveGame(gameId: gameId));
+    final body = await _command(gameId, () => _api.leaveGame(gameId: gameId));
     return _receive(body.session);
   }
 
   /// Abandons a game that has not started. Creator only.
   Future<Session> cancelGame(String gameId) async {
-    final body = await engineData(() => _api.cancelGame(gameId: gameId));
+    final body = await _command(gameId, () => _api.cancelGame(gameId: gameId));
     return _receive(body.session);
   }
 
   /// Seats a bot alongside the humans. Creator only, pre-start.
   Future<Session> addBot(String gameId, {required String botId}) async {
-    final body = await engineData(
+    final body = await _command(
+      gameId,
       () => _api.addBot(
         gameId: gameId,
         addBot: AddBot(botId: botId),
@@ -287,7 +285,7 @@ class GameRepository {
   /// the same transition over its own socket, since a start has no single acting
   /// seat.
   Future<Session> startGame(String gameId) async {
-    final body = await engineData(() => _api.startGame(gameId: gameId));
+    final body = await _command(gameId, () => _api.startGame(gameId: gameId));
     return _receive(body.session);
   }
 
@@ -423,7 +421,8 @@ class GameRepository {
     required Object? data,
   }) async {
     return _receiveBody(
-      engineData(
+      _command(
+        gameId,
         () => _api.submitAction(
           gameId: gameId,
           action: Action(
@@ -443,7 +442,8 @@ class GameRepository {
     required int seat,
   }) async {
     return _receiveBody(
-      engineData(
+      _command(
+        gameId,
         () => _api.forfeitGame(
           gameId: gameId,
           forfeit: Forfeit(seat: seat),
@@ -457,11 +457,35 @@ class GameRepository {
   ///
   /// Backs both gap recovery and replay. A non-participant may read a finished
   /// public game, which is what makes spectating a replay possible.
-  Future<List<Frame>> getFrames(String gameId, {int from = 0, int? to}) async {
-    final body = await engineData(
-      () => _api.getFrames(gameId: gameId, from: from, to: to),
-    );
-    return body.frames;
+  Future<List<Frame>> getFrames(
+    String gameId, {
+    int from = 0,
+    int? to,
+    bool replay = false,
+  }) async {
+    final frames = <Frame>[];
+    var next = from;
+    // Pin the end on the first response. The server controls page size.
+    while (to == null || next <= to) {
+      final page = await engineData(
+        () => _api.getFrames(gameId: gameId, from: next, to: to),
+      );
+      if (replay && (!page.finalized || page.latestVersion == null)) {
+        throw StateError('Replay is not final yet.');
+      }
+      to ??= page.latestVersion ?? -1;
+      if (next <= to && page.frames.isEmpty) {
+        throw StateError('Incomplete frame range at version $next.');
+      }
+      for (final frame in page.frames) {
+        if (frame.version != next || next > to) {
+          throw StateError('Expected frame $next, received ${frame.version}.');
+        }
+        frames.add(frame);
+        next++;
+      }
+    }
+    return frames;
   }
 
   // ── The live feed ──────────────────────────────────────────────────────────
@@ -533,7 +557,6 @@ class GameRepository {
         final gapFrom = from + 1;
         final gapTo = to - 1;
         final gaps = await getFrames(gameId, from: gapFrom, to: gapTo);
-        _validateGapFrames(gaps, from: gapFrom, to: gapTo);
         for (final gap in gaps) {
           if (cancelled) return;
           final latest = held;

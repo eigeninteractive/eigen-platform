@@ -208,7 +208,7 @@ void main() {
     schemas['action'] = <String, dynamic>{
       'type': 'object',
       'properties': <String, dynamic>{
-        'code': <String, dynamic>{'type': 'string', 'pattern': r'^[A-Z]+$'},
+        'code': <String, dynamic>{'type': 'string', 'format': 'email'},
       },
     };
 

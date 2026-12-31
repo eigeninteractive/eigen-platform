@@ -35,16 +35,6 @@ void main() {
     expect(bank(2), const Duration(seconds: 7));
   });
 
-  test('parses an RFC 1123 date', () {
-    check(HttpDate.tryParse('Sun, 06 Nov 1994 08:49:37 GMT'))
-        .equals(DateTime.utc(1994, 11, 6, 8, 49, 37));
-  });
-
-  test('rejects anything else rather than guessing', () {
-    check(HttpDate.tryParse('not a date')).isNull;
-    check(HttpDate.tryParse('Sun, 06 Xyz 1994 08:49:37 GMT')).isNull;
-  });
-
   test('reads as the device clock until a response arrives', () {
     final clock = ServerClock();
     check(clock.offset).equals(Duration.zero);
