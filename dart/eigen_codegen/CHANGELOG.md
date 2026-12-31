@@ -1,4 +1,9 @@
 # Changelog
+## [Unreleased]
+### Changed
+- Generate typed board contexts and fixed creation policies from each version of the game contract. Regenerate with the matching eigen\_flutter release.
+- BREAKING: Generated libraries require a Flutter API with generic GameContentContext and versioned timingOptions.
+
 ## [0.3.0] - 2026-12-29
 ### Changed
 - Require Dart 3.14 for payload generation.
@@ -27,6 +32,7 @@ deterministic across newer SDK releases.
 - Initial package: extract the contract payload generator and CLI from
 `eigen_flutter`.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.3.0...HEAD
 [0.3.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.2.0...eigen_codegen-v0.3.0
 [0.2.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.1.3...eigen_codegen-v0.2.0
 [0.1.3]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.1.2...eigen_codegen-v0.1.3

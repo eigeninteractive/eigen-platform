@@ -5,7 +5,7 @@
  * illegal moves.
  */
 
-import type { Envelope, GamePayloadSchema, GameRules, JsonObject, OutcomeEntry } from "@eigeninteractive/rules";
+import type { GamePayloadSchema, GameRules, JsonObject, OutcomeEntry } from "@eigeninteractive/rules";
 import { IllegalMoveError, passthroughObservation } from "@eigeninteractive/rules";
 import type { GameRow, Seat, StateRow } from "../src/commit.js";
 
@@ -59,25 +59,16 @@ export const turnRules: GameRules = {
     action: schemaOf<TurnAction>((v) => isObject(v) && typeof v.add === "number"),
     config: schemaOf<TurnConfig>((v) => isObject(v) && typeof v.target === "number"),
   },
-  initialState: () => ({ state: { count: 0 }, pendingPlayers: [0] }),
-  applyAction: ({ state, data, playerIndex, pending }) => {
+  initialState: () => ({ state: { count: 0 }, next: { required: [0] } }),
+  applyAction: ({ state, data, playerIndex }) => {
     const { add, boost } = data as TurnAction;
     if (add < 1 || add > 3) throw new IllegalMoveError("add must be 1-3");
     const count = (state as TurnState).count + add;
-    const envelope: Envelope = {
-      state: { count },
-      pendingPlayers: [(playerIndex + 1) % 2],
-    };
-    if (boost) envelope.turnSeconds = 5;
-    if (count >= 10) {
-      envelope.pendingPlayers = [];
-      envelope.outcome = winLoss(playerIndex, (playerIndex + 1) % 2);
-    }
-    void pending;
-    return envelope;
+    return count >= 10 ? { state: { count }, outcome: winLoss(playerIndex, (playerIndex + 1) % 2) } : { state: { count }, next: { required: [(playerIndex + 1) % 2], ...(boost ? { seconds: 5 } : {}) } };
   },
-  applyLifecycle: ({ state, pending, type, data }) => {
-    if (type === "timeout") {
+  applyLifecycle: ({ state, data }) => {
+    if (data.type === "timeout") {
+      const pending = data.expired;
       const outcome: OutcomeEntry[] =
         pending.length === 2
           ? [
@@ -85,12 +76,11 @@ export const turnRules: GameRules = {
               { playerIndex: 1, result: "draw", placement: 1, teamIndex: 1 },
             ]
           : winLoss((pending[0] + 1) % 2, pending[0]);
-      return { state, pendingPlayers: [], outcome };
+      return { state, outcome };
     }
-    const loser = (data as { playerIndex: number }).playerIndex;
+    const loser = data.playerIndex;
     return {
       state,
-      pendingPlayers: [],
       outcome: winLoss((loser + 1) % 2, loser),
     };
   },
@@ -112,6 +102,7 @@ export const NOW = 1_800_000_000_000;
 
 export function makeGame(overrides: Partial<GameRow> = {}): GameRow {
   return {
+    origin: "online",
     status: "active",
     schemaVersion: 1,
     config: { target: 10 } as JsonObject,
@@ -133,6 +124,8 @@ export function makeState(overrides: Partial<StateRow> = {}): StateRow {
     deadline: null,
     playerTimes: null,
     turnStartedAt: null,
+    optional: [],
+    decisionVersion: 0,
     ...overrides,
   };
 }

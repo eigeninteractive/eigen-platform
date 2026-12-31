@@ -18,7 +18,7 @@ class RpsBoard extends StatefulWidget {
   const RpsBoard({super.key, required this.context, required this.rules});
 
   /// Everything infra hands a game for this frame.
-  final GameContentContext context;
+  final RpsV1Context context;
 
   /// The rules unit that built this widget, so legality is asked of the one
   /// place a shared fixture can hold to account rather than re-decided here.
@@ -54,8 +54,8 @@ class _RpsBoardState extends State<RpsBoard> {
   Future<void> _throw(RpsV1Move move) async {
     final ctx = widget.context;
     final seat = ctx.mySeat.indexOrNull;
-    final obs = ctx.frame.observation! as RpsV1Observation;
-    final config = ctx.config as RpsV1Config;
+    final obs = ctx.frame.observation;
+    final config = ctx.config;
     final action = RpsV1Action(move: move);
 
     // Ask the rules unit, not this widget. The same check runs server-side in
@@ -63,6 +63,7 @@ class _RpsBoardState extends State<RpsBoard> {
     // what lets a fixture prove the two agree.
     final legal =
         seat != null &&
+        ctx.canAct &&
         widget.rules.isValidAction(
           obs: obs,
           pending: ctx.frame.pendingPlayers,
@@ -76,12 +77,10 @@ class _RpsBoardState extends State<RpsBoard> {
     }
 
     setState(() => _submitting = move);
-    final result = await ctx.onAction(action.toJson());
+    final result = await ctx.onAction(action);
     if (!mounted) return;
-    // `committed` needs no handling: the confirming frame is guaranteed to be
-    // the next one this seat receives, and `didUpdateWidget` clears the guess
-    // when it lands. The other two mean no frame is coming for this tap, so
-    // the buttons have to come back; infra has already shown the player why.
+    // Another response can arrive before ours. Any new frame clears
+    // the guess above. A failed submit also clears it without a frame.
     if (result != ActionSubmitResult.committed) {
       setState(() => _submitting = null);
     }
@@ -90,8 +89,8 @@ class _RpsBoardState extends State<RpsBoard> {
   @override
   Widget build(BuildContext context) {
     final ctx = widget.context;
-    final obs = ctx.frame.observation! as RpsV1Observation;
-    final config = ctx.config as RpsV1Config;
+    final obs = ctx.frame.observation;
+    final config = ctx.config;
     final seat = ctx.mySeat.indexOrNull;
 
     return Padding(
@@ -123,10 +122,8 @@ class _RpsBoardState extends State<RpsBoard> {
             // backstop rather than the mechanism.
             enabled:
                 seat != null &&
-                !ctx.isReplay &&
-                !ctx.actionPending &&
+                ctx.canAct &&
                 _submitting == null &&
-                ctx.frame.pendingPlayers.contains(seat) &&
                 !obs.committedBy(seat),
             chosen: _submitting ?? obs.yourMove,
             onThrow: _throw,

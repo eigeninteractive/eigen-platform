@@ -178,7 +178,7 @@ gameId. Idempotent; `cancel` shares the teardown for its live path.
 alarm(): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:951](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L951)
+Defined in: [server/packages/server/src/do/game-do.ts:958](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L958)
 
 A timeout is derived from committed state, not submitted, so it carries no
 caller identity. It is idempotent because the kernel abstains once the state it was derived from
@@ -221,7 +221,7 @@ subclass picks the D1 database off its own Env.
 fetch(request): Promise<Response>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:965](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L965)
+Defined in: [server/packages/server/src/do/game-do.ts:972](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L972)
 
 The worker routes the upgrade here after authenticating; the principal
 header is worker-set (never client-supplied; the worker strips inbound
@@ -275,7 +275,7 @@ fake exported by `@eigeninteractive/server/testing`.
 frames(args): Promise<FrameMessage[]>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1156](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1156)
+Defined in: [server/packages/server/src/do/game-do.ts:1161](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1161)
 
 Project a version range for one seat (null = public viewer, replay
 only). Live rows serve the stored frame; compacted/ratings rows
@@ -409,7 +409,7 @@ already committed and permanent.
 reconcile(gameId): Promise<ReconcileReport>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:915](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L915)
+Defined in: [server/packages/server/src/do/game-do.ts:922](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L922)
 
 Re-derive D1's read model from this object's committed state, and finish any
 post-commit work that never landed.
@@ -456,7 +456,7 @@ already matches.
 session(gameId, userId): Promise<SessionSnapshot | null>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:988](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L988)
+Defined in: [server/packages/server/src/do/game-do.ts:995](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L995)
 
 The snapshot over RPC, for the HTTP paths that have no socket.
 
@@ -481,7 +481,7 @@ The snapshot over RPC, for the HTTP paths that have no socket.
 webSocketClose(): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1001](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1001)
+Defined in: [server/packages/server/src/do/game-do.ts:1008](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1008)
 
 ###### Returns
 
@@ -497,7 +497,7 @@ Defined in: [server/packages/server/src/do/game-do.ts:1001](https://github.com/e
 webSocketError(_ws, error): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1007](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1007)
+Defined in: [server/packages/server/src/do/game-do.ts:1014](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1014)
 
 ###### Parameters
 
@@ -520,7 +520,7 @@ Defined in: [server/packages/server/src/do/game-do.ts:1007](https://github.com/e
 webSocketMessage(ws): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:993](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L993)
+Defined in: [server/packages/server/src/do/game-do.ts:1000](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1000)
 
 ###### Parameters
 
@@ -1524,7 +1524,7 @@ Defined in: [server/packages/server/src/d1/apply.ts:386](https://github.com/eige
 ##### origin
 
 ```ts
-origin: GameOrigin;
+origin: "online" | "local";
 ```
 
 Defined in: [server/packages/server/src/d1/apply.ts:369](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/d1/apply.ts#L369)
@@ -1977,6 +1977,14 @@ only on the post-finish ratings transition.
 
 #### Properties
 
+##### canReact
+
+```ts
+canReact: boolean;
+```
+
+Defined in: [server/packages/server/src/protocol.ts:209](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L209)
+
 ##### data
 
 ```ts
@@ -1991,7 +1999,7 @@ Defined in: [server/packages/server/src/protocol.ts:207](https://github.com/eige
 deadline: number | null;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:210](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L210)
+Defined in: [server/packages/server/src/protocol.ts:212](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L212)
 
 The true client-facing deadline (grace is display-only there).
 
@@ -2001,7 +2009,7 @@ The true client-facing deadline (grace is display-only there).
 outcomes?: OutcomeEntry[];
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:212](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L212)
+Defined in: [server/packages/server/src/protocol.ts:214](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L214)
 
 ##### pendingPlayers
 
@@ -2017,7 +2025,7 @@ Defined in: [server/packages/server/src/protocol.ts:208](https://github.com/eige
 playerTimes: number[] | null;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L211)
+Defined in: [server/packages/server/src/protocol.ts:213](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L213)
 
 ##### ratings?
 
@@ -2025,7 +2033,15 @@ Defined in: [server/packages/server/src/protocol.ts:211](https://github.com/eige
 ratings?: RatingDelta[];
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:213](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L213)
+Defined in: [server/packages/server/src/protocol.ts:215](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L215)
+
+##### turnStartedAt
+
+```ts
+turnStartedAt: number | null;
+```
+
+Defined in: [server/packages/server/src/protocol.ts:210](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L210)
 
 ##### type
 
@@ -2088,7 +2104,7 @@ Defined in: [server/packages/server/src/site/config.ts:30](https://github.com/ei
 
 ### LocalRecord
 
-Defined in: [server/packages/server/src/protocol.ts:257](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L257)
+Defined in: [server/packages/server/src/protocol.ts:260](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L260)
 
 What a device needs to continue a local game it holds no record for: the
 seed every transition's randomness derives from, plus the log itself.
@@ -2101,7 +2117,7 @@ seed every transition's randomness derives from, plus the log itself.
 seed: string;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:258](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L258)
+Defined in: [server/packages/server/src/protocol.ts:261](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L261)
 
 ##### transitions
 
@@ -2109,13 +2125,13 @@ Defined in: [server/packages/server/src/protocol.ts:258](https://github.com/eige
 transitions: LocalTransitionRow[];
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:259](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L259)
+Defined in: [server/packages/server/src/protocol.ts:262](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L262)
 
 ***
 
 ### LocalRejection
 
-Defined in: [server/packages/server/src/protocol.ts:231](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L231)
+Defined in: [server/packages/server/src/protocol.ts:233](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L233)
 
 Which transition of an import batch the game refused, and why.
 
@@ -2141,7 +2157,7 @@ code:
   | LobbyRejectCode;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:233](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L233)
+Defined in: [server/packages/server/src/protocol.ts:235](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L235)
 
 ##### index
 
@@ -2149,7 +2165,7 @@ Defined in: [server/packages/server/src/protocol.ts:233](https://github.com/eige
 index: number;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:232](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L232)
+Defined in: [server/packages/server/src/protocol.ts:234](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L234)
 
 ##### message
 
@@ -2157,7 +2173,7 @@ Defined in: [server/packages/server/src/protocol.ts:232](https://github.com/eige
 message: string;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:234](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L234)
+Defined in: [server/packages/server/src/protocol.ts:236](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L236)
 
 ***
 
@@ -2203,7 +2219,7 @@ Defined in: [server/packages/server/src/protocol.ts:118](https://github.com/eige
 
 ### LocalTransitionRow
 
-Defined in: [server/packages/server/src/protocol.ts:248](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L248)
+Defined in: [server/packages/server/src/protocol.ts:250](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L250)
 
 One row of a local game's stored log: the raw state and the action that
 produced it, which is everything a device needs to rebuild its local engine.
@@ -2218,7 +2234,15 @@ single human (see GameStub.localRecord).
 action: TransitionAction | null;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:251](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L251)
+Defined in: [server/packages/server/src/protocol.ts:253](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L253)
+
+##### optional
+
+```ts
+optional: number[];
+```
+
+Defined in: [server/packages/server/src/protocol.ts:255](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L255)
 
 ##### pending
 
@@ -2226,7 +2250,7 @@ Defined in: [server/packages/server/src/protocol.ts:251](https://github.com/eige
 pending: number[];
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:252](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L252)
+Defined in: [server/packages/server/src/protocol.ts:254](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L254)
 
 ##### state
 
@@ -2234,7 +2258,7 @@ Defined in: [server/packages/server/src/protocol.ts:252](https://github.com/eige
 state: JsonObject;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:250](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L250)
+Defined in: [server/packages/server/src/protocol.ts:252](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L252)
 
 ##### version
 
@@ -2242,7 +2266,7 @@ Defined in: [server/packages/server/src/protocol.ts:250](https://github.com/eige
 version: number;
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:249](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L249)
+Defined in: [server/packages/server/src/protocol.ts:251](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L251)
 
 ***
 
@@ -2326,7 +2350,7 @@ Defined in: [server/packages/server/src/protocol.ts:33](https://github.com/eigen
 
 ### RatingDelta
 
-Defined in: server/packages/kernel/dist/index.d.ts:149
+Defined in: server/packages/kernel/dist/index.d.ts:135
 
 One rated identity's before → after, exactly the rating_history row minus
 store keys. Computed by the D1 applier inside the rating CAS and delivered
@@ -2340,7 +2364,7 @@ on the post-finish ratings transition (the `kind: "ratings"` action).
 displayAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:157
+Defined in: server/packages/kernel/dist/index.d.ts:143
 
 ##### displayBefore
 
@@ -2348,7 +2372,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:157
 displayBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:154
+Defined in: server/packages/kernel/dist/index.d.ts:140
 
 ##### displayChange
 
@@ -2356,7 +2380,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:154
 displayChange: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:158
+Defined in: server/packages/kernel/dist/index.d.ts:144
 
 ##### identity
 
@@ -2364,7 +2388,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:158
 identity: RatingIdentity;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:150
+Defined in: server/packages/kernel/dist/index.d.ts:136
 
 ##### muAfter
 
@@ -2372,7 +2396,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:150
 muAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:155
+Defined in: server/packages/kernel/dist/index.d.ts:141
 
 ##### muBefore
 
@@ -2380,7 +2404,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:155
 muBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:152
+Defined in: server/packages/kernel/dist/index.d.ts:138
 
 ##### pool
 
@@ -2388,7 +2412,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:152
 pool: string;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:151
+Defined in: server/packages/kernel/dist/index.d.ts:137
 
 ##### sigmaAfter
 
@@ -2396,7 +2420,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:151
 sigmaAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:156
+Defined in: server/packages/kernel/dist/index.d.ts:142
 
 ##### sigmaBefore
 
@@ -2404,7 +2428,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:156
 sigmaBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:153
+Defined in: server/packages/kernel/dist/index.d.ts:139
 
 ***
 
@@ -2682,7 +2706,7 @@ Defined in: [server/packages/server/src/protocol.ts:186](https://github.com/eige
 ##### origin
 
 ```ts
-origin: GameOrigin;
+origin: "online" | "local";
 ```
 
 Defined in: [server/packages/server/src/protocol.ts:178](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L178)
@@ -3306,7 +3330,7 @@ seat?: number;
 
 The affected seat: `forfeit` carries the resigning seat (verified
 against the actor, like an action); `autoForfeit` the purged seat;
-`timeout` carries none (it resolves all pending).
+`timeout` carries none (the kernel determines expiry).
 
 ###### type
 
@@ -3390,7 +3414,7 @@ type CommandResult =
 };
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:222](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L222)
+Defined in: [server/packages/server/src/protocol.ts:224](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L224)
 
 What `GameDO.handle()` returns: one accepted shape for every command kind,
 the caller's own post-commit [SessionSnapshot](#sessionsnapshot), so a lobby command and a
@@ -3532,7 +3556,7 @@ The engine-owned commercial authorization vocabulary.
 ### GameOrigin
 
 ```ts
-type GameOrigin = "online" | "local";
+type GameOrigin = GameRow["origin"];
 ```
 
 Defined in: [server/packages/server/src/protocol.ts:29](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L29)
@@ -3594,7 +3618,7 @@ type LocalBatchResult =
 };
 ```
 
-Defined in: [server/packages/server/src/protocol.ts:242](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L242)
+Defined in: [server/packages/server/src/protocol.ts:244](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/protocol.ts#L244)
 
 What one import batch returns: how far it got, the creator's session after
 the last committed transition, and the rejection that stopped it (null when
@@ -3637,12 +3661,12 @@ Defined in: [server/packages/server/src/auth/provision.ts:19](https://github.com
 const DEADLINE_GRACE_MS: 750 = 750;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:389
+Defined in: server/packages/kernel/dist/index.d.ts:381
 
 Grace window (ms) added to every deadline comparison so a player who
 submits on time is not rejected because network latency carried the request
 past the deadline. Keep it small relative to per-action `turnSeconds`
-windows. The client's display-only `kServerDeadlineGrace` mirrors this.
+windows. Clients display the actual deadline.
 
 ***
 
@@ -3877,7 +3901,7 @@ owners you would re-issue all of them for.
 function displayRating(mu, sigma): number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:162
+Defined in: server/packages/kernel/dist/index.d.ts:148
 
 max(0, round((mu − 3σ) · 40)): the one server-side home of the display
 formula (the client mirrors it for optimistic display only).
@@ -4087,7 +4111,7 @@ function readGameRow(d1, gameId): Promise<
   incrementSeconds: number | null;
   maxPlayers: number;
   minPlayers: number;
-  origin: GameOrigin;
+  origin: "online" | "local";
   outcomes: OutcomeEntry[] | null;
   participants: Seat[];
   pendingPlayers: number[] | null;
@@ -4132,7 +4156,7 @@ its `meta`/`roster` on first contact, in one batched round trip.
   `incrementSeconds`: `number` \| `null`;
   `maxPlayers`: `number`;
   `minPlayers`: `number`;
-  `origin`: [`GameOrigin`](#gameorigin);
+  `origin`: `"online"` \| `"local"`;
   `outcomes`: `OutcomeEntry`[] \| `null`;
   `participants`: [`Seat`](testkit.md#seat-2)[];
   `pendingPlayers`: `number`[] \| `null`;

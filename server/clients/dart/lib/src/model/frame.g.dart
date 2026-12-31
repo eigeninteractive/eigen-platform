@@ -15,6 +15,8 @@ Frame _$FrameFromJson(Map<String, dynamic> json) =>
           'version',
           'data',
           'pendingPlayers',
+          'canReact',
+          'turnStartedAt',
           'deadline',
           'playerTimes',
         ],
@@ -33,6 +35,11 @@ Frame _$FrameFromJson(Map<String, dynamic> json) =>
         pendingPlayers: $checkedConvert(
           'pendingPlayers',
           (v) => (v as List<dynamic>).map((e) => (e as num).toInt()).toList(),
+        ),
+        canReact: $checkedConvert('canReact', (v) => v as bool),
+        turnStartedAt: $checkedConvert(
+          'turnStartedAt',
+          (v) => (v as num?)?.toInt(),
         ),
         deadline: $checkedConvert('deadline', (v) => (v as num?)?.toInt()),
         playerTimes: $checkedConvert(
@@ -60,6 +67,8 @@ Map<String, dynamic> _$FrameToJson(Frame instance) => <String, dynamic>{
   'version': instance.version,
   'data': instance.data,
   'pendingPlayers': instance.pendingPlayers,
+  'canReact': instance.canReact,
+  'turnStartedAt': instance.turnStartedAt,
   'deadline': instance.deadline,
   'playerTimes': instance.playerTimes,
   'outcomes': ?instance.outcomes?.map((e) => e.toJson()).toList(),

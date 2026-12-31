@@ -83,6 +83,8 @@ Map<String, dynamic> frameJson(int version, {List<int> pending = const [0]}) =>
       'pendingPlayers': pending,
       'deadline': null,
       'playerTimes': null,
+      'turnStartedAt': null,
+      'canReact': false,
     };
 
 Map<String, dynamic> sessionJson({

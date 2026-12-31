@@ -22,16 +22,7 @@ class RpsModule extends GameModule {
   Map<int, GameRules> get versions => const {1: RpsRulesV1()};
 
   @override
-  GameCreationSpec get creationSpec => const GameCreationSpec(
-    // Keys become the segment labels in the new-game dialog, in this order,
-    // and the first is selected by default. A per-action clock suits RPS:
-    // there is exactly one decision per round and no reason to bank time.
-    timingConfigs: {
-      'Per move': PerActionConfig(maxSeconds: 300, presets: [30, 60, 120]),
-      'Untimed': UntimedConfig(),
-    },
-    defaultConfig: {'targetWins': 3},
-  );
+  Map<String, dynamic> get defaultConfig => const {'targetWins': 3};
 
   @override
   Widget? buildCreationConfig({

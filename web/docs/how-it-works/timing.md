@@ -7,45 +7,30 @@ description: Three timing modes, the deadline precedence chain, and why one grac
 
 # Timing & the deadline alarm
 
-Timing is server-authoritative and lives in the kernel. A game is created in
-exactly one timing mode:
-
-- **Turn**: a fixed budget per move (`turnSeconds`).
-- **Budget** (chess-clock): a per-player bank (`budgetSeconds`) with an optional
-  Fischer `incrementSeconds` added after each move.
-- **Untimed**: no clock at all.
-
-(Turn and budget are mutually exclusive; increment requires budget.) A hook may
-also override the deadline for a single action via the envelope's `turnSeconds`,
-without touching any player's bank.
+The game configuration supplies a fixed window (`turnSeconds`), individual
+banks (`budgetSeconds` with optional `incrementSeconds`), or no clock.
+The rules can override a fresh decision with `seconds`. See the
+[timing guide](../build-a-game/timing.md) for examples.
 
 ## The deadline computation
 
-After every transition the kernel computes the next `deadline` and whether a
-budget bank is running by a fixed precedence chain (all instants are injected
-epoch milliseconds, since the kernel never reads a clock). The persisted
-`turnStartedAt` is non-null only while the current turn consumes a budget bank:
+All instants are injected server epoch milliseconds. The kernel settles the
+previous decision before computing the next expiry.
 
-1. **Game over** → both `null` (no deadline).
-2. **Hook per-action override** (`envelope.turnSeconds = N`) → `now + N·1000`
-   and `turnStartedAt = null`; banks are untouched for this new turn.
-3. **Budget mode** → `now + min(remaining bank over the new pending seats)`. A
-   budget-timed game allows at most one pending seat (enforced upstream), so this
-   min is normally just that seat's bank; the min is a safe degradation if a
-   multi-pending state ever arrives.
-4. **Per-turn mode** → `now + turnSeconds·1000` and
-   `turnStartedAt = null`.
-5. **Untimed** → both `null`.
+- **Shared deadline.** A fixed window ends at its opening time plus its
+  duration. A partial response preserves that absolute time.
+- **Individual banks.** Each required seat begins at `turnStartedAt`.
+  Its expiry is that instant plus its own balance. The Durable Object arms
+  one alarm for the earliest expiry plus grace. After an answer or timeout,
+  outstanding banks retain their original start time. The alarm moves to the
+  earliest remaining expiry.
+- **No clock.** An untimed decision or a finished game has no deadline.
 
-In budget mode the acting seat's bank is charged when a budget-consuming turn
-ends, including when the action finishes the game:
-`bank[seat] = max(0, bank[seat] − (now − turnStartedAt)) + increment·1000`.
-The deduction floors at 0 (an overrun lands at 0, never negative), and the
-Fischer increment is added after. Charging is decided entirely from the
-persisted turn being completed. The envelope returned by that action controls
-only the next turn, so budget → override and override → budget transitions
-cannot debit the wrong clock. If an override itself times out, the underlying
-bank remains untouched; only a budget-consuming turn can drain or zero it.
+When a seat stops thinking, charge elapsed time once, flooring the remaining
+balance at zero. Add the Fischer increment only for a completed answer.
+An optional action, resignation or expiry earns no increment. A shared
+override never drains a personal bank. Only running bank decisions send
+`playerTimes` and `turnStartedAt` to the client.
 
 ## Grace, and why it's a single constant
 
@@ -53,7 +38,7 @@ The enforcement mechanism is the **DO's durable alarm**, and this is a key
 simplification over a database-backed engine. Server time is measured when the
 request _arrives_, not when the player tapped, so a move made on time can land
 just past the deadline through pure network latency. One grace constant in the
-kernel (`DEADLINE_GRACE_MS = 750ms`) compensates, with exactly two call sites:
+kernel (`DEADLINE_GRACE_MS = 750ms`) compensates, applies to every expiry comparison. In particular,
 the kernel accepts an action while `now ≤ deadline + grace`, and the DO arms its
 alarm one millisecond later, at the first instant for which expiry is true.
 This avoids an equality-boundary alarm abstaining and disappearing. Whichever
@@ -93,5 +78,5 @@ and trigger a repair. Since re-deriving is idempotent and cheap, every command
 does it on the way out, whether it committed a transition, replayed a receipt, or
 was refused. Recovery is not a separate mechanism from the normal path.
 
-Untimed games have no alarm at all; their only backstop is the abandoned-game
+Untimed decisions have no alarm. Their only backstop is the abandoned-game
 reap, described in [Account lifecycle & the cron](./account-lifecycle.md).

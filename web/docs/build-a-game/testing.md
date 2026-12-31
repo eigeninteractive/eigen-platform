@@ -50,6 +50,8 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 					"lastRound": null
 				},
 				"pending": [1],
+				"optional": [],
+				"continuing": true,
 				"outcome": null,
 				"observation": {
 					"round": 1,
@@ -73,7 +75,7 @@ check different things:
 | **`obs`**                                | ignored                     | input to `isValidAction` / `previewAction`        |
 | `action`                                 | parsed by `schemas.action`  | parsed and serialized by the generated rules base |
 | `expected.valid`                         | `applyAction` throws or not | `isValidAction`                                   |
-| `expected.state` / `pending` / `outcome` | the returned envelope       | n/a                                               |
+| `expected.state` / `pending` / `outcome` | the returned envelope       | Dart local envelope when implemented              |
 | `expected.observation`                   | `computeObservation` output | `previewAction` output, **when non-null**         |
 
 ### `obs` is the field hidden-information games need
@@ -82,6 +84,11 @@ It defaults to `state`, which is correct only for a perfect-information game
 where the two coincide. **A game with fog must set it explicitly**, or else
 the Dart runner hands your codec a payload `computeObservation` would never
 produce, and the failure looks like a codec bug rather than a missing field.
+
+Use `expected.optional` to check who may react and `expected.continuing` on
+actions to check whether a response keeps the current decision open. For a
+timeout, set `expired` to the seats whose banks ran out. It defaults to all
+pending seats.
 
 ### `expected.observation` is the shared anchor
 

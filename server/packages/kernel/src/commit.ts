@@ -17,7 +17,7 @@
 
 import { type ActionType, type Envelope, type GameRules, IllegalMoveError, type JsonObject, type LifecycleAction, type OutcomeEntry, type TransitionCause } from "@eigeninteractive/rules";
 import { GameBugError, type Rejected, reject } from "./errors.js";
-import { assertBudgetPending, assertForfeitPending, assertHookState, assertPendingIdentified, type SeatView, sameView } from "./guards.js";
+import { assertForfeitPending, assertHookState, assertPendingIdentified, type SeatView, sameView } from "./guards.js";
 import { fanOutObservations, type ObservationFrame } from "./observe.js";
 import type { RatingDelta } from "./ratings.js";
 import { deriveRng } from "./rng.js";
@@ -30,6 +30,8 @@ export type GameStatus = "waiting" | "ready" | "active" | "finished" | "aborted"
 
 /** The game's standing configuration: the DO `meta` snapshot. */
 export interface GameRow {
+  /** Local games replay device actions without wall-clock deadlines. */
+  origin: "online" | "local";
   status: GameStatus;
   schemaVersion: number;
   /** Stored creation config; parsed against the version unit's config schema
@@ -57,8 +59,12 @@ export interface StateRow {
   version: number;
   state: JsonObject;
   pending: number[];
+  /** Other eligible actors who owe no response. */
+  optional: number[];
+  /** Earliest version eligible for same-view submission. */
+  decisionVersion: number;
   rngSeed: string;
-  /** The true turn deadline shown to clients; the alarm arms one millisecond
+  /** Earliest expiry. The alarm arms one millisecond
    * after `deadline + grace`. */
   deadline: number | null;
   /** Per-seat budget banks (ms), budget mode only. */
@@ -170,7 +176,7 @@ export function commit(input: CommitInput): CommitPlan | Rejected {
     case "action":
       return commitAction(input, input.intent);
     case "lifecycle":
-      return input.intent.type === "timeout" ? commitTimeout(input, input.intent) : commitForfeit(input, input.intent);
+      return commitLifecycle(input, input.intent);
   }
 }
 
@@ -195,8 +201,6 @@ function commitStart(input: CommitInput, intent: Extract<Intent, { kind: "start"
     playerCount: roster.length,
   });
 
-  const playerTimes = game.budgetSeconds !== null ? roster.map(() => (game.budgetSeconds as number) * 1000) : null;
-
   return buildPlan(input, {
     version: 0,
     seed: intent.seed,
@@ -204,7 +208,6 @@ function commitStart(input: CommitInput, intent: Extract<Intent, { kind: "start"
     config,
     action: null,
     cause: null,
-    playerTimes,
   });
 }
 
@@ -223,11 +226,10 @@ function commitAction(input: CommitInput, intent: Extract<Intent, { kind: "actio
     return reject("stateUpdated", `Expected version ${intent.expectedVersion} is ahead of the game ` + `(current ${state.version})`);
   }
   if (intent.expectedVersion < state.version) {
-    // The same-view rule: the stale intent transfers iff this seat's
-    // own projected view is unchanged between the two versions. Missing
+    // Only concurrent answers to this collection can cross versions. Missing
     // frames (never stored, or already compacted) reject conservatively.
     const views = input.staleViews;
-    if (!views?.expected || !views.current || !sameView(views.expected, views.current)) {
+    if (intent.expectedVersion < state.decisionVersion || !state.pending.includes(intent.seat) || !views?.expected || !views.current || !sameView(views.expected, views.current)) {
       return reject("stateUpdated", "State updated, try again");
     }
   }
@@ -235,8 +237,8 @@ function commitAction(input: CommitInput, intent: Extract<Intent, { kind: "actio
   if (deadlineExpired(state.deadline, now)) {
     return reject("expired", "Turn has expired");
   }
-  if (!state.pending.includes(intent.seat)) {
-    return reject("notPending", "Not your turn");
+  if (!state.pending.includes(intent.seat) && !state.optional.includes(intent.seat)) {
+    return reject("notPending", "You cannot act in this decision");
   }
 
   const config = parseStoredPayload(rules.schemas.config, game.config, "config", game.schemaVersion);
@@ -250,7 +252,7 @@ function commitAction(input: CommitInput, intent: Extract<Intent, { kind: "actio
   try {
     envelope = rules.applyAction({
       state: priorState,
-      pending: state.pending,
+      pending: [...state.pending],
       data: parsed.value,
       playerIndex: intent.seat,
       rng: deriveRng(state.rngSeed, state.version + 1),
@@ -261,17 +263,6 @@ function commitAction(input: CommitInput, intent: Extract<Intent, { kind: "actio
       return reject("illegalMove", error.message || "Illegal move");
     }
     throw error;
-  }
-
-  // Charge the turn that just ended. `turnStartedAt` belongs to the persisted
-  // current transition; the new envelope controls only the next turn. The
-  // grace forgives acceptance, never time charged.
-  let playerTimes = state.playerTimes;
-  if (game.budgetSeconds !== null && state.turnStartedAt !== null) {
-    if (playerTimes === null) {
-      throw new GameBugError("budget-timed game has no playerTimes banks");
-    }
-    playerTimes = deductBank(playerTimes, intent.seat, now, state.turnStartedAt, game.incrementSeconds);
   }
 
   const data = parsed.value;
@@ -287,109 +278,46 @@ function commitAction(input: CommitInput, intent: Extract<Intent, { kind: "actio
       playerIndex: intent.seat,
     },
     cause: { kind: "game", data, playerIndex: intent.seat },
-    playerTimes,
     actingSeat: intent.seat,
   });
 }
 
-function commitTimeout(input: CommitInput, _intent: Extract<Intent, { kind: "lifecycle"; type: "timeout" }>): CommitPlan | Rejected {
+function commitLifecycle(input: CommitInput, intent: Extract<Intent, { kind: "lifecycle" }>): CommitPlan | Rejected {
   const { game, state, rules, now } = input;
-  if (state === null) {
-    throw new GameBugError("timeout intent reached commit() before v0");
-  }
-  // A timeout that lost its race abstains: the alarm and a latent on-time
-  // action both fire; whichever commits first wins and the loser no-ops.
-  if (game.status !== "active") {
-    return reject("abstain", "Game is no longer active");
-  }
-  if (!deadlineExpired(state.deadline, now)) {
-    return reject("abstain", "Deadline has not genuinely expired");
-  }
+  if (!state) throw new GameBugError(`${intent.type} intent reached commit() before v0`);
 
-  const config = parseStoredPayload(rules.schemas.config, game.config, "config", game.schemaVersion);
-  const priorState = parseStoredPayload(rules.schemas.state, state.state, "state", game.schemaVersion);
-
-  // Every pending seat shared the single expired deadline: all of them timed
-  // out. One identity-less system transition resolves the whole set, and the
-  // hook decides holistically (eliminate, skip, even a draw).
-  const data: LifecycleAction = { type: "timeout" };
-  const envelope = rules.applyLifecycle({
-    state: priorState,
-    pending: state.pending,
-    type: "timeout",
-    data,
-    rng: deriveRng(state.rngSeed, state.version + 1),
-    config,
-  });
-
-  let playerTimes = state.playerTimes;
-  if (game.budgetSeconds !== null && state.turnStartedAt !== null) {
-    if (playerTimes === null) {
-      throw new GameBugError("budget-timed game has no playerTimes banks");
-    }
-    playerTimes = [...playerTimes];
-    for (const seat of state.pending) playerTimes[seat] = 0;
-  }
-
-  return buildPlan(input, {
-    version: state.version + 1,
-    seed: state.rngSeed,
-    envelope,
-    config,
-    action: {
-      type: "system",
-      kind: "lifecycle",
-      data,
-      playerIndex: null,
-    },
-    cause: { kind: "lifecycle", data },
-    playerTimes,
-  });
-}
-
-function commitForfeit(input: CommitInput, intent: Extract<Intent, { kind: "lifecycle"; type: "forfeit" | "autoForfeit" }>): CommitPlan | Rejected {
-  const { game, state, rules } = input;
-  if (state === null) {
-    throw new GameBugError("forfeit intent reached commit() before v0");
-  }
-  if (game.status !== "active") {
-    return reject("notActive", "Game is not active");
+  let data: LifecycleAction;
+  if (intent.type === "timeout") {
+    // An alarm can lose a race with a move or retry after the clock changed.
+    if (game.status !== "active" || !deadlineExpired(state.deadline, now)) return reject("abstain", "No active deadline has expired");
+    const expired = state.turnStartedAt === null ? [...state.pending] : state.pending.filter((seat) => deadlineExpired(bankDeadline(state, seat), now));
+    data = { type: "timeout", expired };
+  } else {
+    if (game.status !== "active") return reject("notActive", "Game is not active");
+    data = { type: intent.type, playerIndex: intent.seat };
   }
 
   const config = parseStoredPayload(rules.schemas.config, game.config, "config", game.schemaVersion);
-  const priorState = parseStoredPayload(rules.schemas.state, state.state, "state", game.schemaVersion);
-
-  // Unconditional intent: no deadline/pending/version guard, banks untouched.
-  const data: LifecycleAction = {
-    type: intent.type,
-    playerIndex: intent.seat,
-  };
+  const version = state.version + 1;
   const envelope = rules.applyLifecycle({
-    state: priorState,
-    pending: state.pending,
-    type: intent.type,
+    state: parseStoredPayload(rules.schemas.state, state.state, "state", game.schemaVersion),
+    pending: [...state.pending],
     data,
-    rng: deriveRng(state.rngSeed, state.version + 1),
+    rng: deriveRng(state.rngSeed, version),
     config,
   });
-  assertForfeitPending(intent.seat, envelope, game.schemaVersion);
+  if (intent.type !== "timeout") assertForfeitPending(intent.seat, envelope, game.schemaVersion);
 
+  // Only voluntary resignations are user actions.
+  const actingSeat = intent.type === "forfeit" ? intent.seat : undefined;
   return buildPlan(input, {
-    version: state.version + 1,
+    version,
     seed: state.rngSeed,
     envelope,
     config,
-    action: {
-      // A resign is the user's own action; the engine-driven variant is
-      // identity-less system, exactly like the old commit modes.
-      type: intent.type === "forfeit" ? "user" : "system",
-      kind: "lifecycle",
-      data,
-      playerIndex: intent.type === "forfeit" ? intent.seat : null,
-    },
+    action: { type: actingSeat === undefined ? "system" : "user", kind: "lifecycle", data, playerIndex: actingSeat ?? null },
     cause: { kind: "lifecycle", data },
-    playerTimes: state.playerTimes,
-    actingSeat: intent.type === "forfeit" ? intent.seat : undefined,
+    actingSeat,
   });
 }
 
@@ -404,35 +332,25 @@ function buildPlan(
     config: JsonObject;
     action: TransitionAction | null;
     cause: TransitionCause;
-    playerTimes: number[] | null;
     actingSeat?: number;
   },
 ): CommitPlan {
-  const { game, roster, rules, now } = input;
+  const { game, roster, rules } = input;
   const { envelope } = t;
 
   assertHookState(rules.schemas, envelope, game.schemaVersion);
-  assertBudgetPending(game.budgetSeconds, envelope, game.schemaVersion);
   assertPendingIdentified(roster, envelope, game.schemaVersion);
 
   const outcomes = validateOutcomes(envelope, roster, game.schemaVersion);
 
-  const next = computeNextDeadline({
-    now,
-    gameOver: outcomes !== null,
-    actionSeconds: envelope.turnSeconds ?? null,
-    budgetSeconds: game.budgetSeconds,
-    turnSeconds: game.turnSeconds,
-    newPending: envelope.pendingPlayers,
-    newPlayerTimes: t.playerTimes,
-  });
+  const decision = advanceDecision(input, envelope.next, t.version);
 
   // No viewer, no frame: a seat purged mid-game has neither identity, so its
   // projection would be unreadable forever (mirrors the old slice filter).
   const identified = new Set(roster.filter((s) => s.userId !== null || s.botId !== null).map((s) => s.playerIndex));
   const frames = fanOutObservations(rules, {
     state: envelope.state,
-    pending: envelope.pendingPlayers,
+    pending: decision.pending,
     participantCount: roster.length,
     config: t.config,
     cause: t.cause,
@@ -443,11 +361,8 @@ function buildPlan(
     nextState: {
       version: t.version,
       state: envelope.state,
-      pending: envelope.pendingPlayers,
       rngSeed: t.seed,
-      deadline: next.deadline,
-      playerTimes: t.playerTimes,
-      turnStartedAt: next.turnStartedAt,
+      ...decision,
     },
     action: t.action,
     frames,
@@ -456,6 +371,57 @@ function buildPlan(
     // with `alarmForDeadline`, so one fact has one owner.
     effects: computeEffects(roster, envelope, outcomes, t.actingSeat),
   };
+}
+
+function advanceDecision(input: CommitInput, decision: Envelope["next"], version: number) {
+  const { game, state: previous, intent, now } = input;
+  const pending = decision?.required ?? [];
+  const optional = decision?.optional ?? [];
+  const continuing = decision?.continuing === true;
+  const timeout = intent.kind === "lifecycle" && intent.type === "timeout";
+  if (continuing) {
+    if (!previous || decision.seconds !== undefined || pending.some((s) => !previous.pending.includes(s)) || optional.some((s) => !previous.optional.includes(s))) {
+      throw new GameBugError("A continuation may only retain existing actors and timing");
+    }
+    if (timeout && (previous.turnStartedAt === null || pending.some((s) => deadlineExpired(bankDeadline(previous, s), now)))) {
+      throw new GameBugError("Cannot continue an expired deadline or retain an expired bank");
+    }
+  }
+  // A response can be concurrent with other answers to this collection.
+  // Any other change (including an extra step by the same seat) cuts off old intents.
+  const partial = continuing && intent.kind === "action" && previous?.pending.includes(intent.seat) && !pending.includes(intent.seat);
+  const decisionVersion = partial && previous ? previous.decisionVersion : version;
+  const { budgetSeconds } = game;
+  let playerTimes = previous ? previous.playerTimes : budgetSeconds === null ? null : input.roster.map(() => budgetSeconds * 1000);
+  if (previous && previous.turnStartedAt !== null) {
+    if (!playerTimes) throw new GameBugError("Running clock without banks");
+    for (const seat of previous.pending) {
+      if (continuing && pending.includes(seat)) continue;
+      const answered = intent.kind === "action" && intent.seat === seat;
+      playerTimes = deductBank(playerTimes, seat, now, previous.turnStartedAt, answered ? game.incrementSeconds : null);
+    }
+  }
+  // Shared windows keep their absolute deadline. Running banks keep their
+  // start instant, but the earliest outstanding seat can change.
+  const next =
+    continuing && previous?.turnStartedAt === null
+      ? { turnStartedAt: null, deadline: previous.deadline }
+      : computeNextDeadline({
+          now: continuing ? (previous?.turnStartedAt ?? now) : now,
+          gameOver: decision === undefined,
+          actionSeconds: game.origin === "local" ? null : (decision?.seconds ?? null),
+          budgetSeconds: decision?.seconds === null ? null : budgetSeconds,
+          turnSeconds: decision?.seconds === null ? null : game.turnSeconds,
+          newPending: pending,
+          newPlayerTimes: playerTimes,
+        });
+  if (next.deadline !== null && !Number.isSafeInteger(next.deadline)) throw new GameBugError("Invalid decision deadline");
+  return { pending, optional, decisionVersion, playerTimes, ...next };
+}
+
+function bankDeadline(state: StateRow, seat: number): number {
+  if (state.turnStartedAt === null || !state.playerTimes) throw new GameBugError("Missing running bank");
+  return state.turnStartedAt + state.playerTimes[seat];
 }
 
 /** Runtime shape check over the game-supplied outcome. Hooks are typed, but
@@ -468,6 +434,7 @@ function validateOutcomes(envelope: Envelope, roster: readonly Seat[], schemaVer
     throw new GameBugError(`Hook returned a non-array or empty outcome (schemaVersion ${schemaVersion})`);
   }
   for (const entry of outcome) {
+    if (entry == null || typeof entry !== "object") throw new GameBugError("Invalid outcome entry");
     if (!roster.some((s) => s.playerIndex === entry.playerIndex)) {
       throw new GameBugError(`Outcome references unknown playerIndex ${entry.playerIndex}`);
     }
@@ -477,6 +444,13 @@ function validateOutcomes(envelope: Envelope, roster: readonly Seat[], schemaVer
     if (typeof entry.teamIndex !== "number") {
       throw new GameBugError(`Outcome for playerIndex ${entry.playerIndex} missing required teamIndex`);
     }
+  }
+  if (
+    outcome.length !== roster.length ||
+    new Set(outcome.map((entry) => entry.playerIndex)).size !== roster.length ||
+    outcome.some((entry) => !["win", "loss", "draw", "eliminated"].includes(entry.result) || !Number.isInteger(entry.placement) || entry.placement < 1 || !Number.isInteger(entry.teamIndex) || (entry.score != null && !Number.isFinite(entry.score)))
+  ) {
+    throw new GameBugError("Expected one valid outcome per seat");
   }
   return outcome;
 }
@@ -492,7 +466,8 @@ function computeEffects(roster: readonly Seat[], envelope: Envelope, outcomes: O
     return userIds.length ? [{ kind: "notifyFinished", userIds: userIds }] : [];
   }
   const effects: Effect[] = [];
-  for (const seat of envelope.pendingPlayers) {
+  if (!envelope.next) return effects;
+  for (const seat of [...envelope.next.required, ...(envelope.next.optional ?? [])]) {
     const member = bySeat.get(seat);
     if (!member) continue;
     if (member.botId !== null) {
@@ -501,7 +476,7 @@ function computeEffects(roster: readonly Seat[], envelope: Envelope, outcomes: O
       // only signal to move again is a fresh wake. A duplicate is harmless:
       // it carries the same expected version and loses the version check.
       effects.push({ kind: "wakeBot", seat, botId: member.botId });
-    } else if (seat !== actingSeat && member.userId !== null) {
+    } else if (!envelope.next.continuing && envelope.next.required.includes(seat) && seat !== actingSeat && member.userId !== null) {
       // A human actor is live in-app and needs no push; only newly-waiting
       // humans are notified.
       effects.push({ kind: "notifyTurn", seat, userId: member.userId });

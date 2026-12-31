@@ -19,6 +19,6 @@ final class IsolateBotRunner implements BotRunner {
   const IsolateBotRunner();
 
   @override
-  Future<Map<String, dynamic>> run(LocalBotJob job) =>
+  Future<Map<String, dynamic>?> run(LocalBotJob job) =>
       Isolate.run(() => const InlineBotRunner().run(job));
 }

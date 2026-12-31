@@ -99,6 +99,7 @@ final class ActionCase extends TwinFixtureCase {
     required this.playerIndex,
     required this.expectedValid,
     required this.expectedObservation,
+    this.expectedContinuation,
     // Defaulted exactly as the fixture format defaults them: a case that
     // records no envelope asserts nothing about one, and one that names
     // neither seat count nor stream means two seats and the shared seed.
@@ -124,6 +125,7 @@ final class ActionCase extends TwinFixtureCase {
 
   /// The actor's post-action view, or null when the fixture records none.
   final Map<String, dynamic>? expectedObservation;
+  final bool? expectedContinuation;
 
   /// What the resulting envelope must hold. Checked against the local unit's
   /// own `applyAction`, which is the hook the device actually commits with.
@@ -253,9 +255,6 @@ TwinFixtureCase _parseCase(String indexed, dynamic raw) {
 ActionCase _parseActionCase(String where, Map<String, dynamic> map) {
   final expected = _object('$where.expected', map['expected']);
   final state = _object('$where.state', map['state']);
-  final outcome = expected.containsKey('outcome') && expected['outcome'] != null
-      ? _list('$where.expected.outcome', expected['outcome'])
-      : null;
   return ActionCase(
     name: _string('$where.name', map['name']),
     config: _object('$where.config', map['config']),
@@ -270,15 +269,11 @@ ActionCase _parseActionCase(String where, Map<String, dynamic> map) {
       expected['observation'],
       _object,
     ),
-    expected: ExpectedEnvelope(
-      state: _optional('$where.expected.state', expected['state'], _object),
-      pending: _optional(
-        '$where.expected.pending',
-        expected['pending'],
-        _intList,
-      ),
-      outcome: outcome,
-      assertsOutcome: expected.containsKey('outcome'),
+    expected: _parseExpectedEnvelope('$where.expected', expected),
+    expectedContinuation: _optional(
+      '$where.expected.continuing',
+      expected['continuing'],
+      _bool,
     ),
     participantCount:
         _optional('$where.participantCount', map['participantCount'], _int) ??
@@ -352,12 +347,14 @@ final class ExpectedEnvelope {
   const ExpectedEnvelope({
     this.state,
     this.pending,
+    this.optional,
     this.outcome,
     this.assertsOutcome = false,
   });
 
   final Map<String, dynamic>? state;
   final List<int>? pending;
+  final List<int>? optional;
 
   /// The recorded outcome. Null means either "unchecked" or "assert the game is
   /// ongoing", which [assertsOutcome] distinguishes.
@@ -483,6 +480,7 @@ ExpectedEnvelope _parseExpectedEnvelope(
   return ExpectedEnvelope(
     state: _optional('$where.state', map['state'], _object),
     pending: _optional('$where.pending', map['pending'], _intList),
+    optional: _optional('$where.optional', map['optional'], _intList),
     outcome: outcome,
     assertsOutcome: map.containsKey('outcome'),
   );
@@ -508,16 +506,27 @@ InitialStateCase _parseInitialStateCase(
 LifecycleCase _parseLifecycleCase(String where, Map<String, dynamic> map) {
   final type = _string('$where.type', map['type']);
   final seat = _optional('$where.playerIndex', map['playerIndex'], _int);
+  final pending = _intList('$where.pending', map['pending']);
+  final expired = _optional('$where.expired', map['expired'], _intList);
+  if (expired != null &&
+      (type != 'timeout' ||
+          expired.toSet().length != expired.length ||
+          !expired.every(pending.contains) ||
+          (expired.isEmpty && pending.isNotEmpty))) {
+    throw FormatException(
+      '$where.expired: expected a timeout with distinct expired seats from pending',
+    );
+  }
   final LifecycleAction action;
   switch (type) {
     case 'timeout':
       if (seat != null) {
         throw FormatException(
-          '$where.playerIndex: a timeout resolves every pending seat and '
+          '$where.playerIndex: a timeout identifies expired seats and '
           'carries none',
         );
       }
-      action = const LifecycleTimeout();
+      action = LifecycleTimeout(expired ?? pending);
     case 'forfeit':
     case 'autoForfeit':
       if (seat == null) {
@@ -537,7 +546,7 @@ LifecycleCase _parseLifecycleCase(String where, Map<String, dynamic> map) {
     name: _string('$where.name', map['name']),
     config: _object('$where.config', map['config']),
     state: _object('$where.state', map['state']),
-    pending: _intList('$where.pending', map['pending']),
+    pending: pending,
     action: action,
     rngSeed:
         _optional('$where.rngSeed', map['rngSeed'], _string) ?? _defaultRngSeed,
@@ -747,7 +756,6 @@ List<String> _runLifecycleCase(
     envelope = local.applyLifecycle(
       state: state,
       pending: c.pending,
-      type: c.action.type,
       data: c.action,
       rng: EigenRng.forSeed(c.rngSeed),
       config: config,
@@ -757,7 +765,8 @@ List<String> _runLifecycleCase(
   }
   final failuresOut = _checkEnvelope(local, envelope, c.expected);
   final seat = c.action.playerIndex;
-  if (seat != null && envelope.pendingPlayers.contains(seat)) {
+  if (seat != null &&
+      (envelope.pending.contains(seat) || envelope.optional.contains(seat))) {
     failuresOut.add(
       'applyLifecycle left the forfeited seat $seat pending; a forfeit must '
       'remove its target seat',
@@ -867,11 +876,15 @@ List<String> _runTranscriptCase(
   failures.addAll(
     _checkEnvelope(
       local,
-      Envelope<Object?>(
-        state: local.parseState(state.state),
-        pendingPlayers: state.pending,
-        outcome: outcomes,
-      ),
+      outcomes == null
+          ? Envelope<Object?>(
+              state: local.parseState(state.state),
+              next: Decision.collect(state.pending, optional: state.optional),
+            )
+          : Envelope<Object?>.finished(
+              state: local.parseState(state.state),
+              outcome: outcomes,
+            ),
       c.expected,
     ),
   );
@@ -895,11 +908,15 @@ List<String> _checkEnvelope(
     }
   }
   final pending = expected.pending;
-  if (pending != null && !_deepEquals(envelope.pendingPlayers, pending)) {
+  if (pending != null && !_deepEquals(envelope.pending, pending)) {
     failures.add(
-      'pending is ${jsonEncode(envelope.pendingPlayers)}, fixture expects '
+      'pending is ${jsonEncode(envelope.pending)}, fixture expects '
       '${jsonEncode(pending)}',
     );
+  }
+  if (expected.optional != null &&
+      !_deepEquals(envelope.optional, expected.optional)) {
+    failures.add('Optional responders mismatch');
   }
   if (expected.assertsOutcome) {
     final actual = envelope.outcome;
@@ -1011,6 +1028,10 @@ List<String> _checkLocalAction(
     return ['applyAction accepted a move the fixture expects to be illegal'];
   }
   failures.addAll(_checkEnvelope(local, envelope, c.expected));
+  if (c.expectedContinuation != null &&
+      c.expectedContinuation != (envelope.next?.continuing ?? false)) {
+    failures.add('Decision continuation mismatch');
+  }
 
   final expectedObservation = c.expectedObservation;
   if (expectedObservation == null) return failures;
@@ -1018,7 +1039,7 @@ List<String> _checkLocalAction(
   try {
     slice = local.computeObservation(
       state: envelope.state,
-      pending: envelope.pendingPlayers,
+      pending: envelope.pending,
       playerIndex: c.playerIndex,
       participantCount: c.participantCount,
       config: config,

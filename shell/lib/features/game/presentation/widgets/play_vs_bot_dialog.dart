@@ -43,9 +43,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   late int _totalPlayers;
   // Resolved timing from the shared TimingSelector; seeded with its default.
   late ResolvedTiming _timing;
-  // The mode the picker opens in, computed from the (warm) bot catalog so it has
-  // opponents. Held to pass the same key to TimingSelector and its seed.
-  late final String? _initialTimingKey;
+  late Map<String, TimingModeConfig> _options;
   // Sparse per-seat overrides: only seats the user explicitly changed. Every
   // other seat derives the default (first available bot) at build time, so there
   // is no list to keep sized and no state mutation during build.
@@ -57,22 +55,28 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   void initState() {
     super.initState();
     final module = ref.read(currentGameModuleProvider);
-    _config = Map.of(module.creationSpec.defaultConfig);
+    _config = Map.of(module.defaultConfig);
     final (min, max) = module.playersForConfig(_config);
     _minPlayers = min;
     _maxPlayers = max;
     _totalPlayers = min;
     // Open in a mode that actually has opponents. The bot catalog is already warm
     // (prewarmed at auth + keepAlive), so we can decide here rather than guess.
-    _initialTimingKey = _bestTimingKey(module);
+    _options = module.timingForConfig(_config);
     _timing = TimingSelector.initial(
-      module.creationSpec.timingConfigs,
-      initialKey: _initialTimingKey,
+      _options,
+      initialKey: _bestTimingKey(module),
     );
     _creationConfigWidget = module.buildCreationConfig(
       onChanged: (config) {
         setState(() {
           _config = config;
+          _options = module.timingForConfig(config);
+          _timing = TimingSelector.initial(
+            _options,
+            current: _timing,
+            initialKey: _bestTimingKey(module),
+          );
           final (newMin, newMax) = module.playersForConfig(config);
           _minPlayers = newMin;
           _maxPlayers = newMax;
@@ -88,10 +92,9 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   /// server bot is usable, else `null` (TimingSelector falls back to the first
   /// declared mode).
   String? _bestTimingKey(GameModule module) {
-    final configs = module.creationSpec.timingConfigs;
     String? untimedKey;
     String? timedKey;
-    for (final entry in configs.entries) {
+    for (final entry in _options.entries) {
       if (entry.value is UntimedConfig) {
         untimedKey ??= entry.key;
       } else {
@@ -201,9 +204,9 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                   const SizedBox(height: 16),
                 ],
                 TimingSelector(
-                  configs: module.creationSpec.timingConfigs,
+                  configs: _options,
                   enabled: !_creating,
-                  initialKey: _initialTimingKey,
+                  value: _timing,
                   onChanged: (timing) => setState(() => _timing = timing),
                 ),
                 const SizedBox(height: 16),

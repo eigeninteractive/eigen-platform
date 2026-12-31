@@ -76,7 +76,7 @@ abstract interface class BotRunner {
   ///
   /// A throw is a failed turn, not a crashed game: the engine reports it and
   /// leaves the seat pending.
-  Future<Map<String, dynamic>> run(LocalBotJob job);
+  Future<Map<String, dynamic>?> run(LocalBotJob job);
 }
 
 /// A [BotRunner] that runs the brain on the caller's isolate.
@@ -88,7 +88,7 @@ final class InlineBotRunner implements BotRunner {
   const InlineBotRunner();
 
   @override
-  Future<Map<String, dynamic>> run(LocalBotJob job) => job.rules.runBotAction(
+  Future<Map<String, dynamic>?> run(LocalBotJob job) => job.rules.runBotAction(
     username: job.botUsername,
     observation: job.observation,
     pendingPlayers: job.pendingPlayers,

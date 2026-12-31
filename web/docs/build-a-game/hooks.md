@@ -2,24 +2,18 @@
 
 sidebar_position: 3
 title: The hooks
-description: The seven server hooks, what the engine has already guaranteed before each is called, and what each one produces on the client.
+description: What each TypeScript rule receives and how it affects the client.
 ---
 
 # The hooks
 
-The seven hooks are the deciding half of a game, and they all live in TypeScript.
-Each section below ends with **what reaches the client**, because a hook's real
-output is not its return value, it is what a player ends up looking at.
-
-Everything returns an **`Envelope<State>`**: the new `state`, the
-`pendingPlayers` who may act next (empty ⇒ game over), an optional `outcome`
-(present **only** when the game ends), and an optional `turnSeconds` override
-for this one action. See the [Envelope reference](../reference/envelope.md).
+The three state-changing hooks return an [envelope](../reference/envelope.md).
+The other hooks project a view or answer a specific question.
 
 ## `initialState({ config, rng, playerCount }) → Envelope`
 
 The starting position. Draw any setup randomness (shuffle, first player) from
-`rng`. Set `pendingPlayers` to whoever moves first.
+`rng`. Return the opening decision, for example `{ state, next: turn(0) }`.
 
 _On the client:_ the first frame of the game, projected through
 `computeObservation` with `cause: null`. There is no predecessor, so a game
@@ -27,12 +21,11 @@ should render it as a static opening position rather than animating into it.
 
 ## `applyAction({ state, pending, data, playerIndex, config, rng }) → Envelope`
 
-A player's move. **The engine has already confirmed it is this seat's turn at the
-expected version**, so do not re-check turn order. Validate move _legality_ only;
+The engine checks seat eligibility, version and clock. `pending` lists required
+actors. An eligible actor outside that list is responding optionally. Validate move _legality_ only;
 if it fails, `throw new IllegalMoveError("…")` and the engine renders it as the
 caller's error. Any _other_ throw is treated as a game bug (a server 500). Return
-the next envelope: advance the state, set the next `pendingPlayers`, and include
-`outcome` if this move ended the game.
+the updated state with a new decision, a continuation or the final outcome.
 
 _On the client:_ the legality check you write here is transcribed into the Dart
 `isValidAction`, which greys out the illegal tap before it is ever sent. The two
@@ -40,22 +33,22 @@ are compared by [twin fixtures](./testing.md). The acting seat also gets an
 `ActionSubmitResult` telling it whether a confirming frame is coming; see
 [Rendering](./rendering.md).
 
-## `applyLifecycle({ state, pending, type, data, rng }) → Envelope` \{#applylifecycle}
+## `applyLifecycle({ state, pending, data, config, rng }) → Envelope` \{#applylifecycle}
 
 Resolve an out-of-rules event. Unlike `applyAction` it can never be "illegal";
-it always resolves. Three triggers:
+it always resolves. Switch on `data.type` to identify the trigger.
 
-- **`timeout`**: the seats in `pending` ran out of time. Resolve the whole set
-  in one envelope (you decide the consequence, often a loss for the idle seat,
-  or a draw if everyone stalled).
+- On **timeout**, `pending` contains all outstanding seats. Use `data.expired`
+  for the subset that ran out. An empty list closes an optional window.
+  The [timing guide](./timing.md) shows how to keep other banks running.
 - **`forfeit`**: a voluntary resign; the seat is in `data.playerIndex`.
 - **`autoForfeit`**: the engine-driven variant (an account was deleted). Same
   shape as forfeit; you _may_ choose a gentler consequence (a draw rather than a
   loss) since the seat did not choose to quit.
 
 _On the client:_ an ordinary frame, arriving unprompted. Nothing in the game
-screen needs to know it came from a lifecycle event; `gameStatus` flips to
-`finished` and `outcomes` populates like any other ending.
+screen needs to know it came from a lifecycle event. Only a terminal
+outcome sets `gameStatus` to `finished`.
 
 ## `computeObservation({ state, pending, playerIndex, cause, isReplay, … }) → ObservationSlice`
 
@@ -81,14 +74,16 @@ _On the client:_ this hook's return value is the only game data that exists.
 project simply is not on the device. Note that the shape may differ between live
 play and replay; see [Payload types](./schemas.md#modelling-the-observation).
 
-:::warning[This hook silently sets your simultaneous-move policy]
+A continued collection can accept concurrent answers only when the submitter's
+view is unchanged. See [Hidden information](./hidden-information.md).
 
-What you reveal here decides which concurrent submissions the engine accepts. See
-[Hidden information](./hidden-information.md).
+## Creation settings
 
-:::
+For each of the following four settings, supply a value if it stays fixed.
+The generator copies it into Dart. Use the function signature shown below
+when the answer depends on the inputs. See [Creation UI](./creation-ui.md).
 
-## `playerLimits({ config }) → { minPlayers, maxPlayers }`
+### `playerLimits({ config }) → { minPlayers, maxPlayers }`
 
 How many seats these rules can play with this config. A fixed-size game returns
 the same number twice.
@@ -108,7 +103,14 @@ dialog's player control. A caller may **narrow** the range for one lobby (openin
 a 2-6 game as 3-6) and may omit it entirely, in which case the game gets exactly
 what this returns. A wider range is a **422**, like a drifted `rated` assertion.
 
-## `ratingPool({ access, turnSeconds, budgetSeconds, config, … }) → string | null`
+### `timingOptions({ config }) → readonly TimingOption[]`
+
+Return the timing modes and bounds allowed for this configuration. The Worker
+checks game creation against these options. Offer matching choices in the
+[creation UI](./creation-ui.md). Individual [decisions](./timing.md) can
+override the clock during play.
+
+### `ratingPool({ access, turnSeconds, budgetSeconds, config, … }) → string | null`
 
 Decide whether, and in which pool, a game with these settings is rated. Return
 a pool name (`"standard"`, `"rapid"`, …) or `null` for unrated. The engine
@@ -121,7 +123,7 @@ concrete `rated` value and **the server rejects a mismatch with a 422** rather
 than coercing, so a drifted twin is a visible bug, not a silent one. See
 [Creation UI](./creation-ui.md).
 
-## `botSeatable({ gameConfig, botConfig }) → boolean`
+### `botSeatable({ gameConfig, botConfig }) → boolean`
 
 Whether a bot's declared capabilities support this game config. Return `true` to
 allow the seating.

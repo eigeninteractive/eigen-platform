@@ -560,6 +560,9 @@ final class RpsV1Config {
   int get hashCode => Object.hashAll([_payloadHash(targetWins)]);
 }
 
+typedef RpsV1Context =
+    GameContentContext<RpsV1Observation, RpsV1Action, RpsV1Config>;
+
 abstract class RpsV1RulesBase
     extends GameRules<RpsV1Observation, RpsV1Action, RpsV1Config> {
   const RpsV1RulesBase();
@@ -575,6 +578,35 @@ abstract class RpsV1RulesBase
   @override
   RpsV1Action parseAction(Map<String, dynamic> json) =>
       RpsV1Action.fromJson(json);
+
+  @override
+  PlayerLimits playerLimits(RpsV1Config _) =>
+      const PlayerLimits(minPlayers: 2, maxPlayers: 2);
+
+  @override
+  bool botSeatable(BotSeatableArgs _) => true;
+
+  static PerActionConfig perAction({List<int> presets = const []}) =>
+      PerActionConfig(minSeconds: 30, maxSeconds: 300, presets: presets);
+
+  static BudgetConfig budget({
+    List<({int budget, int increment})> presets = const [],
+  }) => BudgetConfig(
+    minBudgetSeconds: 120,
+    maxBudgetSeconds: 600,
+    minIncrementSeconds: 0,
+    maxIncrementSeconds: 60,
+    presets: presets,
+  );
+
+  static UntimedConfig untimed() => const UntimedConfig();
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(RpsV1Config _) => {
+    'Per turn': perAction(),
+    'Time bank': budget(),
+    'Untimed': untimed(),
+  };
 
   @override
   Map<String, dynamic> serializeAction(RpsV1Action action) => action.toJson();

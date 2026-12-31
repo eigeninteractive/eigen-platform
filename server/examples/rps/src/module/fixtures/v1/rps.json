@@ -29,6 +29,8 @@
           "lastRound": null
         },
         "pending": [1],
+        "continuing": true,
+        "optional": [],
         "outcome": null,
         "observation": {
           "round": 1,

@@ -524,29 +524,26 @@ class _UpgradeAccountCard extends ConsumerWidget {
     try {
       final outcome = email
           ? await showEmailSignIn(context)
-          : await ref.read(authControllerProvider.notifier).upgradeToGoogle();
+          : (await ref.read(authControllerProvider.notifier).signInWithGoogle())
+                .requireValue;
       switch (outcome) {
-        case AuthUpgradeResult.cancelled:
+        case AuthSignInResult.cancelled:
           return;
-        case AuthUpgradeResult.linked:
+        case AuthSignInResult.signedIn:
           messenger.showSnackBar(
             const SnackBar(
               content: Text('Account created. Your games are saved.'),
             ),
           );
-        case AuthUpgradeResult.existingAccount:
+        case AuthSignInResult.existingAccount:
           if (!context.mounted) return;
+          final auth = ref.read(authServiceProvider);
           final shouldSwitch = await showExistingAccountSwitchDialog(context);
-          if (!shouldSwitch) {
-            ref
-                .read(authControllerProvider.notifier)
-                .cancelExistingAccountSwitch();
+          if (!shouldSwitch || !context.mounted) {
+            auth.cancelExistingAccountSwitch();
             return;
           }
-          final switched = await ref
-              .read(authControllerProvider.notifier)
-              .switchToExisting();
-          if (!switched) return;
+          await ref.read(authControllerProvider.notifier).switchToExisting();
           messenger.showSnackBar(
             const SnackBar(
               content: Text(

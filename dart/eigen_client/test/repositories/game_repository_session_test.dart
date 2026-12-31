@@ -15,6 +15,8 @@ Map<String, dynamic> _frameJson(int version) => {
   'pendingPlayers': <int>[0],
   'deadline': null,
   'playerTimes': null,
+  'turnStartedAt': null,
+  'canReact': false,
 };
 
 /// One snapshot's wire JSON: the immutable header plus what moves.

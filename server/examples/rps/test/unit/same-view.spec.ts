@@ -18,6 +18,7 @@ import { rulesV1 } from "../../src/module/v1.js";
 const NOW = 1_800_000_000_000;
 
 const game: GameRow = {
+  origin: "online",
   status: "active",
   schemaVersion: 1,
   config: { targetWins: 2 },
@@ -42,6 +43,8 @@ const v4: StateRow = {
   deadline: null,
   playerTimes: null,
   turnStartedAt: null,
+  optional: [],
+  decisionVersion: 4,
 };
 
 function frameFor(state: StateRow, seat: number) {
@@ -71,6 +74,25 @@ function expectPlan(result: CommitPlan | { rejected: true }): CommitPlan {
 }
 
 describe("same-view rule over real RPS rules", () => {
+  it("keeps a single deadline and sends no second reminder after a partial response", () => {
+    const first = expectPlan(commit(action(0, "rock", 4, { game: { ...game, turnSeconds: 30 }, state: { ...v4, deadline: NOW + 1000 } })));
+    expect(first.nextState.deadline).toBe(NOW + 1000);
+    expect(first.effects).toEqual([]);
+    const second = expectPlan(commit(action(1, "paper", 5, { game: { ...game, turnSeconds: 30 }, state: first.nextState })));
+    expect(second.nextState.deadline).toBe(NOW + 30000);
+    expect(second.nextState.decisionVersion).toBe(6);
+  });
+
+  it("stops each personal clock at submission and increments each bank once", () => {
+    const timed = { ...game, budgetSeconds: 300, incrementSeconds: 2 };
+    const first = expectPlan(commit(action(0, "rock", 4, { game: timed, state: { ...v4, deadline: NOW + 290000, turnStartedAt: NOW - 10000, playerTimes: [300000, 300000] } })));
+    expect(first.nextState.playerTimes).toEqual([292000, 300000]);
+    expect(first.nextState.deadline).toBe(NOW + 290000);
+    const second = expectPlan(commit(action(1, "paper", 5, { game: timed, state: first.nextState, now: NOW + 20000 })));
+    expect(second.nextState.playerTimes).toEqual([292000, 272000]);
+    expect(second.nextState.deadline).toBe(NOW + 20000 + 272000);
+  });
+
   it("accepts the second simultaneous commit at a stale version, strictly serial", () => {
     // A commits rock against v4 → commits as v5.
     const planA = expectPlan(commit(action(0, "rock", 4)));

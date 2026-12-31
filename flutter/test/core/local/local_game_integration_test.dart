@@ -155,7 +155,7 @@ void main() {
       final inIsolate = await const IsolateBotRunner().run(job);
       final inline = await const InlineBotRunner().run(job);
 
-      check(inIsolate).deepEquals(inline);
+      check(inIsolate).isNotNull().deepEquals(inline!);
     },
   );
 
@@ -325,6 +325,7 @@ LocalRecord _remoteRecord({required int upTo}) => LocalRecord(
                 data: const {'add': 1},
                 playerIndex: version.isOdd ? 0 : 1,
               ),
+        optional: const [],
         pending: [version.isEven ? 0 : 1],
       ),
   ],
@@ -349,10 +350,7 @@ class _CounterModule extends GameModule {
   Map<int, GameRules> get versions => const {1: _CounterRules()};
 
   @override
-  GameCreationSpec get creationSpec => const GameCreationSpec(
-    timingConfigs: {'Untimed': UntimedConfig()},
-    defaultConfig: {'target': 3},
-  );
+  Map<String, dynamic> get defaultConfig => const {'target': 3};
 
   @override
   Widget? buildCreationConfig({
@@ -404,6 +402,10 @@ class _CounterRules
 
   @override
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(Map<String, dynamic> config) =>
+      const {'Untimed': UntimedConfig()};
 
   @override
   PlayerLimits playerLimits(Map<String, dynamic> config) =>

@@ -33,7 +33,7 @@
  *         "valid": true,             // false ⇒ TS IllegalMoveError,
  *                                    //         Dart isValidAction false
  *         "state": { ... },          // optional, TS envelope.state
- *         "pending": [1],            // optional, TS envelope.pendingPlayers
+ *         "pending": [1],            // optional, seats that owe a move
  *         "outcome": [ ... ],        // optional, TS envelope.outcome
  *                                    //   (null asserts the game is ongoing)
  *         "observation": { ... }     // optional, the actor's post-action
@@ -122,7 +122,7 @@
  *   version-0 stream the engine's `start` commit derives, and checks the
  *   returned envelope exactly as the action case does.
  * - `lifecycle` runs `applyLifecycle` with the `data` payload the kernel
- *   builds (`{type:"timeout"}`, or `{type, playerIndex}`), then applies the
+ *   builds (`{type:"timeout", expired}`, or `{type, playerIndex}`), then applies the
  *   kernel's forfeit guard: a forfeit must remove its own seat from pending.
  *   Like the action case, and unlike `initialState`, it draws from the raw
  *   `rngSeed` stream: a standalone hook case has no version to derive from.
@@ -149,7 +149,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assertForfeitPending, type CommitInput, type CommitPlan, commit, deriveRng, GameBugError, type GameRow, type Intent, isRejected, type Rejected, type Seat } from "@eigeninteractive/kernel";
-import { type Envelope, type GameAccess, type GameModule, type GameRules, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
+import { type Envelope, type GameAccess, type GameModule, type GameRules, getBotSeatable, getPlayerLimits, getRatingPool, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
 import Rand, { PRNG } from "rand-seed";
 import { it } from "vitest";
 
@@ -169,6 +169,7 @@ export interface TwinFixtureFile {
 export interface ExpectedEnvelope {
   state?: JsonObject;
   pending?: number[];
+  optional?: number[];
   outcome?: OutcomeEntry[] | null;
 }
 
@@ -188,6 +189,7 @@ export interface ActionCase {
   action: JsonObject;
   expected: ExpectedEnvelope & {
     valid: boolean;
+    continuing?: boolean;
     observation?: JsonObject;
   };
 }
@@ -243,8 +245,9 @@ export interface LifecycleCase {
   state: JsonObject;
   pending: number[];
   type: LifecycleType;
-  /** The forfeiting seat. Required for `forfeit`/`autoForfeit`; a `timeout`
-   * carries no seat (its victims are `pending`), so it must be omitted. */
+  /** Expired seats for a timeout. Defaults to all outstanding responses. */
+  expired?: number[];
+  /** The forfeiting seat, omitted for timeouts. */
   playerIndex?: number;
   participantCount?: number;
   rngSeed?: string;
@@ -362,6 +365,7 @@ function parseExpectedEnvelope(where: string, raw: JsonObject): ExpectedEnvelope
   const expected: ExpectedEnvelope = {
     state: optional(`${where}.state`, raw.state, asObject),
     pending: optional(`${where}.pending`, raw.pending, asNumberArray),
+    optional: optional(`${where}.optional`, raw.optional, asNumberArray),
   };
   // `outcome` is three-valued: absent (unchecked), null (asserts the game is
   // ongoing), or a list. `checkEnvelope` distinguishes absent from null with
@@ -379,6 +383,7 @@ function parseActionCase(where: string, raw: JsonObject): ActionCase {
   const expected: ActionCase["expected"] = {
     ...parseExpectedEnvelope(`${where}.expected`, expectedRaw),
     valid: asBoolean(`${where}.expected.valid`, expectedRaw.valid),
+    continuing: optional(`${where}.expected.continuing`, expectedRaw.continuing, asBoolean),
     observation: optional(`${where}.expected.observation`, expectedRaw.observation, asObject),
   };
   return {
@@ -454,12 +459,14 @@ function parseLifecycleCase(where: string, raw: JsonObject): LifecycleCase {
   if (type !== "timeout" && type !== "forfeit" && type !== "autoForfeit") {
     throw new Error(`${where}.type: expected one of timeout | forfeit | autoForfeit, got ${JSON.stringify(raw.type)}`);
   }
-  // A timeout resolves whoever is pending and carries no seat, so a
-  // `playerIndex` on one is not a harmless extra: it is a fixture author
-  // expecting a seat the hook will never be told about.
+  const pending = asNumberArray(`${where}.pending`, raw.pending);
+  const expired = optional(`${where}.expired`, raw.expired, asNumberArray);
+  if (expired && (type !== "timeout" || new Set(expired).size !== expired.length || expired.some((seat) => !pending.includes(seat)) || (!expired.length && pending.length))) {
+    throw new Error(`${where}.expired: expected a timeout with distinct expired seats from pending`);
+  }
   const playerIndex = optional(`${where}.playerIndex`, raw.playerIndex, asIndex);
   if (type === "timeout" && playerIndex !== undefined) {
-    throw new Error(`${where}.playerIndex: a timeout carries no seat (its victims are "pending"); remove it`);
+    throw new Error(`${where}.playerIndex: a timeout carries no seat; use expired instead`);
   }
   if (type !== "timeout" && playerIndex === undefined) {
     throw new Error(`${where}.playerIndex: a ${type} must name the forfeiting seat`);
@@ -469,8 +476,9 @@ function parseLifecycleCase(where: string, raw: JsonObject): LifecycleCase {
     name: asString(`${where}.name`, raw.name),
     config: asObject(`${where}.config`, raw.config),
     state: asObject(`${where}.state`, raw.state),
-    pending: asNumberArray(`${where}.pending`, raw.pending),
+    pending,
     type,
+    expired,
     playerIndex,
     participantCount: optional(`${where}.participantCount`, raw.participantCount, asNumber),
     rngSeed: optional(`${where}.rngSeed`, raw.rngSeed, asString),
@@ -672,6 +680,7 @@ function evaluateAction(rules: GameRules, kase: ActionCase): string[] {
     return failures;
   }
   checkEnvelope(rules, "applyAction", kase.expected, envelope, failures);
+  if (kase.expected.continuing !== undefined && kase.expected.continuing !== (envelope.next?.continuing ?? false)) failures.push("Decision continuation mismatch");
   if (kase.expected.observation !== undefined) {
     checkObservation(rules, kase, envelope, config, action, failures);
   }
@@ -720,9 +729,10 @@ function checkEnvelope(rules: GameRules, hook: string, expected: ExpectedEnvelop
   if (expected.state !== undefined && !deepEquals(envelope.state, expected.state)) {
     failures.push(`envelope.state mismatch, got ${JSON.stringify(envelope.state)}`);
   }
-  if (expected.pending !== undefined && !deepEquals(envelope.pendingPlayers, expected.pending)) {
-    failures.push(`envelope.pendingPlayers mismatch, got ${JSON.stringify(envelope.pendingPlayers)}`);
+  if (expected.pending !== undefined && !deepEquals(envelope.next?.required ?? [], expected.pending)) {
+    failures.push(`Required responders mismatch, got ${JSON.stringify(envelope.next?.required ?? [])}`);
   }
+  if (expected.optional !== undefined && !deepEquals(envelope.next?.optional ?? [], expected.optional)) failures.push("Optional responders mismatch");
   if ("outcome" in expected && !deepEquals(envelope.outcome ?? null, expected.outcome ?? null)) {
     failures.push(`envelope.outcome mismatch, got ${JSON.stringify(envelope.outcome ?? null)}`);
   }
@@ -733,7 +743,7 @@ function checkObservation(rules: GameRules, kase: ActionCase, envelope: Envelope
   try {
     slice = rules.computeObservation({
       state: envelope.state,
-      pending: envelope.pendingPlayers,
+      pending: envelope.next?.required ?? [],
       playerIndex: kase.playerIndex,
       participantCount: kase.participantCount ?? 2,
       config,
@@ -753,7 +763,7 @@ function evaluateRatingPool(rules: GameRules, kase: RatingPoolCase): string[] {
   const failures: string[] = [];
   const config = parseWith(rules, "config", kase.config, failures);
   if (config === undefined) return failures;
-  const pool = rules.ratingPool({
+  const pool = getRatingPool(rules, {
     access: kase.access,
     turnSeconds: kase.turnSeconds ?? null,
     budgetSeconds: kase.budgetSeconds ?? null,
@@ -772,7 +782,7 @@ function evaluatePlayerLimits(rules: GameRules, kase: PlayerLimitsCase): string[
   const failures: string[] = [];
   const config = parseWith(rules, "config", kase.config, failures);
   if (config === undefined) return failures;
-  const limits = rules.playerLimits({ config });
+  const limits = getPlayerLimits(rules, { config });
   if (limits.minPlayers !== kase.expected.minPlayers || limits.maxPlayers !== kase.expected.maxPlayers) {
     failures.push(`playerLimits returned ${limits.minPlayers}-${limits.maxPlayers}, fixture expects ${kase.expected.minPlayers}-${kase.expected.maxPlayers}`);
   }
@@ -783,7 +793,7 @@ function evaluateBotSeatable(rules: GameRules, kase: BotSeatableCase): string[] 
   const failures: string[] = [];
   const gameConfig = parseWith(rules, "config", kase.gameConfig, failures);
   if (gameConfig === undefined) return failures;
-  const seatable = rules.botSeatable({
+  const seatable = getBotSeatable(rules, {
     gameConfig,
     botConfig: kase.botConfig,
   });
@@ -821,16 +831,14 @@ function evaluateLifecycle(rules: GameRules, kase: LifecycleCase, schemaVersion:
   if (config === undefined || state === undefined) return failures;
 
   // Built exactly as `commit()` builds it, because the payload is the hook's
-  // only word on which seat is leaving: a `timeout` names none and resolves
-  // the whole pending set, and the parser already refused any other pairing.
-  const data: LifecycleAction = kase.type === "timeout" ? { type: "timeout" } : { type: kase.type, playerIndex: kase.playerIndex as number };
+  // only word on which seats expired or forfeited.
+  const data: LifecycleAction = kase.type === "timeout" ? { type: "timeout", expired: kase.expired ?? kase.pending } : { type: kase.type, playerIndex: kase.playerIndex as number };
 
   let envelope: Envelope;
   try {
     envelope = rules.applyLifecycle({
       state,
       pending: kase.pending,
-      type: kase.type,
       data,
       rng: hookRng(kase.rngSeed),
       config,
@@ -881,6 +889,7 @@ function evaluateTranscript(rules: GameRules, kase: TranscriptCase, schemaVersio
   if (parseWith(rules, "config", kase.config, failures) === undefined) return failures;
 
   const game: GameRow = {
+    origin: "local",
     status: "ready",
     schemaVersion,
     config: kase.config,
@@ -922,7 +931,7 @@ function evaluateTranscript(rules: GameRules, kase: TranscriptCase, schemaVersio
   if (status !== kase.expected.status) {
     failures.push(`the match is ${status}, fixture expects ${kase.expected.status}`);
   }
-  checkEnvelope(rules, "the final transition", kase.expected, { state: plan.nextState.state, pendingPlayers: plan.nextState.pending, ...(plan.outcomes === null ? {} : { outcome: plan.outcomes }) }, failures);
+  checkEnvelope(rules, "the final transition", kase.expected, { state: plan.nextState.state, ...(plan.outcomes === null ? { next: { required: plan.nextState.pending, optional: plan.nextState.optional } } : { outcome: plan.outcomes }) }, failures);
   return failures;
 }
 

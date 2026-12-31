@@ -97,6 +97,8 @@ export const transitions = snakeCase.table("transitions", {
   /** The action that produced this transition; null for start (v0). */
   action: text({ mode: "json" }).$type<TransitionAction | null>(),
   pending: text({ mode: "json" }).$type<number[]>().notNull(),
+  optional: text({ mode: "json" }).$type<number[]>().notNull().default([]),
+  decisionVersion: integer().notNull().default(0),
   /** The true client-facing deadline; the alarm arms immediately after
    * deadline + grace. */
   deadline: integer(),

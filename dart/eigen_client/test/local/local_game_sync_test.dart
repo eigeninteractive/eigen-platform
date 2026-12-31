@@ -146,6 +146,7 @@ class _ImportServer implements HttpClientAdapter {
               'state': recordState ?? {'count': v},
               'action': null,
               'pending': <int>[],
+              'optional': <int>[],
             },
         ],
       });

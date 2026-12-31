@@ -10,10 +10,7 @@ class ExampleGameModule extends GameModule {
   Map<int, GameRules> get versions => const {1: ExampleGameRulesV1()};
 
   @override
-  GameCreationSpec get creationSpec => const GameCreationSpec(
-    timingConfigs: {'Untimed': UntimedConfig()},
-    defaultConfig: {'target': 10},
-  );
+  Map<String, dynamic> get defaultConfig => const {'target': 10};
 
   @override
   Widget? buildCreationConfig({

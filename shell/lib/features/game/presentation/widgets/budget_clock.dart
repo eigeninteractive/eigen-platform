@@ -23,7 +23,7 @@ class BudgetClock extends ConsumerWidget {
   const BudgetClock({
     super.key,
     required this.playerTimes,
-    required this.deadline,
+    required this.turnStartedAt,
     required this.pendingPlayers,
     required this.myPlayerIndex,
   });
@@ -31,9 +31,8 @@ class BudgetClock extends ConsumerWidget {
   /// Remaining time in milliseconds per player, 0-indexed.
   final List<int> playerTimes;
 
-  /// Absolute server deadline for the acting seat's bank, epoch milliseconds.
-  /// Null in an untimed phase.
-  final int? deadline;
+  /// Epoch milliseconds when all responding seats started thinking.
+  final int turnStartedAt;
 
   /// Indices of currently active (draining) players.
   final List<int> pendingPlayers;
@@ -46,44 +45,42 @@ class BudgetClock extends ConsumerWidget {
     final isOffline = ref.watch(isOfflineProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Row(
+    final clock = ref.watch(serverClockProvider);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
       children: [
-        for (int i = 0; i < playerTimes.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: PlayerTimerBuilder(
-              playerTimes: playerTimes,
-              deadline: deadline == null
-                  ? null
-                  : ref.watch(serverClockProvider).deviceTimeFor(deadline!),
-              pendingPlayers: pendingPlayers,
-              playerIndex: i,
-              isPaused: isOffline,
-              builder: (context, remainingMs, isActive) {
-                final isMine = i == myPlayerIndex;
-                // Final-headroom zone for my own active cell: capped to a
-                // fraction of the bank so a tiny bank doesn't sit permanently
-                // in the cue.
-                final softMarginMs = softDeadlineMarginFor(
-                  Duration(milliseconds: playerTimes[i]),
-                ).inMilliseconds;
-                return _ClockCell(
-                  remainingMs: remainingMs,
-                  label: isMine ? 'You' : 'P${i + 1}',
-                  // Treat active cell as inactive when offline so the pulsing
-                  // border and drain colour don't suggest time is running.
-                  isActive: isActive && !isOffline,
-                  isSubmitZone:
-                      isMine &&
-                      isActive &&
-                      !isOffline &&
-                      remainingMs <= softMarginMs,
-                  colorScheme: colorScheme,
-                );
-              },
-            ),
+        for (int i = 0; i < playerTimes.length; i++)
+          PlayerTimerBuilder(
+            playerTimes: playerTimes,
+            deadline: clock.deviceTimeFor(turnStartedAt + playerTimes[i]),
+            pendingPlayers: pendingPlayers,
+            playerIndex: i,
+            isPaused: isOffline,
+            builder: (context, remainingMs, isActive) {
+              final isMine = i == myPlayerIndex;
+              // Final-headroom zone for my own active cell: capped to a
+              // fraction of the bank so a tiny bank doesn't sit permanently
+              // in the cue.
+              final softMarginMs = softDeadlineMarginFor(
+                Duration(milliseconds: playerTimes[i]),
+              ).inMilliseconds;
+              return _ClockCell(
+                remainingMs: remainingMs,
+                label: isMine ? 'You' : 'P${i + 1}',
+                // Treat active cell as inactive when offline so the pulsing
+                // border and drain colour don't suggest time is running.
+                isActive: isActive && !isOffline,
+                isSubmitZone:
+                    isMine &&
+                    isActive &&
+                    !isOffline &&
+                    remainingMs <= softMarginMs,
+                colorScheme: colorScheme,
+              );
+            },
           ),
-        ],
       ],
     );
   }
@@ -122,7 +119,7 @@ class _ClockCell extends StatelessWidget {
   }
 
   String get _formatted {
-    final totalSeconds = remainingMs ~/ 1000;
+    final totalSeconds = (remainingMs + 999) ~/ 1000;
     final m = totalSeconds ~/ 60;
     final s = totalSeconds % 60;
     return '$m:${s.toString().padLeft(2, '0')}';

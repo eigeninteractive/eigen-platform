@@ -69,7 +69,7 @@ Defined in: web/node\_modules/.pnpm/typescript@6.0.3/node\_modules/typescript/li
 
 ### CommitInput
 
-Defined in: [server/packages/kernel/src/commit.ts:99](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L99)
+Defined in: [server/packages/kernel/src/commit.ts:105](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L105)
 
 #### Properties
 
@@ -79,7 +79,7 @@ Defined in: [server/packages/kernel/src/commit.ts:99](https://github.com/eigenin
 game: GameRow;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:100](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L100)
+Defined in: [server/packages/kernel/src/commit.ts:106](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L106)
 
 ##### intent
 
@@ -87,7 +87,7 @@ Defined in: [server/packages/kernel/src/commit.ts:100](https://github.com/eigeni
 intent: Intent;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:105](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L105)
+Defined in: [server/packages/kernel/src/commit.ts:111](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L111)
 
 ##### now
 
@@ -95,7 +95,7 @@ Defined in: [server/packages/kernel/src/commit.ts:105](https://github.com/eigeni
 now: number;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L108)
+Defined in: [server/packages/kernel/src/commit.ts:114](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L114)
 
 The commit instant (epoch ms), sampled once by the host and never read
 here.
@@ -106,7 +106,7 @@ here.
 roster: Seat[];
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:104](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L104)
+Defined in: [server/packages/kernel/src/commit.ts:110](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L110)
 
 ##### rules
 
@@ -114,7 +114,7 @@ Defined in: [server/packages/kernel/src/commit.ts:104](https://github.com/eigeni
 rules: GameRules;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:111](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L111)
+Defined in: [server/packages/kernel/src/commit.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L117)
 
 The version unit for the game's `schemaVersion`, already resolved by
 the host from the `GameModule.versions` map.
@@ -128,7 +128,7 @@ staleViews?: {
 };
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L119)
+Defined in: [server/packages/kernel/src/commit.ts:125](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L125)
 
 Same-view material for a stale game action: the acting seat's stored
 frames at `expectedVersion` and at the current version. Only consulted
@@ -154,7 +154,7 @@ expected: SeatView | null;
 state: StateRow | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:103](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L103)
+Defined in: [server/packages/kernel/src/commit.ts:109](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L109)
 
 The latest transition, or null before v0 (only a `start` intent is
 meaningful then).
@@ -163,7 +163,7 @@ meaningful then).
 
 ### CommitPlan
 
-Defined in: [server/packages/kernel/src/commit.ts:142](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L142)
+Defined in: [server/packages/kernel/src/commit.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L148)
 
 #### Properties
 
@@ -173,7 +173,7 @@ Defined in: [server/packages/kernel/src/commit.ts:142](https://github.com/eigeni
 action: TransitionAction | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:145](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L145)
+Defined in: [server/packages/kernel/src/commit.ts:151](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L151)
 
 ##### effects
 
@@ -181,7 +181,7 @@ Defined in: [server/packages/kernel/src/commit.ts:145](https://github.com/eigeni
 effects: Effect[];
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:156](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L156)
+Defined in: [server/packages/kernel/src/commit.ts:162](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L162)
 
 ##### frames
 
@@ -189,7 +189,7 @@ Defined in: [server/packages/kernel/src/commit.ts:156](https://github.com/eigeni
 frames: ObservationFrame[];
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L148)
+Defined in: [server/packages/kernel/src/commit.ts:154](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L154)
 
 Per-seat projected frames (identified seats only), persisted with the
 transition, fanned out over sockets. No raw state escapes the kernel.
@@ -200,7 +200,7 @@ transition, fanned out over sockets. No raw state escapes the kernel.
 nextState: StateRow;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L144)
+Defined in: [server/packages/kernel/src/commit.ts:150](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L150)
 
 The next transition row, already versioned (`v+1`, or 0 for start).
 
@@ -210,7 +210,7 @@ The next transition row, already versioned (`v+1`, or 0 for start).
 outcomes: OutcomeEntry[] | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:155](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L155)
+Defined in: [server/packages/kernel/src/commit.ts:161](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L161)
 
 Per-seat results when this transition ends the game, else null.
 
@@ -235,7 +235,7 @@ The game's standing configuration: the DO `meta` snapshot.
 budgetSeconds: number | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:39](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L39)
+Defined in: [server/packages/kernel/src/commit.ts:41](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L41)
 
 ##### config
 
@@ -243,7 +243,7 @@ Defined in: [server/packages/kernel/src/commit.ts:39](https://github.com/eigenin
 config: JsonObject;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:37](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L37)
+Defined in: [server/packages/kernel/src/commit.ts:39](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L39)
 
 Stored creation config; parsed against the version unit's config schema
 before any hook sees it.
@@ -254,7 +254,17 @@ before any hook sees it.
 incrementSeconds: number | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:40](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L40)
+Defined in: [server/packages/kernel/src/commit.ts:42](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L42)
+
+##### origin
+
+```ts
+origin: "online" | "local";
+```
+
+Defined in: [server/packages/kernel/src/commit.ts:34](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L34)
+
+Local games replay device actions without wall-clock deadlines.
 
 ##### rated
 
@@ -262,7 +272,7 @@ Defined in: [server/packages/kernel/src/commit.ts:40](https://github.com/eigenin
 rated: boolean;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:41](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L41)
+Defined in: [server/packages/kernel/src/commit.ts:43](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L43)
 
 ##### ratingPool
 
@@ -270,7 +280,7 @@ Defined in: [server/packages/kernel/src/commit.ts:41](https://github.com/eigenin
 ratingPool: string | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:42](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L42)
+Defined in: [server/packages/kernel/src/commit.ts:44](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L44)
 
 ##### schemaVersion
 
@@ -278,7 +288,7 @@ Defined in: [server/packages/kernel/src/commit.ts:42](https://github.com/eigenin
 schemaVersion: number;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:34](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L34)
+Defined in: [server/packages/kernel/src/commit.ts:36](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L36)
 
 ##### status
 
@@ -286,7 +296,7 @@ Defined in: [server/packages/kernel/src/commit.ts:34](https://github.com/eigenin
 status: GameStatus;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:33](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L33)
+Defined in: [server/packages/kernel/src/commit.ts:35](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L35)
 
 ##### turnSeconds
 
@@ -294,7 +304,7 @@ Defined in: [server/packages/kernel/src/commit.ts:33](https://github.com/eigenin
 turnSeconds: number | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:38](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L38)
+Defined in: [server/packages/kernel/src/commit.ts:40](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L40)
 
 ***
 
@@ -565,7 +575,7 @@ Defined in: [server/packages/kernel/src/errors.ts:43](https://github.com/eigenin
 
 ### Seat
 
-Defined in: [server/packages/kernel/src/commit.ts:47](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L47)
+Defined in: [server/packages/kernel/src/commit.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L49)
 
 One seat of the roster. Both ids null ⇒ the account was purged mid-game
 (the seat plays on as "Deleted User" for display, but can never act).
@@ -578,7 +588,7 @@ One seat of the roster. Both ids null ⇒ the account was purged mid-game
 botId: string | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:50](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L50)
+Defined in: [server/packages/kernel/src/commit.ts:52](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L52)
 
 ##### playerIndex
 
@@ -586,7 +596,7 @@ Defined in: [server/packages/kernel/src/commit.ts:50](https://github.com/eigenin
 playerIndex: number;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:48](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L48)
+Defined in: [server/packages/kernel/src/commit.ts:50](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L50)
 
 ##### type
 
@@ -594,7 +604,7 @@ Defined in: [server/packages/kernel/src/commit.ts:48](https://github.com/eigenin
 type: "bot" | "human";
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L51)
+Defined in: [server/packages/kernel/src/commit.ts:53](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L53)
 
 ##### userId
 
@@ -602,13 +612,13 @@ Defined in: [server/packages/kernel/src/commit.ts:51](https://github.com/eigenin
 userId: string | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L49)
+Defined in: [server/packages/kernel/src/commit.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L51)
 
 ***
 
 ### SeatView
 
-Defined in: [server/packages/kernel/src/guards.ts:86](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L86)
+Defined in: [server/packages/kernel/src/guards.ts:83](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L83)
 
 A seat's stored projection at one version: what the same-view compare
 runs on (and what the DO persists per transition as `frames[]`).
@@ -621,7 +631,7 @@ runs on (and what the DO persists per transition as `frames[]`).
 data: JsonObject;
 ```
 
-Defined in: [server/packages/kernel/src/guards.ts:87](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L87)
+Defined in: [server/packages/kernel/src/guards.ts:84](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L84)
 
 ##### pendingPlayers
 
@@ -629,13 +639,13 @@ Defined in: [server/packages/kernel/src/guards.ts:87](https://github.com/eigenin
 pendingPlayers: number[];
 ```
 
-Defined in: [server/packages/kernel/src/guards.ts:88](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L88)
+Defined in: [server/packages/kernel/src/guards.ts:85](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L85)
 
 ***
 
 ### StateRow
 
-Defined in: [server/packages/kernel/src/commit.ts:56](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L56)
+Defined in: [server/packages/kernel/src/commit.ts:58](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L58)
 
 The latest committed transition: state plus the engine-owned clocks. All
 instants are epoch milliseconds.
@@ -648,10 +658,30 @@ instants are epoch milliseconds.
 deadline: number | null;
 ```
 
+Defined in: [server/packages/kernel/src/commit.ts:69](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L69)
+
+Earliest expiry. The alarm arms one millisecond
+after `deadline + grace`.
+
+##### decisionVersion
+
+```ts
+decisionVersion: number;
+```
+
+Defined in: [server/packages/kernel/src/commit.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L65)
+
+Earliest version eligible for same-view submission.
+
+##### optional
+
+```ts
+optional: number[];
+```
+
 Defined in: [server/packages/kernel/src/commit.ts:63](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L63)
 
-The true turn deadline shown to clients; the alarm arms one millisecond
-after `deadline + grace`.
+Other eligible actors who owe no response.
 
 ##### pending
 
@@ -659,7 +689,7 @@ after `deadline + grace`.
 pending: number[];
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:59](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L59)
+Defined in: [server/packages/kernel/src/commit.ts:61](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L61)
 
 ##### playerTimes
 
@@ -667,7 +697,7 @@ Defined in: [server/packages/kernel/src/commit.ts:59](https://github.com/eigenin
 playerTimes: number[] | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L65)
+Defined in: [server/packages/kernel/src/commit.ts:71](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L71)
 
 Per-seat budget banks (ms), budget mode only.
 
@@ -677,7 +707,7 @@ Per-seat budget banks (ms), budget mode only.
 rngSeed: string;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:60](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L60)
+Defined in: [server/packages/kernel/src/commit.ts:66](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L66)
 
 ##### state
 
@@ -685,7 +715,7 @@ Defined in: [server/packages/kernel/src/commit.ts:60](https://github.com/eigenin
 state: JsonObject;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:58](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L58)
+Defined in: [server/packages/kernel/src/commit.ts:60](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L60)
 
 ##### turnStartedAt
 
@@ -693,7 +723,7 @@ Defined in: [server/packages/kernel/src/commit.ts:58](https://github.com/eigenin
 turnStartedAt: number | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:69](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L69)
+Defined in: [server/packages/kernel/src/commit.ts:75](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L75)
 
 When the current turn is consuming a budget bank. Null for untimed,
 per-action, and hook-override turns. This is persisted so charging the
@@ -705,7 +735,7 @@ turn that ends never depends on the next envelope.
 version: number;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L57)
+Defined in: [server/packages/kernel/src/commit.ts:59](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L59)
 
 ## Type Aliases
 
@@ -729,7 +759,7 @@ type Effect =
 };
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:140](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L140)
+Defined in: [server/packages/kernel/src/commit.ts:146](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L146)
 
 A push/wake the host should attempt post-commit (single attempt + error
 log, with no retry machinery in v1). The kernel names seats; the host resolves
@@ -773,7 +803,7 @@ type Intent =
 };
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:76](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L76)
+Defined in: [server/packages/kernel/src/commit.ts:82](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L82)
 
 What the host asks the kernel to do: the kernel-facing half of a
 `Command` (authorization already happened at the edge; dedupe at the DO).
@@ -957,7 +987,7 @@ type TransitionAction =
 };
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:135](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L135)
+Defined in: [server/packages/kernel/src/commit.ts:141](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L141)
 
 The action-log entry for a transition. Null only for the start transition
 (v0), which no action produced. `playerIndex` is the performer's seat, and
@@ -981,7 +1011,7 @@ Defined in: [server/packages/kernel/src/timing.ts:25](https://github.com/eigenin
 Grace window (ms) added to every deadline comparison so a player who
 submits on time is not rejected because network latency carried the request
 past the deadline. Keep it small relative to per-action `turnSeconds`
-windows. The client's display-only `kServerDeadlineGrace` mirrors this.
+windows. Clients display the actual deadline.
 
 ## Functions
 
@@ -1013,39 +1043,6 @@ enforces cannot describe different instants.
 
 ***
 
-### assertBudgetPending()
-
-```ts
-function assertBudgetPending(
-   budgetSeconds,
-   envelope,
-   schemaVersion
-): void;
-```
-
-Defined in: [server/packages/kernel/src/guards.ts:26](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L26)
-
-Enforce budget mode's sequential-pending rule at the source: an
-accumulated clock only meters individual thinking time when at most one
-seat drains it, so a hook returning a multi-seat pending set in a
-budget-timed game is a game bug. `computeNextDeadline`'s MIN-over-pending
-remains the graceful-degradation safeguard should such a state ever be
-reached. No-op when the game has no budget clock.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `budgetSeconds` | `number` \| `null` |
-| `envelope` | `Envelope` |
-| `schemaVersion` | `number` |
-
-#### Returns
-
-`void`
-
-***
-
 ### assertForfeitPending()
 
 ```ts
@@ -1056,7 +1053,7 @@ function assertForfeitPending(
 ): void;
 ```
 
-Defined in: [server/packages/kernel/src/guards.ts:36](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L36)
+Defined in: [server/packages/kernel/src/guards.ts:24](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L24)
 
 Enforce that a forfeit actually removes the forfeited seat: a hook that
 leaves `targetSeat` in the pending set is a game bug. Left uncaught, the
@@ -1155,7 +1152,7 @@ function assertPendingIdentified(
 ): void;
 ```
 
-Defined in: [server/packages/kernel/src/guards.ts:48](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L48)
+Defined in: [server/packages/kernel/src/guards.ts:36](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L36)
 
 Enforce that every pending seat has someone behind it: a seat whose
 account was purged mid-game (both ids null) can never act, so a hook that
@@ -1184,7 +1181,7 @@ catches any later hook resurrecting the seat.
 function canonicalJson(value): string;
 ```
 
-Defined in: [server/packages/kernel/src/guards.ts:69](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L69)
+Defined in: [server/packages/kernel/src/guards.ts:66](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L66)
 
 Canonical JSON: deterministic serialization with object keys sorted and
 `undefined` object values treated as absent, so two structurally equal
@@ -1208,7 +1205,7 @@ views compare byte-identical regardless of construction order.
 function commit(input): CommitPlan | Rejected;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:166](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L166)
+Defined in: [server/packages/kernel/src/commit.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L172)
 
 #### Parameters
 
@@ -1228,28 +1225,24 @@ Defined in: [server/packages/kernel/src/commit.ts:166](https://github.com/eigeni
 function computeNextDeadline(input): NextDeadline;
 ```
 
-Defined in: [server/packages/kernel/src/timing.ts:79](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/timing.ts#L79)
+Defined in: [server/packages/kernel/src/timing.ts:76](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/timing.ts#L76)
 
 Computes the deadline and budget chargeability for the next action: the
 precedence chain used by start and every commit mode. Pass
 `gameOver = true` when the transition ends the game.
 
 1. game over → both null
-2. hook returned `turnSeconds` N → now + N s (banks untouched)
+2. decision specified `seconds` N → now + N s (banks untouched)
 3. budget mode → now + MIN remaining bank over the new pending set
 4. per-action mode → now + configured `turnSeconds`
 5. untimed → both null
-
-Budget mode allows at most one pending seat, enforced at the source by
-`assertBudgetPending` before any envelope reaches this; the MIN remains the
-graceful-degradation safeguard should a multi-pending state arrive anyway.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `input` | \{ `actionSeconds`: `number` \| `null`; `budgetSeconds`: `number` \| `null`; `gameOver`: `boolean`; `newPending`: readonly `number`[]; `newPlayerTimes`: readonly `number`[] \| `null`; `now`: `number`; `turnSeconds`: `number` \| `null`; \} | - |
-| `input.actionSeconds` | `number` \| `null` | The hook's per-action override (envelope `turnSeconds`), else null. |
+| `input.actionSeconds` | `number` \| `null` | Shared override for this decision, else null. |
 | `input.budgetSeconds` | `number` \| `null` | - |
 | `input.gameOver` | `boolean` | - |
 | `input.newPending` | readonly `number`[] | - |
@@ -1461,7 +1454,7 @@ decision here.
 function isRejected(result): result is Rejected;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:160](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L160)
+Defined in: [server/packages/kernel/src/commit.ts:166](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L166)
 
 Type guard: did `commit()` refuse the intent?
 
@@ -1598,17 +1591,10 @@ Defined in: [server/packages/kernel/src/errors.ts:48](https://github.com/eigenin
 function sameView(a, b): boolean;
 ```
 
-Defined in: [server/packages/kernel/src/guards.ts:100](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L100)
+Defined in: [server/packages/kernel/src/guards.ts:90](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L90)
 
-The same-view rule: a stale-`expectedVersion` action is accepted
-iff the acting seat's own projected observation (slice `data` plus the
-seat's *observed* pending set) is identical between the expected and
-current versions, ignoring version/timing bookkeeping. Identical view ⇒ the
-intent transfers soundly (and `applyAction` still validates legality
-against the true current state); changed view ⇒ the conflict is genuine and
-"state updated" is literally true. The implementor controls this policy
-implicitly through `computeObservation`: reveal an event and it invalidates
-pending stale submissions; hide it and they survive.
+Compare projected decision inputs after the kernel checks the version
+belongs to the current collection. Timing metadata does not affect legality.
 
 #### Parameters
 

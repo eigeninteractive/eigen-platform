@@ -3,6 +3,30 @@
   "game": "Rps",
   "versions": {
     "1": {
+      "creation": {
+        "playerLimits": {
+          "minPlayers": 2,
+          "maxPlayers": 2
+        },
+        "timingOptions": [
+          {
+            "mode": "perAction",
+            "minSeconds": 30,
+            "maxSeconds": 300
+          },
+          {
+            "mode": "budget",
+            "minBudgetSeconds": 120,
+            "maxBudgetSeconds": 600,
+            "minIncrementSeconds": 0,
+            "maxIncrementSeconds": 60
+          },
+          {
+            "mode": "untimed"
+          }
+        ],
+        "botSeatable": true
+      },
       "schemas": {
         "state": {
           "$defs": {
@@ -431,6 +455,7 @@
               "targetWins": 1
             },
             "expected": {
+              "continuing": true,
               "observation": {
                 "lastRound": null,
                 "round": 1,
@@ -440,6 +465,7 @@
                 ],
                 "yourMove": "rock"
               },
+              "optional": [],
               "outcome": null,
               "pending": [
                 1

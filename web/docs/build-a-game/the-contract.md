@@ -16,16 +16,15 @@ Everything else is the engine's: persistence, serialization, timing, sockets,
 reconnection, ratings, bots, auth, history, the API, and the game's website. You
 never touch a database, a Durable Object, a migration, or a socket.
 
-Both halves come from a package with no engine dependencies:
-[`@eigeninteractive/rules`](../reference/typescript/rules.md) is pure types plus two tiny
-helpers, and you can read it top to bottom in ten minutes.
+The Worker imports the decision helpers and rules types from
+[`@eigeninteractive/rules`](../reference/typescript/rules.md). The app uses
+the generated Dart base class and `eigen_flutter`.
 
 ## Four facts that shape everything you write
 
-1. **Your state is pure and opaque.** The engine stores and versions it but never
-   looks inside. It holds _only_ your game payload (board, deck, scores, fog);
-   never whose-turn or winner metadata, which are engine-owned. Your hooks are
-   pure functions from `(state, input)` to a new state.
+1. **Keep game semantics in state.** Store the board, phase, scores and
+   unresolved effects there. Return `next` to request input or `outcome` to
+   finish. Eigen handles versions, clocks and eligibility.
 
 2. **The server decides; the client proposes.** A move is validated by _your_
    `applyAction` on the server. If it is illegal you throw and the engine rejects
@@ -48,15 +47,18 @@ helpers, and you can read it top to bottom in ten minutes.
 | `schemas` (the payload contracts)                                                   | ✅ Standard JSON Schema capable schemas   | ✅ generated payload types and rules base                                                                                                    |
 | `initialState`, `applyAction`, `applyLifecycle`, `computeObservation`               | ✅ authoritative                          | ❌ the client consumes observations, it does not produce them                                                                                |
 | `isValidAction`                                                                     | ❌ `applyAction` _is_ the check           | ✅ UX-only transcription of its legality half                                                                                                |
-| `previewAction`                                                                     | ❌ `applyAction` is the truth             | ✅ required; the game's own optimistic projection (null ⇒ server-driven)                                                                     |
+| `previewAction`                                                                     | ❌ `applyAction` is the truth             | Optional. Defaults to `null`.                                                                                                                |
 | `buildContent`                                                                      | ❌                                        | ✅ the screen                                                                                                                                |
+| `playerLimits`                                                                      | Enforces the seat range                   | Sizes the creation controls                                                                                                                  |
+| `timingOptions`                                                                     | Enforces timing choices                   | Offer corresponding choices in the creation UI                                                                                               |
 | `ratingPool`, `botSeatable`                                                         | ✅ enforced                               | ✅ display-only twin                                                                                                                         |
 | `botActions` (bot brains)                                                           | ✅ server-side, dispatched by the engine  | ✅ optional twin, keyed by the same usernames, for [offline play](./offline-play.md)                                                         |
 | `local` (`initialState`/`applyAction`/`applyLifecycle`/`computeObservation`, again) | ✅ same four hooks, already authoritative | ✅ optional `LocalGameRules` unit transcribing them; absence means no on-device bots for this version. See [Offline play](./offline-play.md) |
 
-Every "keep in sync" above is enforceable rather than aspirational: shared JSON
-fixtures run against both units and fail a test on divergence. See
-[Testing](./testing.md).
+[Shared fixtures](./testing.md) check the behavior covered by your cases.
+Declare fixed [creation settings](./creation-ui.md) once in TypeScript.
+The generator supplies their Dart implementations. For a function, implement
+the corresponding Dart method so the dialog can evaluate it locally.
 
 ## The TypeScript half
 
@@ -71,8 +73,7 @@ export default {
 } satisfies GameModule;
 ```
 
-A unit is one version's payload schemas plus seven hooks (and an optional eighth
-for bots):
+Each version declares its payload schemas and hooks.
 
 ```ts
 interface GameRules<TState, TObservation, TAction, TConfig> {
@@ -82,10 +83,19 @@ interface GameRules<TState, TObservation, TAction, TConfig> {
 	applyAction(args): Envelope<TState>; // a player's move
 	applyLifecycle(args): Envelope<TState>; // timeout / forfeit
 	computeObservation(args): ObservationSlice; // per-seat view (fog)
-	ratingPool(args): string | null; // rated? which pool?
-	botSeatable(args): boolean; // may this bot sit?
+	playerLimits:
+		| PlayerLimits
+		| ((args: PlayerLimitsArgs<TConfig>) => PlayerLimits);
+	timingOptions:
+		| readonly TimingOption[]
+		| ((args: TimingOptionsArgs<TConfig>) => readonly TimingOption[]);
+	ratingPool:
+		| string
+		| null
+		| ((args: RatingPoolArgs<TConfig>) => string | null);
+	botSeatable: boolean | ((args: BotSeatableArgs<TConfig>) => boolean);
 
-	botActions?: Record<string, BotAction<TAction, TConfig>>; // in-engine bot brains
+	botActions?: Record<string, BotAction<TAction, TObservation, TConfig>>; // in-engine bot brains
 }
 ```
 
@@ -112,21 +122,14 @@ class RpsRulesV1 extends RpsV1RulesBase {
     required RpsV1Config config,
   }) => pending.contains(playerIndex) && !obs.committedBy(playerIndex);
 
-  // Optimism, or null to stay server-driven.
   @override
-  RpsV1Observation? previewAction({ /* same parameters */ }) => null;
-
-  @override
-  Widget buildContent(GameContentContext context) =>
+  Widget buildContent(RpsV1Context context) =>
       RpsBoard(context: context, rules: this);
 
-  // Display-only twins of the TypeScript predicates.
+  // This setting depends on access, so the dialog needs a local implementation.
   @override
   String? ratingPool(RatingPoolArgs args) =>
       args.access == GameAccess.public ? 'standard' : null;
-
-  @override
-  bool botSeatable(BotSeatableArgs args) => true;
 }
 ```
 
@@ -140,22 +143,21 @@ class RpsModule extends GameModule {
   @override
   Map<int, GameRules> get versions => const {1: RpsRulesV1()};
 
-  // …creationSpec, buildCreationConfig, buildRules: see Creation UI.
+  // …defaultConfig, buildCreationConfig, buildRules: see Creation UI.
 }
 ```
 
 Four things that are easy to get wrong on this side:
 
-- **Do not re-check whose turn it is** in `isValidAction` for the sequential
-  case; the caller has already gated on `pending`. Check _move_ legality. Games
-  with interrupt actions (a "Nope" window) use `pending` to tell a main-turn
-  action from an interrupt.
+- Gate a move on `context.canAct`, then check its legality in
+  `isValidAction`. Use `frame.canReact` for an optional response and
+  `frame.pendingPlayers` for visible seats that owe a move.
 - **`playerIndex` is passed to every game** even when unused, so the contract
   stays uniform. Chess needs it (piece ownership); tic-tac-toe does not.
 - **Turn-gating, game-over and winner derivation are engine facts**, surfaced as
-  `frame.pendingPlayers`, `gameStatus` and `outcomes`. Never re-derive them.
-- **The rules unit carries no player metadata.** Player counts are declared on
-  `GameCreationSpec`; identities arrive via `PlayersContext`.
+  `context.canAct`, `gameStatus` and `outcomes`. Never re-derive them.
+- **The rules unit carries no player metadata.** Seat counts come from
+  `playerLimits`. Identities arrive via `PlayersContext`.
 
 ## One game dependency, one import
 

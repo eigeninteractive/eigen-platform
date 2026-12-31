@@ -142,7 +142,9 @@ function renderGame(view: LocalGameView): string {
       const payload = action === null || action.data === null || action.data === undefined ? "" : ` ${JSON.stringify(action.data)}`;
       out.push(`  v${String(transition.version).padEnd(3)} ${cause}${payload}`);
       out.push(`       state ${JSON.stringify(transition.state)}`);
-      out.push(`       pending ${JSON.stringify(transition.pending)}  deadline ${transition.deadline === null ? "none" : relative(transition.deadline)}  frames ${transition.frameSeats.length === 0 ? "(compacted)" : JSON.stringify(transition.frameSeats)}`);
+      out.push(
+        `       decision v${transition.decisionVersion}  required ${JSON.stringify(transition.pending)}  optional ${JSON.stringify(transition.optional)}  deadline ${transition.deadline === null ? "none" : relative(transition.deadline)}  frames ${transition.frameSeats.length === 0 ? "(compacted)" : JSON.stringify(transition.frameSeats)}`,
+      );
     }
   }
 

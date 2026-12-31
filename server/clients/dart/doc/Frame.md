@@ -12,6 +12,8 @@ Name | Type | Description | Notes
 **version** | **int** |  | 
 **data** | **Object** |  | 
 **pendingPlayers** | **List&lt;int&gt;** |  | 
+**canReact** | **bool** |  | 
+**turnStartedAt** | **int** |  | 
 **deadline** | **int** |  | 
 **playerTimes** | **List&lt;int&gt;** |  | 
 **outcomes** | [**List&lt;Outcome&gt;**](Outcome.md) |  | [optional] 

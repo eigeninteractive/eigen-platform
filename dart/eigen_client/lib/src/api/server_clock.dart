@@ -6,7 +6,7 @@ import 'package:dio/dio.dart';
 /// countdown means subtracting *server* now, not device now. A device whose
 /// clock is minutes off would otherwise show a turn timer that disagrees with
 /// when the turn actually expires, and the server is the authority: its alarm
-/// fires on exactly the deadline it sent.
+/// targets the earliest running clock plus the server grace window.
 ///
 /// The offset comes free from the `Date` header every HTTP response carries, so
 /// this needs no wire change and no extra request. Until the first response
@@ -46,7 +46,7 @@ class ServerClock {
   /// every tick, where handing them a raw server timestamp would bake the skew
   /// into every frame.
   DateTime deviceTimeFor(int serverEpochMs) =>
-      DateTime.now().add(remainingUntil(serverEpochMs));
+      DateTime.fromMillisecondsSinceEpoch(serverEpochMs).subtract(_offset);
 
   /// Records the server time reported by one response.
   void _observe(DateTime serverTime) {

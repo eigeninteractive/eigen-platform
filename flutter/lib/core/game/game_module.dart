@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show nonVirtual;
 import 'package:material_ui/material_ui.dart';
 import 'package:eigen_client/eigen_client.dart';
 
@@ -9,9 +10,8 @@ import 'package:eigen_client/eigen_client.dart';
 /// ([rejected]), or unknown ([unconfirmed]). A game with no optimistic
 /// rendering can ignore the result entirely.
 enum ActionSubmitResult {
-  /// The server committed the action. Its confirming frame is the *next*
-  /// frame this seat receives; the optimistic lock guarantees no other
-  /// frame can land in between.
+  /// The action committed. In a simultaneous collection other accepted
+  /// responses may appear in the frame stream before this one.
   committed,
 
   /// The action definitively did not commit: the server rejected it, or it
@@ -35,11 +35,9 @@ enum ActionSubmitResult {
 /// values ([mySeat], [timing]) are exposed as getters that delegate to
 /// the authoritative source so there is only ever one of each.
 ///
-/// The two halves of the live game are kept separate: [config] is parsed once
-/// from the immutable game config and lives for the whole game; [frame] is the
-/// per-event observation snapshot. Cast [config] and `frame.observation` to
-/// your concrete types (e.g. `config as StrategyConfigData`).
-class GameContentContext {
+/// The selected rules version supplies all three payload types. Use its
+/// generated context alias for the board and any child widgets.
+class GameContentContext<TObs, TAction, TConfig> {
   const GameContentContext({
     required this.config,
     required this.frame,
@@ -47,19 +45,21 @@ class GameContentContext {
     required this.gameStatus,
     required this.outcomes,
     required this.actionPending,
-    required this.onAction,
+    required this._onAction,
     required this.onInvalidAction,
     required this.playersContext,
     this.isReplay = false,
   });
 
+  final Future<ActionSubmitResult> Function(TAction) _onAction;
+
   /// The game's parsed config ([GameRules.parseConfig] of `games.config`),
-  /// immutable for the whole game. Cast to your concrete config type.
-  final Object config;
+  /// immutable for the whole game.
+  final TConfig config;
 
   /// The current observation snapshot: parsed observation, version, pending
   /// players and timing. Rebuilt on every observation event.
-  final GameFrame frame;
+  final GameFrame<TObs> frame;
 
   /// The step from the frame the player last saw to [frame], or null when there
   /// is none to animate.
@@ -69,7 +69,7 @@ class GameContentContext {
   /// [GameTransition.to]'s observation rather than diffing the two frames: the
   /// cues are embedded there by `computeObservation`, and a diff cannot recover
   /// causality.
-  final GameTransition? transition;
+  final GameTransition<TObs>? transition;
 
   /// Current lifecycle status of the game.
   final GameStatus gameStatus;
@@ -82,7 +82,7 @@ class GameContentContext {
   /// input on this to prevent double-submission.
   final bool actionPending;
 
-  /// Submits a game action (as JSON) through infra.
+  /// Submits a typed action through the selected version’s codec.
   ///
   /// The returned future resolves with how the submit ended (see
   /// [ActionSubmitResult] for what each value guarantees about the frame
@@ -90,8 +90,7 @@ class GameContentContext {
   /// the player before it resolves. Games that render purely from server
   /// frames may ignore the result; fire-and-forget remains the simplest
   /// correct usage.
-  final Future<ActionSubmitResult> Function(Map<String, dynamic> actionJson)
-  onAction;
+  Future<ActionSubmitResult> onAction(TAction action) => _onAction(action);
 
   /// Call when the engine rejects a move client-side. Infra owns the haptic.
   final VoidCallback onInvalidAction;
@@ -102,10 +101,7 @@ class GameContentContext {
   /// True when the frame is being shown in replay (a finished game stepped
   /// through frame by frame), false during live play.
   ///
-  /// [frame] is a historical snapshot and [onAction] is inert, so a game
-  /// never needs this to stay correct; it disables input off the pending set
-  /// as usual. Use it only for replay-specific presentation, e.g. surfacing
-  /// move-by-move narration or suppressing "your turn" prompts. When [mySeat]
+  /// During replay [onAction] is inert and [canAct] is false. When [mySeat]
   /// is a [Viewer] the current user did not play in the game (a public replay
   /// opened by a non-participant), which only happens in replay.
   final bool isReplay;
@@ -113,6 +109,16 @@ class GameContentContext {
   /// The current user's place in the game: [Seated] at an index, or a [Viewer]
   /// (no seat, only when replaying a public game they did not play in).
   MySeat get mySeat => playersContext.mySeat;
+
+  /// Whether the viewer may submit now. Check move legality separately.
+  bool get canAct {
+    final seat = mySeat.indexOrNull;
+    return seat != null &&
+        !isReplay &&
+        gameStatus == GameStatus.active &&
+        !actionPending &&
+        (frame.canReact || frame.pendingPlayers.contains(seat));
+  }
 
   /// Timing metadata for the current turn (mirrors [GameFrame.timing]).
   TimingContext get timing => frame.timing;
@@ -258,11 +264,8 @@ abstract class GameRules<TObs, TAction, TConfig> {
   /// styles; simple games can ignore whatever they don't need.
   ///
   /// - [obs]: the current typed game payload (board, hand, fog, ...).
-  /// - [pending]: 0-based indices whose "main turn" is active right now,
-  ///   this seat's projection of `game_states.pending_players`, from its
-  ///   observation row. Games with interrupt actions (e.g. Exploding
-  ///   Kittens's Nope) use this to distinguish a main-turn action from an
-  ///   interrupt (anyone holding the card may play).
+  /// - [pending]: visible required seats. Check [GameContentContext.canAct]
+  ///   first. An eligible player outside this list is reacting optionally.
   /// - [data]: the candidate action payload.
   /// - [playerIndex]: the 0-based index of the player attempting [data].
   ///   For games where piece ownership matters (Chess, only your color),
@@ -277,44 +280,73 @@ abstract class GameRules<TObs, TAction, TConfig> {
     required TConfig config,
   });
 
-  /// Predicts this seat's next observation for [data], or returns null when
-  /// the outcome depends on hidden information (a combat resolution, a
-  /// reveal, a draw from a deck); that move is then simply server-driven.
-  ///
-  /// **Infra never calls this.** It is required anyway so every game states
-  /// its optimism contract explicitly in one standard place, instead of each
-  /// game inventing its own prediction shape inside widget code. A game that
-  /// wants optimistic rendering calls it from its own widgets, pairing the
-  /// predicted observation with the [GameContentContext.onAction] result
-  /// (`false` → revert; `true` → the next frame is the confirming one). A
-  /// game that wants every move server-driven returns null unconditionally,
-  /// always correct.
-  ///
-  /// Keeping the signature standardized (parameters mirror [isValidAction])
-  /// also leaves the door open to engine-level wiring later without an API
-  /// change. A prediction is for the actor's own moves only and is
-  /// display-only: it must never feed back into submitted state or the
-  /// optimistic-lock version.
+  /// Optional display-only prediction of the actor's next observation.
+  /// The default waits for the authoritative frame. Override only when the
+  /// result is predictable from visible information. Shared fixtures check
+  /// non-null predictions against the server projection.
   TObs? previewAction({
     required TObs obs,
     required List<int> pending,
     required TAction data,
     required int playerIndex,
     required TConfig config,
-  });
+  }) => null;
 
-  /// Renders the in-game content.
-  ///
-  /// All JSON parsing is done before this call: [GameContentContext.config]
-  /// carries the parsed config and [GameContentContext.frame] the parsed
-  /// observation (`frame.observation` is guaranteed non-null when called from
-  /// the game screen). Cast both to your concrete types once, at the top.
-  ///
-  /// [GameContentContext.onInvalidAction] is provided by infra and should be
-  /// called when the game rejects a move client-side ([isValidAction]
-  /// returning false). Infra wires it to [HapticFeedback.selectionClick];
-  /// game implementors do not choose the haptic.
-  Widget buildContent(GameContentContext context);
+  /// Parse a frame inside its version, preserving the observation type even
+  /// when the shell looks up rules through the heterogeneous registry.
+  @nonVirtual
+  GameFrame<TObs> decodeFrame(
+    Frame frame,
+    ServerClock clock, {
+    bool replay = false,
+  }) => GameFrame<TObs>(
+    observation: parseObservation(frame.data as Map<String, dynamic>),
+    pendingPlayers: frame.pendingPlayers,
+    canReact: frame.canReact,
+    version: frame.version,
+    timing: replay
+        ? TimingContext(clock: clock)
+        : TimingContext(
+            clock: clock,
+            playerTimes: frame.playerTimes,
+            turnStartedAt: frame.turnStartedAt,
+            deadline: frame.deadline,
+          ),
+  );
+
+  /// Bridge the shell's version-independent inputs to [buildContent].
+  /// The current and previous frames must have been decoded by this unit.
+  @nonVirtual
+  Widget render({
+    required TConfig config,
+    required GameFrame<TObs> frame,
+    required GameFrame<TObs>? previous,
+    required GameStatus gameStatus,
+    required List<Outcome> outcomes,
+    required PlayersContext playersContext,
+    required bool actionPending,
+    required Future<ActionSubmitResult> Function(Map<String, dynamic>) submit,
+    required VoidCallback onInvalidAction,
+    bool isReplay = false,
+  }) => buildContent(
+    GameContentContext<TObs, TAction, TConfig>(
+      config: config,
+      frame: frame,
+      transition: previous != null && previous.version + 1 == frame.version
+          ? GameTransition<TObs>(from: previous, to: frame)
+          : null,
+      gameStatus: gameStatus,
+      outcomes: outcomes,
+      playersContext: playersContext,
+      actionPending: actionPending,
+      onAction: (action) => submit(serializeAction(action)),
+      onInvalidAction: onInvalidAction,
+      isReplay: isReplay,
+    ),
+  );
+
+  /// Build the board using the version's typed context.
+  Widget buildContent(GameContentContext<TObs, TAction, TConfig> context);
 
   /// The seats a game with this config may be played with: the twin of the TS
   /// `GameRules.playerLimits`, which is the **authority**.
@@ -325,6 +357,10 @@ abstract class GameRules<TObs, TAction, TConfig> {
   /// seat, so a twin that reports a wider range than the server's produces a
   /// failed create rather than a wrong pixel. Narrowing is allowed.
   PlayerLimits playerLimits(TConfig config);
+
+  /// Timing bands in display order, keyed by their labels. The first is
+  /// selected by default. Fixed bands come from the generated rules base.
+  Map<String, TimingModeConfig> timingOptions(TConfig config);
 
   /// The rating pool a game with these settings would fall into, or `null` if
   /// it is unrated (casual). Drives the create dialog: the Rated toggle is
@@ -414,24 +450,16 @@ abstract class GameModule {
   bool supportsSchema(int version) =>
       version > 0 && version <= latestSchemaVersion;
 
-  /// Declarative description of valid creation parameters for this game type.
-  ///
-  /// Read by [NewGameDialog] to render only the controls that apply.
-  /// [GameCreationSpec.timingConfigs] keys become [SegmentedButton] labels;
-  /// values declare the valid range and optional presets for each mode.
-  /// [GameCreationSpec.defaultConfig] seeds the config before the player
-  /// interacts with [buildCreationConfig].
-  GameCreationSpec get creationSpec;
+  /// Initial wire config for the creation dialog.
+  Map<String, dynamic> get defaultConfig => const {};
+
+  /// Resolve the latest version's timing choices for the current settings.
+  Map<String, TimingModeConfig> timingForConfig(Map<String, dynamic> config) {
+    final rules = latestRules;
+    return rules.timingOptions(rules.parseConfig(config));
+  }
 
   /// Returns the `(minPlayers, maxPlayers)` pair for the given game config.
-  ///
-  /// Override when valid player counts depend on a config choice made at
-  /// creation time (e.g. a game supporting 4 or 6 players lets the host pick
-  /// upfront, then sets min = max = chosen count so joining flips the game to
-  /// `ready` at exactly the right threshold).
-  ///
-  /// The default returns [GameCreationSpec.minPlayers] and
-  /// [GameCreationSpec.maxPlayers].
   ///
   /// This is the twin of the server's `playerLimits`, which is the authority:
   /// creation sends this range as an assertion and the server refuses one

@@ -3,6 +3,19 @@
   "game": "Example Game",
   "versions": {
     "1": {
+      "creation": {
+        "playerLimits": {
+          "minPlayers": 2,
+          "maxPlayers": 2
+        },
+        "timingOptions": [
+          {
+            "mode": "untimed"
+          }
+        ],
+        "ratingPool": null,
+        "botSeatable": true
+      },
       "schemas": {
         "state": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",

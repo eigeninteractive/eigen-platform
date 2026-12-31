@@ -10,6 +10,7 @@ export 'src/v1/models.dart'
     show
         RpsV1Action,
         RpsV1Config,
+        RpsV1Context,
         RpsV1Move,
         RpsV1MoveRules,
         RpsV1Observation,

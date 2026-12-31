@@ -73,7 +73,7 @@ export type LocalQueryParam = string | number | bigint | null | Uint8Array;
 
 /** A row of Miniflare's alarm table: the DO's armed alarm, which for a game is
  * its turn deadline plus grace. An absent row means no timer is armed, which is
- * correct for an untimed game and a bug for a timed one mid-turn. */
+ * correct for any decision without a deadline. */
 export interface LocalAlarm {
   actorId: string;
   actorName: string | null;
@@ -141,6 +141,8 @@ export interface LocalTransition {
   state: unknown;
   action: { type: string; kind: string; playerIndex: number | null; data: unknown } | null;
   pending: number[];
+  optional: number[];
+  decisionVersion: number;
   deadline: number | null;
   playerTimes: number[] | null;
   /** Non-null only while this transition's pending turn consumes a budget
@@ -567,6 +569,8 @@ function toTransition(row: Record<string, unknown>, frameSeats: Map<number, numb
     state: json(row.state),
     action: action ?? null,
     pending: numbers(row.pending),
+    optional: numbers(row.optional),
+    decisionVersion: row.decision_version as number,
     deadline: (row.deadline as number | null) ?? null,
     playerTimes: row.player_times === null || row.player_times === undefined ? null : numbers(row.player_times),
     turnStartedAt: (row.turn_started_at as number | null) ?? null,
@@ -619,7 +623,7 @@ function diagnose(view: Omit<LocalGameView, "diagnosis">): LocalGameDiagnosis {
       if (latest === null) {
         summary = "status is active but no transition is committed, which should be impossible: a start commits v0 in the same transaction that sets the status.";
       } else {
-        const waitingOn = latest.pending.length === 0 ? "nobody, which means the game should have finished at this version" : `seat(s) ${latest.pending.join(", ")}`;
+        const waitingOn = latest.pending.length ? `seat(s) ${latest.pending.join(", ")}` : `an optional response from seat(s) ${latest.optional.join(", ")}`;
         const timer = latest.deadline === null ? "untimed, so no alarm is armed and only a move or a forfeit moves it" : `deadline ${new Date(latest.deadline).toISOString()}`;
         summary = `at v${latest.version}, waiting on ${waitingOn}. ${timer}.`;
       }

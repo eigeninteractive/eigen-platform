@@ -6,6 +6,8 @@ import 'package:eigen_shell/features/auth/data/better_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/container.dart';
+
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
@@ -45,7 +47,10 @@ void main() {
       expect(calls, isEmpty);
       await auth.signInAnonymously();
       expect(auth.currentUser?.isAnonymous, isTrue);
-      await auth.verifyCode('a@example.org', '123456');
+      expect(
+        await auth.verifyCode('a@example.org', '123456'),
+        AuthSignInResult.signedIn,
+      );
       expect(auth.currentUser, const AuthUser(id: 'one', isAnonymous: false));
       expect(await auth.accessToken(), 'registered');
       expect(calls, ['guest', 'email']);
@@ -65,6 +70,56 @@ void main() {
       expect(await offline.accessToken(), 'registered');
     },
   );
+
+  test('only a confirmed guest switch sends the pending proof, once', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final auth = BetterAuth(
+      EngineConfig(apiBaseUrl: 'http://127.0.0.1:${server.port}'),
+    );
+    final switches = <Object?>[];
+    const guest = {'id': 'guest', 'isAnonymous': true};
+    server.listen((request) async {
+      final path = request.uri.pathSegments.last;
+      if (path == 'switch') {
+        switches.add(jsonDecode(await utf8.decoder.bind(request).join()));
+      }
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode(switch (path) {
+          'guest' => {'user': guest, 'token': 'guest-session'},
+          'session' => {'user': guest, 'switching': false},
+          'email' => {'switching': true, 'pending': 'proof'},
+          'switch' => {
+            'user': {'id': 'other', 'isAnonymous': false},
+            'token': 'registered',
+          },
+          'cancel' => {},
+          _ => throw StateError(path),
+        }),
+      );
+      await request.response.close();
+    });
+
+    await auth.signInAnonymously();
+    expect(
+      await auth.verifyCode('a@example.org', '123456'),
+      AuthSignInResult.existingAccount,
+    );
+    auth.cancelExistingAccountSwitch();
+    await expectLater(auth.switchToExistingAccount(), throwsStateError);
+    expect(auth.currentUser?.id, 'guest');
+    expect(switches, isEmpty);
+
+    await auth.verifyCode('a@example.org', '654321');
+    await auth.refreshSession();
+    await auth.switchToExistingAccount();
+    expect(auth.currentUser?.id, 'other');
+    await expectLater(auth.switchToExistingAccount(), throwsStateError);
+    expect(switches, [
+      {'pending': 'proof'},
+    ]);
+  });
 
   test(
     'a rejected session clears the credential and offline owner together',
@@ -103,36 +158,38 @@ void main() {
     },
   );
 
-  test('router and app share validation of a returning account', () async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    final url = 'http://127.0.0.1:${server.port}';
-    FlutterSecureStorage.setMockInitialValues({
-      'eigen.auth.$url': jsonEncode({
-        'id': 'one',
-        'isAnonymous': true,
-        'token': 'token',
-      }),
-    });
-    var count = 0;
-    server.listen((request) async {
-      count++;
-      expect(request.headers.value('authorization'), 'Bearer token');
-      request.response.headers.contentType = ContentType.json;
-      request.response.write(
-        '{"user":{"id":"one","isAnonymous":false},"switching":false}',
+  test(
+    'session and player providers share validation of a returning account',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final url = 'http://127.0.0.1:${server.port}';
+      FlutterSecureStorage.setMockInitialValues({
+        'eigen.auth.$url': jsonEncode({
+          'id': 'one',
+          'isAnonymous': true,
+          'token': 'token',
+        }),
+      });
+      var count = 0;
+      server.listen((request) async {
+        count++;
+        expect(request.headers.value('authorization'), 'Bearer token');
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          '{"user":{"id":"one","isAnonymous":false},"switching":false}',
+        );
+        await request.response.close();
+      });
+      final auth = BetterAuth(EngineConfig(apiBaseUrl: url));
+      final container = makeContainer(
+        overrides: [authServiceProvider.overrideWithValue(auth)],
       );
-      await request.response.close();
-    });
-    final auth = BetterAuth(EngineConfig(apiBaseUrl: url));
-    final states = await Future.wait([
-      auth.authStateChanges.first,
-      auth.authStateChanges.first,
-    ]);
-    expect(
-      states.map((s) => s.user),
-      everyElement(const AuthUser(id: 'one', isAnonymous: false)),
-    );
-    expect(count, 1);
-  });
+      container.listen(currentUserProvider, (_, _) {});
+      final session = await container.read(authStateChangesProvider.future);
+      expect(session.user, const AuthUser(id: 'one', isAnonymous: false));
+      expect(container.read(currentUserProvider), session.user);
+      expect(count, 1);
+    },
+  );
 }

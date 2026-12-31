@@ -54,6 +54,7 @@ enum _PendingAction {
 
 class _GameScreenState extends ConsumerState<GameScreen> {
   _PendingAction? _pendingAction;
+  int? _submittedVersion;
   bool _errorSnackBarShown = false;
   final Set<String> _reportedCompatibility = {};
   late final AppLifecycleListener _lifecycleListener;
@@ -93,14 +94,22 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void _onSession(AsyncValue<GameSession>? prev, AsyncValue<GameSession> next) {
     if (!mounted) return;
     _onSessionError(prev, next);
-    final prevVersion = prev?.value?.version;
-    final version = next.value?.version;
-    if (version != null &&
-        version != prevVersion &&
-        _pendingAction == _PendingAction.submittingAction) {
-      setState(() => _pendingAction = null);
-    }
+    _confirmSubmission(next);
     _onGameStatusChange(prev?.value?.status, next.value?.status);
+  }
+
+  // The socket can beat the command response. Another player's frame can
+  // also arrive first, so wait for our actual commit version on either path.
+  void _confirmSubmission(AsyncValue<GameSession> session) {
+    final target = _submittedVersion;
+    if (target == null) return;
+    if ((session.value?.frame?.version ?? -1) < target && !session.hasError) {
+      return;
+    }
+    setState(() {
+      _submittedVersion = null;
+      _pendingAction = null;
+    });
   }
 
   void _onGameStatusChange(GameStatus? prevStatus, GameStatus? status) {
@@ -173,9 +182,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ScaffoldMessenger.of(context).clearSnackBars();
         }
       case AsyncError():
-        if (_pendingAction == _PendingAction.submittingAction) {
-          setState(() => _pendingAction = null);
-        }
         // A blocking error has a persistent message and Retry in the body.
         // Cached registry data can have a status without a renderable frame.
         if (_showSessionError(next)) return;
@@ -343,7 +349,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     Map<String, dynamic> actionJson,
     int gameVersion,
   ) async {
-    if (_pendingAction == _PendingAction.submittingAction) {
+    if (_pendingAction != null) {
       return ActionSubmitResult.rejected;
     }
     unawaited(HapticFeedback.lightImpact());
@@ -361,13 +367,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       final commands = await ref.read(
         gameCommandsProvider(gameId: widget.gameId).future,
       );
-      await commands.submitAction(
+      final accepted = await commands.submitAction(
         seat: seat,
         data: actionJson,
         expectedVersion: gameVersion,
       );
-      // Keep _pendingAction = submittingAction on success.
-      // The observation listener resets it when the confirming update arrives.
+      if (mounted) {
+        _submittedVersion = accepted.session.version ?? gameVersion + 1;
+        _confirmSubmission(
+          ref.read(gameSessionProvider(gameId: widget.gameId)),
+        );
+      }
       return ActionSubmitResult.committed;
     } on EngineException catch (e) {
       _onSubmitFailed(e);
@@ -427,6 +437,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   Future<void> _forfeitGame() async {
+    if (_pendingAction != null) return;
     setState(() => _pendingAction = _PendingAction.forfeiting);
     try {
       final seat = _mySeat();

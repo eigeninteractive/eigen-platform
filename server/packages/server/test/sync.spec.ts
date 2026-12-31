@@ -45,6 +45,7 @@ async function json<T>(res: Response, status = 200): Promise<T> {
 }
 
 interface Summary {
+  pendingPlayers: number[] | null;
   id: string;
   seq: number;
   finishedAt: number | null;
@@ -86,7 +87,7 @@ const seats = (a: string, b: string) => [
 ];
 
 /** A two-seat game between `a` and `b`, created ready and not yet finished. */
-async function readyGame(a: string, b: string, at: number): Promise<string> {
+async function readyGame(a: string, b: string, at: number, budgetSeconds: number | null = null): Promise<string> {
   const gameId = `sync-${crypto.randomUUID()}`;
   await createGame(env.DB, {
     gameId,
@@ -97,7 +98,7 @@ async function readyGame(a: string, b: string, at: number): Promise<string> {
     schemaVersion: 1,
     config: {},
     turnSeconds: null,
-    budgetSeconds: null,
+    budgetSeconds,
     incrementSeconds: null,
     rated: false,
     ratingPool: null,
@@ -153,6 +154,18 @@ async function drainHistory(uid: string, from: string, limit: number): Promise<s
 }
 
 describe("mirror ordering", () => {
+  it("only returns the caller's required status in both sync and summary reads", async () => {
+    const { a, b } = await pair();
+    const gameId = await readyGame(a, b, Date.now(), 120);
+    const deadline = Date.now() + 60000;
+    await updateSummary(env.DB, { gameId, status: "active", pendingPlayers: [0, 1], turnDeadline: deadline, seq: 2, now: Date.now() });
+    expect((await sync(a)).activeGames.find((g) => g.id === gameId)).toMatchObject({ pendingPlayers: [0], turnDeadline: null });
+    expect((await json<Summary>(await api(b, "GET", `/games/${gameId}`))).pendingPlayers).toEqual([1]);
+    await updateSummary(env.DB, { gameId, status: "active", pendingPlayers: [1], turnDeadline: deadline, seq: 3, now: Date.now() });
+    expect(await json<Summary>(await api(b, "GET", `/games/${gameId}`))).toMatchObject({ pendingPlayers: [1], turnDeadline: deadline });
+    expect((await json<Summary>(await api(a, "GET", `/games/${gameId}`))).pendingPlayers).toEqual([]);
+  });
+
   it("an older summary write lands after a newer one and changes nothing", async () => {
     const { a, b } = await pair();
     const gameId = await readyGame(a, b, Date.now());

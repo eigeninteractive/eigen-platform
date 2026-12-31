@@ -269,7 +269,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     const meta = this.#meta();
     if (meta.origin !== "local" || meta.rngSeed === null) return null;
     const rows = this.#db
-      .select({ version: t.transitions.version, state: t.transitions.state, action: t.transitions.action, pending: t.transitions.pending })
+      .select({ version: t.transitions.version, state: t.transitions.state, action: t.transitions.action, pending: t.transitions.pending, optional: t.transitions.optional })
       .from(t.transitions)
       .where(and(gte(t.transitions.version, from), lte(t.transitions.version, to)))
       .orderBy(t.transitions.version)
@@ -563,6 +563,8 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
           state: next.state,
           action: plan.action,
           pending: next.pending,
+          optional: next.optional,
+          decisionVersion: next.decisionVersion,
           deadline: next.deadline,
           playerTimes: next.playerTimes,
           turnStartedAt: next.turnStartedAt,
@@ -722,6 +724,10 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       // chosen move is what gets logged, so the brain need not be pure.
       rng: deriveRng(`${next.rngSeed}:bot${seat}`, next.version),
     });
+    if (move === null) {
+      if (!next.optional.includes(seat)) throw new GameBugError("A required bot must submit a move");
+      return;
+    }
     const result = await this.handle({
       kind: "action",
       gameId: meta.gameId,
@@ -756,7 +762,8 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       observation: observation.data,
       version: next.version,
       pendingPlayers: observation.pendingPlayers,
-      turnDeadline: next.deadline,
+      canReact: next.optional.includes(seat),
+      turnDeadline: frameTiming(next, seat).deadline,
     });
     const signature = await signForBot(secret, bot.id, "wake", body);
     try {
@@ -861,7 +868,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     // bolted on: the status is already `finished`, so what this delivers is the
     // deltas, riding the same envelope every other commit uses.
     const outcomes = this.#meta().outcomes;
-    const wireFrames = new Map<number, FrameMessage>(frames.map((frame) => [frame.playerIndex, { type: "frame", version, data: frame.data, pendingPlayers: frame.pendingPlayers, deadline: null, playerTimes: null, ...(outcomes !== null ? { outcomes } : {}), ratings: deltas }]));
+    const wireFrames = new Map<number, FrameMessage>(frames.map((frame) => [frame.playerIndex, { type: "frame", version, data: frame.data, pendingPlayers: frame.pendingPlayers, canReact: false, turnStartedAt: null, deadline: null, playerTimes: null, ...(outcomes !== null ? { outcomes } : {}), ratings: deltas }]));
     this.#broadcast(this.#header(meta, { status: "finished", players: roster, seq, version }), wireFrames, roster);
   }
 
@@ -1063,8 +1070,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
         version: latest.version,
         data: view.data,
         pendingPlayers: view.pendingPlayers,
-        deadline: latest.deadline,
-        playerTimes: latest.playerTimes,
+        ...frameTiming(latest, seat),
         ...(outcomes !== null ? { outcomes } : {}),
         ...(ratings !== null ? { ratings } : {}),
       },
@@ -1098,8 +1104,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
         version: next.version,
         data: frame.data,
         pendingPlayers: frame.pendingPlayers,
-        deadline: next.deadline,
-        playerTimes: next.playerTimes,
+        ...frameTiming(next, frame.playerIndex),
         ...(outcomes !== null ? { outcomes } : {}),
       });
     }
@@ -1185,8 +1190,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
         version: row.version,
         data: view.data,
         pendingPlayers: view.pendingPlayers,
-        deadline: row.deadline,
-        playerTimes: row.playerTimes,
+        ...frameTiming(row, args.seat),
         ...(ratings !== null ? { ratings } : {}),
       });
     }
@@ -1322,6 +1326,8 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       version: row.version,
       state: row.state,
       pending: row.pending,
+      optional: row.optional,
+      decisionVersion: row.decisionVersion,
       rngSeed: meta.rngSeed,
       deadline: row.deadline,
       playerTimes: row.playerTimes,
@@ -1353,14 +1359,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   #desiredAlarm(): number | null {
     const meta = this.#loadMeta();
     if (meta === undefined || meta.status !== "active") return null;
-    // A local-origin game never arms one. It is created untimed, but a version's
-    // `applyAction` may still return an envelope `turnSeconds`, and
-    // `computeNextDeadline` honours that override ahead of the untimed branch.
-    // The device's kernel has no such override to return — the Dart `Envelope`
-    // does not carry one — so an alarm here would fire a timeout the device
-    // never committed, and the next batch it appends would collide with it. The
-    // same reason effects are skipped wholesale for a local game: nothing runs
-    // on its behalf between the batches it sends.
+    // Nothing runs on a device game's behalf between imported batches.
     if (meta.origin === "local") return null;
     return alarmForDeadline(this.#latestTransition()?.deadline ?? null);
   }
@@ -1389,3 +1388,12 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
 
 /** The grace constant re-exported for hosts arming display timers. */
 export { DEADLINE_GRACE_MS };
+
+/** Use the actor's actual clock for their input margin. The DO alarm targets
+ * the earliest expiry, which can belong to a different seat. */
+function frameTiming(row: Pick<StateRow, "optional" | "pending" | "turnStartedAt" | "deadline" | "playerTimes">, seat: number | null) {
+  const { turnStartedAt } = row;
+  const playerTimes = turnStartedAt === null ? null : row.playerTimes;
+  const deadline = turnStartedAt !== null && playerTimes && seat !== null && row.pending.includes(seat) ? turnStartedAt + playerTimes[seat] : row.deadline;
+  return { canReact: seat !== null && row.optional.includes(seat), turnStartedAt, playerTimes, deadline };
+}

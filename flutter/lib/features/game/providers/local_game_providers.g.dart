@@ -512,7 +512,7 @@ final class LocalPlayAvailableProvider
 }
 
 String _$localPlayAvailableHash() =>
-    r'd0afbe507b80da04523f656fe6820da176bbf161';
+    r'ebfa7340012908dda1f133454a0e067c2ca28674';
 
 /// Creates and starts a game on the device, and answers with its id.
 ///

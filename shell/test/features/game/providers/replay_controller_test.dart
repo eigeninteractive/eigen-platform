@@ -14,6 +14,8 @@ Frame _frame(int version, int moves) => Frame(
   pendingPlayers: const [0],
   deadline: null,
   playerTimes: null,
+  turnStartedAt: null,
+  canReact: false,
 );
 
 void main() {

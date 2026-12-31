@@ -45,6 +45,8 @@ Session localSession(LocalGame game, {required LocalObservationFrame? frame}) {
             version: version,
             data: frame.data,
             pendingPlayers: frame.pendingPlayers,
+            canReact: frame.canReact,
+            turnStartedAt: null,
             // Untimed, so no deadline and no banks.
             deadline: null,
             playerTimes: null,

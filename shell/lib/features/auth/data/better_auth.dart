@@ -31,9 +31,10 @@ final class BetterAuth implements AuthGateway {
   final _changes = StreamController<AuthStateChange>.broadcast();
   late final Future<void> _initial = _restore();
   String? _token;
-  String? _pending;
+  // A pending switch uses an HttpOnly cookie on web (empty body) or a
+  // short-lived proof on native. Null means there is no switch to confirm.
+  Map<String, String>? _pendingSwitch;
   String get _key => 'eigen.auth.${_http.options.baseUrl}';
-  bool _switching = false;
   int _revision = 0;
 
   @override
@@ -132,11 +133,17 @@ final class BetterAuth implements AuthGateway {
   }
 
   @override
-  Future<void> refreshSession() async {
+  Future<void> refreshSession() => _refreshSession();
+
+  Future<void> _refreshSession({bool afterGoogle = false}) async {
     final revision = ++_revision;
     final data = await _request('session');
     if (revision != _revision) return;
-    _switching = data['switching'] == true;
+    // Only an explicit browser sign-in can start a switch. A background
+    // refresh must never bring back a dismissed confirmation.
+    if (kIsWeb && (afterGoogle || data['switching'] != true)) {
+      _pendingSwitch = data['switching'] == true ? const {} : null;
+    }
     await _apply(data['user'] as Map<String, dynamic>?, _token);
   }
 
@@ -157,7 +164,9 @@ final class BetterAuth implements AuthGateway {
       await _storage.write(key: _key, value: snapshot);
     }
     if (revision != _revision) return;
-    if (previous?.id != next?.id) _pending = null;
+    if (previous?.id != next?.id || next?.isAnonymous != true) {
+      _pendingSwitch = null;
+    }
     _token = next == null ? null : token;
     currentUser = next;
     _changes.add(
@@ -189,22 +198,23 @@ final class BetterAuth implements AuthGateway {
     }
   }
 
-  Future<AuthUpgradeResult> _finish(Map<String, dynamic> result) async {
+  Future<void> _acceptSession(Map<String, dynamic> result) => _apply(
+    result['user'] as Map<String, dynamic>,
+    kIsWeb ? null : result['token'] as String,
+  );
+
+  Future<AuthSignInResult> _finish(Map<String, dynamic> result) async {
     if (result['switching'] == true) {
-      _pending = result['pending'] as String?;
-      return AuthUpgradeResult.existingAccount;
+      _pendingSwitch = {if (!kIsWeb) 'pending': result['pending'] as String};
+      return AuthSignInResult.existingAccount;
     }
-    _pending = null;
-    await _apply(
-      result['user'] as Map<String, dynamic>,
-      kIsWeb ? null : result['token'] as String,
-    );
-    return AuthUpgradeResult.linked;
+    await _acceptSession(result);
+    return AuthSignInResult.signedIn;
   }
 
   @override
   Future<void> signInAnonymously() async {
-    await _finish(await _request('guest', {}));
+    await _acceptSession(await _request('guest', {}));
   }
 
   @override
@@ -213,55 +223,45 @@ final class BetterAuth implements AuthGateway {
   }
 
   @override
-  Future<AuthUpgradeResult> verifyCode(String email, String code) async =>
+  Future<AuthSignInResult> verifyCode(String email, String code) async =>
       _finish(await _request('email', {'email': email, 'otp': code}));
 
   @override
-  Future<AuthUpgradeResult> upgradeWithGoogle() async {
+  Future<AuthSignInResult> signInWithGoogle() async {
     final result = await googleSignIn(
       _google,
       (body) => _request('google', body),
     );
-    if (result == null) return AuthUpgradeResult.cancelled;
+    if (result == null) return AuthSignInResult.cancelled;
     if (!kIsWeb) return _finish(result);
-    await refreshSession();
-    if (_switching) return AuthUpgradeResult.existingAccount;
+    await _refreshSession(afterGoogle: true);
+    if (_pendingSwitch != null) return AuthSignInResult.existingAccount;
     return currentUser?.isAnonymous == false
-        ? AuthUpgradeResult.linked
-        : AuthUpgradeResult.cancelled;
+        ? AuthSignInResult.signedIn
+        : AuthSignInResult.cancelled;
   }
 
   @override
-  Future<AuthSignInResult> signInWithGoogle() async =>
-      await upgradeWithGoogle() == AuthUpgradeResult.linked
-      ? AuthSignInResult.signedIn
-      : AuthSignInResult.cancelled;
-
-  Map<String, dynamic> get _confirmation => {
-    if (_pending != null) 'pending': _pending,
-  };
-
-  @override
-  Future<AuthSignInResult> switchToExistingAccount() async {
-    await _finish(await _request('switch', _confirmation));
-    return AuthSignInResult.signedIn;
+  Future<void> switchToExistingAccount() async {
+    final pending = _pendingSwitch;
+    if (pending == null || currentUser?.isAnonymous != true) {
+      throw StateError('No existing account switch is pending.');
+    }
+    _pendingSwitch = null;
+    await _acceptSession(await _request('switch', pending));
   }
 
   @override
   void cancelExistingAccountSwitch() {
+    final pending = _pendingSwitch;
+    _pendingSwitch = null;
     // The active session is unchanged even if the cleanup request is lost.
-    unawaited(
-      _request(
-        'cancel',
-        _confirmation,
-      ).then<void>((_) {}, onError: (Object _) {}),
-    );
-    _pending = null;
+    if (pending != null) _request('cancel', pending).ignore();
   }
 
   @override
   Future<void> signOut() async {
-    await _request('sign-out', _confirmation);
+    await _request('sign-out', _pendingSwitch ?? const {});
     await _apply(null, null);
   }
 }

@@ -8,8 +8,6 @@ import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.d
 
 /// Dialog for creating a new game.
 ///
-/// Reads [GameModule.creationSpec] to render only the controls valid for the
-/// current game type. Timing options come from [GameCreationSpec.timingConfigs]
 /// Each map key is a [SegmentedButton] label; each value declares the
 /// valid range and optional quick-pick presets.
 class NewGameDialog extends ConsumerStatefulWidget {
@@ -22,7 +20,7 @@ class NewGameDialog extends ConsumerStatefulWidget {
 class _NewGameDialogState extends ConsumerState<NewGameDialog> {
   GameAccess _access = GameAccess.public;
   late GameModule _module;
-  late GameCreationSpec _spec;
+  late Map<String, TimingModeConfig> _options;
   // Resolved timing from the shared TimingSelector; seeded with its default so
   // there is no null window before the first interaction.
   late ResolvedTiming _timing;
@@ -43,9 +41,9 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
   void initState() {
     super.initState();
     _module = ref.read(currentGameModuleProvider);
-    _spec = _module.creationSpec;
-    _timing = TimingSelector.initial(_spec.timingConfigs);
-    _gameConfig = Map.of(_spec.defaultConfig);
+    _gameConfig = Map.of(_module.defaultConfig);
+    _options = _module.timingForConfig(_gameConfig);
+    _timing = TimingSelector.initial(_options);
     final (min, max) = _module.playersForConfig(_gameConfig);
     _minPlayers = min;
     _maxPlayers = max;
@@ -54,6 +52,8 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
       // on the config) recomputes locally via [GameRules.ratingPool].
       onChanged: (config) => setState(() {
         _gameConfig = config;
+        _options = _module.timingForConfig(config);
+        _timing = TimingSelector.initial(_options, current: _timing);
         final (newMin, newMax) = _module.playersForConfig(config);
         _minPlayers = newMin;
         _maxPlayers = newMax;
@@ -115,7 +115,8 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
 
         // ── Timing ────────────────────────────────────────────────
         TimingSelector(
-          configs: _spec.timingConfigs,
+          configs: _options,
+          value: _timing,
           enabled: !_isLoading,
           onChanged: (timing) => setState(() => _timing = timing),
         ),

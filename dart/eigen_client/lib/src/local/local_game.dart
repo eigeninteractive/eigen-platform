@@ -17,6 +17,7 @@ final class LocalGameTransition {
     required this.state,
     required this.action,
     required this.pending,
+    this.optional = const [],
   });
 
   final int version;
@@ -27,6 +28,7 @@ final class LocalGameTransition {
   final LocalTransitionAction? action;
 
   final List<int> pending;
+  final List<int> optional;
 }
 
 /// A local game as the engine holds it in memory: everything but the log.
@@ -130,6 +132,7 @@ final class LocalGame {
       version: transition.version,
       state: transition.state,
       pending: transition.pending,
+      optional: transition.optional,
       rngSeed: seed,
     );
   }
@@ -186,6 +189,7 @@ List<LocalObservationFrame> projectTransition(
   rules,
   state: rules.parseState(transition.state),
   pending: transition.pending,
+  optional: transition.optional,
   participantCount: participantCount,
   cause: causeOf(transition.action, rules),
   isReplay: false,

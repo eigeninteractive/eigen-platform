@@ -7,6 +7,7 @@
 /// Dart twin takes.
 library;
 
+import 'package:eigen_client/eigen_client.dart';
 import 'package:flutter/widgets.dart';
 import 'package:eigen_flutter/shell_support.dart';
 
@@ -49,6 +50,11 @@ class ExampleConfig {
 class ExampleRules
     extends GameRules<ExampleObservation, ExampleAction, ExampleConfig> {
   const ExampleRules();
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(ExampleConfig config) => const {
+    'Untimed': UntimedConfig(),
+  };
 
   @override
   PlayerLimits playerLimits(ExampleConfig config) =>

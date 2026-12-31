@@ -22,7 +22,7 @@ import type { GamePayloadSchema } from "./standard-json-schema.js";
  * identically, but the hook receives the real trigger, so a game may choose
  * different consequences (e.g. a draw rather than a loss when the seat was
  * purged). */
-export type LifecycleType = "timeout" | "forfeit" | "autoForfeit";
+export type LifecycleType = LifecycleAction["type"];
 
 /** Per-player result of a finished game. */
 export type GameResult = "win" | "loss" | "draw" | "eliminated";
@@ -74,29 +74,44 @@ export type OutcomeEntry = {
   score?: number | null;
 };
 
-/**
- * The result of advancing the game by one transition: the return of
- * `initialState`, `applyAction`, and `applyLifecycle`.
- */
-export interface Envelope<TState extends JsonObject = JsonObject> {
-  /** New pure game payload (board, deck, fog…). Never carries whose-turn or
-   * winner info; those are engine-owned fields. Must match the game's
-   * `schemaVersion` schema, which the engine validates before committing. */
-  state: TState;
-  /** 0-based seats that may act next. Empty ⇒ game over. */
-  pendingPlayers: number[];
-  /** Present **only** when the game ends. Absent/undefined means ongoing. */
-  outcome?: OutcomeEntry[];
-  /** Optional per-action deadline override for *this action only* (does not
-   * touch any player's bank). Omit to use the game's configured timing. */
-  turnSeconds?: number;
+/** Timing for a fresh decision. Omit seconds to use the game timing, or
+ * pass null to leave it untimed. Optional actors never drain a bank. */
+export interface DecisionOptions {
+  seconds?: number | null;
+  optional?: number[];
 }
+
+/** A fresh decision or the remaining obligations of the current one. */
+export type Decision = { required: number[] } & ((DecisionOptions & { continuing?: false }) | { continuing: true; optional?: number[]; seconds?: never });
+
+/** One actor owes a move. */
+export function turn(seat: number, options?: DecisionOptions): Decision {
+  return collect([seat], options);
+}
+
+/** Each named actor owes a response. */
+export function collect(required: number[], options?: DecisionOptions): Decision {
+  return { ...options, required };
+}
+
+/** A race or interrupt window. No individual owes a response. */
+export function open(optional: number[], options?: Pick<DecisionOptions, "seconds">): Decision {
+  return { ...options, required: [], optional };
+}
+
+/** Preserve the clock while narrowing the outstanding and optional sets. */
+export function continueWith(required: number[], optional?: number[]): Decision {
+  return { continuing: true, required, optional };
+}
+
+/** Each transition either asks for a decision or finishes with one result per seat. */
+export type Envelope<TState extends JsonObject = JsonObject> = { state: TState } & ({ next: Decision; outcome?: never } | { outcome: OutcomeEntry[]; next?: never });
 
 /** One participant's view of the state, produced by `computeObservation`. */
 export interface ObservationSlice<TObservation extends JsonObject = JsonObject> {
   /** What this seat is permitted to see. */
   data: TObservation;
-  /** Pending set as this seat sees it. May be narrowed from the true set for
+  /** Required responders as this seat sees them. May be narrowed from the true set for
    * hidden-info games (e.g. a Nope window, or a simultaneous-commit round
    * where revealing that the opponent moved would leak information). It must
    * stay truthful about the seat *itself*, which the engine enforces. */
@@ -133,19 +148,15 @@ export interface ApplyActionArgs<TState extends JsonObject = JsonObject, TAction
  * version-independent: every game gets these transitions for free, without
  * declaring them in its schemas. `forfeit` carries the forfeiting seat (a
  * voluntary resign); `autoForfeit` is the engine-driven variant (account
- * purge); `timeout` carries no seat, and the affected seats are
- * {@link ApplyLifecycleArgs.pending}. */
-export type LifecycleAction = { type: "timeout" } | { type: "forfeit" | "autoForfeit"; playerIndex: number };
+ * purge). A timeout records the expired banks, all required seats for a
+ * shared deadline, or an empty list when a reaction window closes. */
+export type LifecycleAction = { type: "timeout"; expired: number[] } | { type: "forfeit" | "autoForfeit"; playerIndex: number };
 
 export interface ApplyLifecycleArgs<TState extends JsonObject = JsonObject, TConfig extends JsonObject = JsonObject> extends HookContext<TConfig> {
   state: TState;
-  /** Seats awaiting an action. For `timeout` these are exactly the seats that
-   * ran out of time, so resolve the whole set in one envelope (you may declare a
-   * draw). For `forfeit`/`autoForfeit`, the target seat is in
-   * `data.playerIndex`. */
+  /** All outstanding responses. For timeout, data.expired identifies the
+   * affected subset. For a forfeit, data.playerIndex identifies the actor. */
   pending: number[];
-  /** The trigger, always equal to `data.type`. */
-  type: LifecycleType;
   data: LifecycleAction;
   /** Deterministic per-transition RNG. See {@link Rng}. */
   rng: Rng;
@@ -276,8 +287,9 @@ export interface BotActionArgs<TObservation extends JsonObject = JsonObject, TCo
 }
 
 /** One engine bot's move function: the value type in
- * {@link GameRules.botActions}. */
-export type BotAction<TAction extends JsonObject = JsonObject, TObservation extends JsonObject = JsonObject, TConfig extends JsonObject = JsonObject> = (args: BotActionArgs<TObservation, TConfig>) => TAction;
+ * {@link GameRules.botActions}. An optional actor may return null to decline
+ * without a transition. */
+export type BotAction<TAction extends JsonObject = JsonObject, TObservation extends JsonObject = JsonObject, TConfig extends JsonObject = JsonObject> = (args: BotActionArgs<TObservation, TConfig>) => TAction | null;
 
 // ── Schemas + rules unit ──────────────────────────────────────────────────────
 
@@ -336,9 +348,9 @@ export interface GameRules<TState extends JsonObject = JsonObject, TObservation 
   /** Project the state into one seat's view, including what that seat may
    * see of the transition that produced it (`args.cause`), so the client can
    * animate. Perfect-info games can use the `passthroughObservation` helper
-   * (which ignores the cause). What this hook reveals also implicitly sets
-   * the simultaneous-move policy: a stale submission survives exactly while
-   * the acting seat's projected view is unchanged (the same-view rule). */
+   * (which ignores the cause). Within a continued collection, a still-required
+   * seat can answer against an older version only if its projected data
+   * and pending seats are unchanged (the same-view rule). */
   computeObservation(args: ComputeObservationArgs<TState, TAction, TConfig>): ObservationSlice<TObservation>;
 
   /** Declare how many seats a game with this config may have. The engine
@@ -352,13 +364,13 @@ export interface GameRules<TState extends JsonObject = JsonObject, TObservation 
    * whose state is a fixed-arity shape MUST bound it here rather than trust the
    * caller. The Dart `GameModule.playersForConfig` is the twin, used to render
    * the create dialog; a disagreement is refused rather than coerced. */
-  playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
+  playerLimits: PlayerLimits | ((args: PlayerLimitsArgs<TConfig>) => PlayerLimits);
 
   /** Declare every timing band this config accepts. The engine validates a
    * create against these versioned rules after parsing config; the Flutter
    * creation spec may mirror the same ranges for immediate UI feedback, but it
    * is never authoritative. Return at least one option. */
-  timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
+  timingOptions: readonly TimingOption[] | ((args: TimingOptionsArgs<TConfig>) => readonly TimingOption[]);
 
   /** Decide whether, and in which pool, a game with these settings is
    * rated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
@@ -366,13 +378,13 @@ export interface GameRules<TState extends JsonObject = JsonObject, TObservation 
    * client's concrete `rated` assertion against it (rejecting a mismatch).
    * The Dart `GameRules` keeps a twin of this so the create dialog can gate
    * the Rated/Casual toggle and send the same value. */
-  ratingPool(args: RatingPoolArgs<TConfig>): string | null;
+  ratingPool: string | null | ((args: RatingPoolArgs<TConfig>) => string | null);
 
   /** Decide whether a bot's declared capabilities (`botConfig`) support a
    * game with `gameConfig`. The engine gates seating on this before
    * committing; the Dart `GameRules` twin filters the bot pickers locally.
    * Return `true` to allow. */
-  botSeatable(args: BotSeatableArgs<TConfig>): boolean;
+  botSeatable: boolean | ((args: BotSeatableArgs<TConfig>) => boolean);
 
   /** Optional commercial content selected by this version's validated config.
    * The engine resolves ownership; this hook never sees accounts, purchases,
@@ -429,4 +441,24 @@ export interface GameModule {
    * concrete payload types and erased here; safe because the engine parses
    * each payload with the same entry's schemas before invoking its hooks. */
   versions: Record<number, AnyGameRules>;
+}
+
+/** Read a fixed setting or evaluate {@link GameRules.playerLimits} for this game. */
+export function getPlayerLimits<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "playerLimits">, args: PlayerLimitsArgs<C>): PlayerLimits {
+  return typeof rules.playerLimits === "function" ? rules.playerLimits(args) : rules.playerLimits;
+}
+
+/** Read a fixed setting or evaluate {@link GameRules.timingOptions} for this game. */
+export function getTimingOptions<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "timingOptions">, args: TimingOptionsArgs<C>): readonly TimingOption[] {
+  return typeof rules.timingOptions === "function" ? rules.timingOptions(args) : rules.timingOptions;
+}
+
+/** Read a fixed setting or evaluate {@link GameRules.ratingPool} for this game. */
+export function getRatingPool<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "ratingPool">, args: RatingPoolArgs<C>): string | null {
+  return typeof rules.ratingPool === "function" ? rules.ratingPool(args) : rules.ratingPool;
+}
+
+/** Read a fixed setting or evaluate {@link GameRules.botSeatable} for this game. */
+export function getBotSeatable<C extends JsonObject>(rules: Pick<GameRules<JsonObject, JsonObject, JsonObject, C>, "botSeatable">, args: BotSeatableArgs<C>): boolean {
+  return typeof rules.botSeatable === "function" ? rules.botSeatable(args) : rules.botSeatable;
 }

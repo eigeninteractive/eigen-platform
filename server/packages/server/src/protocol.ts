@@ -5,7 +5,7 @@
  * integrity (seat occupancy, status, versions) under its input gate.
  */
 
-import type { GameStatus, RatingDelta, RejectCode, Seat, TransitionAction } from "@eigeninteractive/kernel";
+import type { GameRow, GameStatus, RatingDelta, RejectCode, Seat, TransitionAction } from "@eigeninteractive/kernel";
 import type { GameAccess, JsonObject, LifecycleType, OutcomeEntry } from "@eigeninteractive/rules";
 
 /** Re-exported from the kernel, where rating math and its shapes live. */
@@ -26,7 +26,7 @@ export type { RatingDelta };
  * {@link SessionSnapshot} and the game summary, so a game screen needs no
  * second source to know what it is looking at.
  */
-export type GameOrigin = "online" | "local";
+export type GameOrigin = GameRow["origin"];
 
 /** Who a command acts as, resolved at the edge. Exactly one id is set. */
 export interface Principal {
@@ -75,7 +75,7 @@ export type Command =
       type: LifecycleType;
       /** The affected seat: `forfeit` carries the resigning seat (verified
        * against the actor, like an action); `autoForfeit` the purged seat;
-       * `timeout` carries none (it resolves all pending). */
+       * `timeout` carries none (the kernel determines expiry). */
       seat?: number;
     }
   | {
@@ -206,6 +206,8 @@ export interface FrameMessage {
   version: number;
   data: JsonObject;
   pendingPlayers: number[];
+  canReact: boolean;
+  turnStartedAt: number | null;
   /** The true client-facing deadline (grace is display-only there). */
   deadline: number | null;
   playerTimes: number[] | null;
@@ -250,6 +252,7 @@ export interface LocalTransitionRow {
   state: JsonObject;
   action: TransitionAction | null;
   pending: number[];
+  optional: number[];
 }
 
 /** What a device needs to continue a local game it holds no record for: the

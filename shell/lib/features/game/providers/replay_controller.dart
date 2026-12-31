@@ -40,19 +40,27 @@ class ReplayCursor extends _$ReplayCursor {
   @override
   int build({required String gameId, required int frameCount}) => 0;
 
+  int? _previous;
+
+  /// Only a forward step has a predecessor to animate from.
+  int? get previousIndex => _previous;
+
   /// Advances to the next frame, if any. A single forward step animates.
   void next() {
-    if (state < frameCount - 1) state = state + 1;
+    if (state >= frameCount - 1) return;
+    _previous = state;
+    state++;
   }
 
   /// Returns to the previous frame, if any. Snaps (non-consecutive version).
   void previous() {
-    if (state > 0) state = state - 1;
+    jumpTo(state - 1);
   }
 
   /// Jumps to an arbitrary frame (e.g. a scrubber drag), clamped to range.
   void jumpTo(int index) {
     if (frameCount == 0) return;
+    _previous = null;
     state = index.clamp(0, frameCount - 1);
   }
 }
@@ -75,33 +83,5 @@ GameFrame? replayFrameAt(
     return null;
   }
   final frame = frames[index];
-  return GameFrame(
-    observation: rules.parseObservation(frame.data as Map<String, dynamic>),
-    pendingPlayers: frame.pendingPlayers,
-    version: frame.version,
-    // A replay has no live clocks: the deadlines these frames carried have
-    // long passed, and re-rendering them as countdowns would be nonsense.
-    timing: TimingContext(clock: ref.watch(serverClockProvider)),
-  );
-}
-
-/// The step into the frame at `index`, or null on the first frame.
-///
-/// Replay animates the same way live play does: it is the transition that
-/// carries meaning, so stepping forward hands the game the pair it needs rather
-/// than leaving it to remember the previous position. Null at index 0, where
-/// there is no predecessor, exactly as a cold load is null live.
-@riverpod
-GameTransition? replayTransitionAt(
-  Ref ref, {
-  required String gameId,
-  required int index,
-}) {
-  if (index <= 0) return null;
-  final from = ref.watch(
-    replayFrameAtProvider(gameId: gameId, index: index - 1),
-  );
-  final to = ref.watch(replayFrameAtProvider(gameId: gameId, index: index));
-  if (from == null || to == null) return null;
-  return GameTransition(from: from, to: to);
+  return rules.decodeFrame(frame, ref.watch(serverClockProvider), replay: true);
 }

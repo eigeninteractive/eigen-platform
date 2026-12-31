@@ -77,9 +77,10 @@ bool soloPlayAvailable(Ref ref) {
   final module = ref.watch(currentGameModuleProvider);
   final bots = ref.watch(availableBotsProvider).value ?? const [];
 
-  final hasTimedMode = module.creationSpec.timingConfigs.values.any(
-    (config) => config is! UntimedConfig,
-  );
+  final hasTimedMode = module
+      .timingForConfig(module.defaultConfig)
+      .values
+      .any((config) => config is! UntimedConfig);
   final hasServerBot = bots.any(
     (bot) => bot.supportsGameSchema(module.latestSchemaVersion),
   );

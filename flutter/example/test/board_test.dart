@@ -1,6 +1,6 @@
 /// Widget tests for the board.
 ///
-/// Testing a game screen means building a [GameContentContext] by hand; there
+/// Testing a game screen means building a [RpsV1Context] by hand; there
 /// is no server, no socket and no auth involved, because `buildContent`
 /// receives a plain value object. [_context] below is the whole harness, and
 /// it is the piece worth copying into your own game.
@@ -19,6 +19,23 @@ import 'package:rps_example/rps.dart';
 void main() {
   const rules = RpsRulesV1();
 
+  test('eligibility follows the viewer and disables input during replay or submission', () {
+    RpsV1Context reaction({bool replay = false, bool busy = false}) => _context(
+      observation: _fresh,
+      pendingPlayers: const [1],
+      canReact: true,
+      isReplay: replay,
+      actionPending: busy,
+    );
+    expect(reaction().canAct, isTrue);
+    expect(reaction(replay: true).canAct, isFalse);
+    expect(reaction(busy: true).canAct, isFalse);
+    expect(
+      _context(observation: _fresh, pendingPlayers: const [1]).canAct,
+      isFalse,
+    );
+  });
+
   testWidgets('offers a throw when the seat is pending', (tester) async {
     await tester.pumpWidget(
       _harness(
@@ -33,15 +50,15 @@ void main() {
   });
 
   testWidgets('locks the board the moment a throw is tapped', (tester) async {
-    var submitted = <String, dynamic>{};
+    RpsV1Action? submitted;
     await tester.pumpWidget(
       _harness(
         rules.buildContent(
           _context(
             observation: _fresh,
             pendingPlayers: const [0],
-            onAction: (json) async {
-              submitted = json;
+            onAction: (action) async {
+              submitted = action;
               return ActionSubmitResult.committed;
             },
           ),
@@ -54,7 +71,7 @@ void main() {
 
     // The tap is reflected before any frame comes back: the optimism this
     // game has, standing in for a `previewAction` it cannot implement.
-    expect(submitted, {'move': 'paper'});
+    expect(submitted?.move, RpsV1Move.paper);
     expect(find.text('Waiting for your opponent…'), findsOneWidget);
     expect(_enabledMoves(tester), 0);
   });
@@ -163,27 +180,32 @@ final _fresh = RpsV1Observation.fromJson(const {
   'yourMove': null,
 });
 
-/// A [GameContentContext] for seat 0 of a two-player match.
-GameContentContext _context({
+/// A [RpsV1Context] for seat 0 of a two-player match.
+RpsV1Context _context({
   required RpsV1Observation observation,
   required List<int> pendingPlayers,
+  bool canReact = false,
+  bool isReplay = false,
+  bool actionPending = false,
   GameStatus gameStatus = GameStatus.active,
   List<Outcome> outcomes = const [],
-  GameTransition? transition,
-  Future<ActionSubmitResult> Function(Map<String, dynamic>)? onAction,
+  GameTransition<RpsV1Observation>? transition,
+  Future<ActionSubmitResult> Function(RpsV1Action)? onAction,
 }) {
-  return GameContentContext(
+  return RpsV1Context(
     config: RpsV1Config(targetWins: 3),
     frame: GameFrame(
       observation: observation,
       pendingPlayers: pendingPlayers,
+      canReact: canReact,
       version: 1,
       timing: TimingContext(clock: ServerClock()),
     ),
     transition: transition,
     gameStatus: gameStatus,
     outcomes: outcomes,
-    actionPending: false,
+    actionPending: actionPending,
+    isReplay: isReplay,
     onAction: onAction ?? (_) async => ActionSubmitResult.committed,
     onInvalidAction: () {},
     playersContext: PlayersContext(

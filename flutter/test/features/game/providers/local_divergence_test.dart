@@ -62,6 +62,10 @@ class _LocalRules
   Widget buildContent(GameContentContext context) => const SizedBox.shrink();
 
   @override
+  Map<String, TimingModeConfig> timingOptions(Map<String, dynamic> config) =>
+      const {'Untimed': UntimedConfig()};
+
+  @override
   PlayerLimits playerLimits(Map<String, dynamic> config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
@@ -77,9 +81,6 @@ class _Module extends GameModule {
 
   @override
   Map<int, GameRules> get versions => const {1: _LocalRules()};
-
-  @override
-  GameCreationSpec get creationSpec => const GameCreationSpec();
 
   @override
   Widget? buildCreationConfig({

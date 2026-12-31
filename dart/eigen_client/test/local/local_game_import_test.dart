@@ -43,6 +43,8 @@ Session _session({
     'pendingPlayers': <int>[version.isEven ? 0 : 1],
     'deadline': null,
     'playerTimes': null,
+    'turnStartedAt': null,
+    'canReact': false,
     if (outcomes != null)
       'outcomes': [for (final outcome in outcomes) outcome.toJson()],
   },
@@ -64,6 +66,7 @@ LocalTransitionRow _row(int version) => LocalTransitionRow(
           data: const {'step': 1},
           playerIndex: version.isOdd ? 0 : 1,
         ),
+  optional: const [],
   pending: [version.isEven ? 0 : 1],
 );
 
@@ -184,6 +187,7 @@ void main() {
             data: const {'deltas': <Object?>[]},
             playerIndex: null,
           ),
+          optional: const [],
           pending: const [],
         ),
       ],

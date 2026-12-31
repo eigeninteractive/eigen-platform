@@ -21,27 +21,12 @@ import 'package:eigen_flutter/shell_support.dart';
 /// clock would show a countdown that disagrees with when the turn actually
 /// expires.
 ///
-/// Provide [windowMillis] (how long the turn was when it began) to enable the
-/// soft-deadline margin: the countdown reaches zero slightly before the true
-/// deadline so an on-time submit survives network latency. The margin is capped
-/// to a fraction of the window so a short one, a three-second reaction window,
-/// is not swallowed whole. Omit it (e.g. on at-a-glance home cards) for a
-/// truthful, unmargined countdown.
-///
 /// Timing state is owned by [TurnTimerBuilder].
 class TurnCountdown extends ConsumerWidget {
-  const TurnCountdown({
-    super.key,
-    required this.deadline,
-    this.windowMillis,
-    this.style,
-  });
+  const TurnCountdown({super.key, required this.deadline, this.style});
 
   /// Absolute server deadline, epoch milliseconds.
   final int deadline;
-
-  /// How long this turn was when it started, in milliseconds.
-  final int? windowMillis;
 
   final TextStyle? style;
 
@@ -50,20 +35,16 @@ class TurnCountdown extends ConsumerWidget {
     final isOffline = ref.watch(isOfflineProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
-    final window = windowMillis;
-    final softMargin = window == null
-        ? Duration.zero
-        : softDeadlineMarginFor(Duration(milliseconds: window));
-
     return TurnTimerBuilder(
       deadline: ref.watch(serverClockProvider).deviceTimeFor(deadline),
-      softMargin: softMargin,
       isPaused: isOffline,
       builder: (context, remaining) {
         if (remaining == Duration.zero) return const SizedBox.shrink();
         final isUrgent = !isOffline && remaining.inSeconds < 60;
-        final mm = remaining.inMinutes;
-        final ss = remaining.inSeconds % 60;
+        final seconds =
+            (remaining.inMicroseconds / Duration.microsecondsPerSecond).ceil();
+        final mm = seconds ~/ 60;
+        final ss = seconds % 60;
         final label = mm > 0 ? '${mm}m ${ss}s' : '${ss}s';
         final color = isOffline
             ? colorScheme.onSurfaceVariant

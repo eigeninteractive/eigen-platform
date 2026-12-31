@@ -433,18 +433,12 @@ describe("the bot-seat trust rule", () => {
 });
 
 describe("nothing runs on a local game's behalf between batches", () => {
-  it("arms no alarm, even for a deadline a rules envelope asked for", async () => {
+  it("never arms an alarm between imported batches", async () => {
     const u = makeUsers();
     const { gameId } = await createLocal(u.a);
     await append(u.a, gameId, 0, [move(0, 1)]);
-
     const stub = env.GAME_DO.get(env.GAME_DO.idFromName(gameId));
-    // A version whose `applyAction` returns an envelope `turnSeconds` commits a
-    // deadline even in an untimed game: `computeNextDeadline` honours that
-    // override ahead of the untimed branch. The Dart `Envelope` carries no such
-    // field, so the device can never produce one and would know nothing about
-    // the timeout an alarm would commit. Writing the deadline directly is the
-    // same state such a version would leave behind.
+    // Even a stray stored deadline must not schedule autonomous work.
     await runInDurableObject(stub, async (_i, state) => {
       state.storage.sql.exec("UPDATE transitions SET deadline = ? WHERE version = 1", Date.now() + 30_000);
     });

@@ -32,6 +32,11 @@ for released versions.
 
 ## Delivered
 
+- Each Flutter rules version decodes frames and builds a typed board context
+  for live, offline and replay views. The game contract generates fixed seat
+  limits, timing choices, rating pools and bot eligibility. Computed settings
+  still need local Dart implementations.
+
 - [Better Auth](0015-better-auth.md) runs per game. The local launcher
   supports explicit guest play and email codes without cloud credentials.
 
@@ -41,6 +46,9 @@ for released versions.
 - The server owns transitions, timing, reconciliation, per-player views and
   replay. Both creation routes use `creationId` to prevent duplicate games and
   charges against commercial limits.
+- [Decisions](../../web/docs/reference/envelope.md) cover sequential turns,
+  simultaneous responses and optional claims. The game chooses how to resolve
+  them. Multiple required seats can run independent banks under one alarm.
 - The pure Dart client coordinates HTTP, sockets and gap recovery. Flutter
   provides embeddable game UI. The app shell and Firebase adapter are separate
   packages.

@@ -53,6 +53,11 @@ class SampleRules
   const SampleRules();
 
   @override
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) => const {
+    'Untimed': UntimedConfig(),
+  };
+
+  @override
   PlayerLimits playerLimits(SampleConfig config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
@@ -113,9 +118,6 @@ class SampleModule extends GameModule {
 
   @override
   Map<int, GameRules> get versions => const {1: SampleRules()};
-
-  @override
-  GameCreationSpec get creationSpec => const GameCreationSpec();
 
   @override
   Widget? buildCreationConfig({

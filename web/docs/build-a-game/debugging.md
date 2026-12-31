@@ -66,15 +66,15 @@ Diagnosis     ready and not started: 2/2 seats filled. Nothing happens until the
 
 Reading that top to bottom:
 
-| Line             | What it tells you                                                                                                                                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `D1 index`       | What discovery and history will show. Absent means the create never landed.                                                                                                         |
-| `Durable Object` | Whether a session exists at all. A created-but-untouched lobby has none: the DO is created lazily by the first command or socket.                                                   |
-| `DO meta`        | The authoritative status. An unset `rngSeed` proves no start has committed, whatever D1 says.                                                                                       |
-| `alarm`          | The armed turn deadline. `none armed` is correct for an untimed game and a bug for a timed one mid-turn.                                                                            |
-| `Timeline`       | Every committed version with its cause, state, pending seats and which seats hold a stored frame. `(compacted)` frames are normal on a finished game, which re-projects for replay. |
-| `Diagnosis`      | The next event the game is waiting for.                                                                                                                                             |
-| `Mirror drift`   | Present only when the two stores disagree, naming the DO as authoritative.                                                                                                          |
+| Line             | What it tells you                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `D1 index`       | What discovery and history will show. Absent means the create never landed.                                                                                                                       |
+| `Durable Object` | Whether a session exists at all. A created-but-untouched lobby has none: the DO is created lazily by the first command or socket.                                                                 |
+| `DO meta`        | The authoritative status. An unset `rngSeed` proves no start has committed, whatever D1 says.                                                                                                     |
+| `alarm`          | The armed deadline. Expect `none armed` when the current decision has no deadline.                                                                                                                |
+| `Timeline`       | Every committed version with its cause, state, required and optional seats and which seats hold a stored frame. `(compacted)` frames are normal on a finished game, which re-projects for replay. |
+| `Diagnosis`      | The next event the game is waiting for.                                                                                                                                                           |
+| `Mirror drift`   | Present only when the two stores disagree, naming the DO as authoritative.                                                                                                                        |
 
 Two lines are worth recognising on sight. **`Mirror drift`** means a mirror
 write was lost: the game is fine, the lists are stale.

@@ -223,7 +223,7 @@ final class ReplayCursorProvider extends $NotifierProvider<ReplayCursor, int> {
   }
 }
 
-String _$replayCursorHash() => r'412dea05055bd4d31859fc511c4b094a61079609';
+String _$replayCursorHash() => r'fd32dbed58e69a28b9c79a5e5e7af5838e361cd4';
 
 /// The current position within a game's replay, as an index into
 /// [replayFramesProvider].
@@ -328,8 +328,13 @@ final replayFrameAtProvider = ReplayFrameAtFamily._();
 /// and the version unit have both loaded, or for an out-of-range index.
 
 final class ReplayFrameAtProvider
-    extends $FunctionalProvider<GameFrame?, GameFrame?, GameFrame?>
-    with $Provider<GameFrame?> {
+    extends
+        $FunctionalProvider<
+          GameFrame<dynamic>?,
+          GameFrame<dynamic>?,
+          GameFrame<dynamic>?
+        >
+    with $Provider<GameFrame<dynamic>?> {
   /// The [GameFrame] for a single replay frame index.
   ///
   /// Memoized per `(gameId, index)`: [GameRules.parseObservation] runs once per
@@ -359,20 +364,21 @@ final class ReplayFrameAtProvider
 
   @$internal
   @override
-  $ProviderElement<GameFrame?> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<GameFrame<dynamic>?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
-  GameFrame? create(Ref ref) {
+  GameFrame<dynamic>? create(Ref ref) {
     final argument = this.argument as ({String gameId, int index});
     return replayFrameAt(ref, gameId: argument.gameId, index: argument.index);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GameFrame? value) {
+  Override overrideWithValue(GameFrame<dynamic>? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<GameFrame?>(value),
+      providerOverride: $SyncValueProvider<GameFrame<dynamic>?>(value),
     );
   }
 
@@ -387,7 +393,7 @@ final class ReplayFrameAtProvider
   }
 }
 
-String _$replayFrameAtHash() => r'2db71a9d8886942ff93570311cd6c915991702d0';
+String _$replayFrameAtHash() => r'cadc977e1cca8b6a9fc14f1c2a5d74440d350cb3';
 
 /// The [GameFrame] for a single replay frame index.
 ///
@@ -397,7 +403,11 @@ String _$replayFrameAtHash() => r'2db71a9d8886942ff93570311cd6c915991702d0';
 /// and the version unit have both loaded, or for an out-of-range index.
 
 final class ReplayFrameAtFamily extends $Family
-    with $FunctionalFamilyOverride<GameFrame?, ({String gameId, int index})> {
+    with
+        $FunctionalFamilyOverride<
+          GameFrame<dynamic>?,
+          ({String gameId, int index})
+        > {
   ReplayFrameAtFamily._()
     : super(
         retry: null,
@@ -422,130 +432,4 @@ final class ReplayFrameAtFamily extends $Family
 
   @override
   String toString() => r'replayFrameAtProvider';
-}
-
-/// The step into the frame at `index`, or null on the first frame.
-///
-/// Replay animates the same way live play does: it is the transition that
-/// carries meaning, so stepping forward hands the game the pair it needs rather
-/// than leaving it to remember the previous position. Null at index 0, where
-/// there is no predecessor, exactly as a cold load is null live.
-
-@ProviderFor(replayTransitionAt)
-final replayTransitionAtProvider = ReplayTransitionAtFamily._();
-
-/// The step into the frame at `index`, or null on the first frame.
-///
-/// Replay animates the same way live play does: it is the transition that
-/// carries meaning, so stepping forward hands the game the pair it needs rather
-/// than leaving it to remember the previous position. Null at index 0, where
-/// there is no predecessor, exactly as a cold load is null live.
-
-final class ReplayTransitionAtProvider
-    extends
-        $FunctionalProvider<GameTransition?, GameTransition?, GameTransition?>
-    with $Provider<GameTransition?> {
-  /// The step into the frame at `index`, or null on the first frame.
-  ///
-  /// Replay animates the same way live play does: it is the transition that
-  /// carries meaning, so stepping forward hands the game the pair it needs rather
-  /// than leaving it to remember the previous position. Null at index 0, where
-  /// there is no predecessor, exactly as a cold load is null live.
-  ReplayTransitionAtProvider._({
-    required ReplayTransitionAtFamily super.from,
-    required ({String gameId, int index}) super.argument,
-  }) : super(
-         retry: null,
-         name: r'replayTransitionAtProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$replayTransitionAtHash();
-
-  @override
-  String toString() {
-    return r'replayTransitionAtProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  $ProviderElement<GameTransition?> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  GameTransition? create(Ref ref) {
-    final argument = this.argument as ({String gameId, int index});
-    return replayTransitionAt(
-      ref,
-      gameId: argument.gameId,
-      index: argument.index,
-    );
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GameTransition? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<GameTransition?>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is ReplayTransitionAtProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$replayTransitionAtHash() =>
-    r'b6478ee1ac4465a2ccd7a1789fc1bfffe840fa0f';
-
-/// The step into the frame at `index`, or null on the first frame.
-///
-/// Replay animates the same way live play does: it is the transition that
-/// carries meaning, so stepping forward hands the game the pair it needs rather
-/// than leaving it to remember the previous position. Null at index 0, where
-/// there is no predecessor, exactly as a cold load is null live.
-
-final class ReplayTransitionAtFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          GameTransition?,
-          ({String gameId, int index})
-        > {
-  ReplayTransitionAtFamily._()
-    : super(
-        retry: null,
-        name: r'replayTransitionAtProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// The step into the frame at `index`, or null on the first frame.
-  ///
-  /// Replay animates the same way live play does: it is the transition that
-  /// carries meaning, so stepping forward hands the game the pair it needs rather
-  /// than leaving it to remember the previous position. Null at index 0, where
-  /// there is no predecessor, exactly as a cold load is null live.
-
-  ReplayTransitionAtProvider call({
-    required String gameId,
-    required int index,
-  }) => ReplayTransitionAtProvider._(
-    argument: (gameId: gameId, index: index),
-    from: this,
-  );
-
-  @override
-  String toString() => r'replayTransitionAtProvider';
 }

@@ -71,9 +71,9 @@ class _ReplayBody extends ConsumerWidget {
     final config = configAsync.value;
     final rules = ref.watch(gameRulesProvider(gameId: gameId)).value;
     final playersAsync = ref.watch(gamePlayersProvider(gameId: gameId));
-    final index = ref.watch(
-      replayCursorProvider(gameId: gameId, frameCount: frameCount),
-    );
+    final cursor = replayCursorProvider(gameId: gameId, frameCount: frameCount);
+    final index = ref.watch(cursor);
+    final previous = ref.read(cursor.notifier).previousIndex;
     final frame = ref.watch(
       replayFrameAtProvider(gameId: gameId, index: index),
     );
@@ -81,7 +81,6 @@ class _ReplayBody extends ConsumerWidget {
     if (config == null ||
         rules == null ||
         frame == null ||
-        frame.observation == null ||
         !playersAsync.hasValue) {
       return const Center(child: BusyIndicator());
     }
@@ -98,23 +97,23 @@ class _ReplayBody extends ConsumerWidget {
       child: Column(
         children: [
           Expanded(
-            child: rules.buildContent(
-              GameContentContext(
-                config: config,
-                frame: frame,
-                transition: ref.watch(
-                  replayTransitionAtProvider(gameId: gameId, index: index),
-                ),
-                // Finished for every frame so the game keeps input inert; a
-                // live status would re-enable the board on the actor's turn.
-                gameStatus: GameStatus.finished,
-                outcomes: outcomes,
-                actionPending: false,
-                onAction: (_) async => ActionSubmitResult.rejected,
-                onInvalidAction: () {},
-                playersContext: playersAsync.value!,
-                isReplay: true,
-              ),
+            child: rules.render(
+              config: config,
+              frame: frame,
+              previous: previous == null
+                  ? null
+                  : ref.watch(
+                      replayFrameAtProvider(gameId: gameId, index: previous),
+                    ),
+              // Finished for every frame so the game keeps input inert; a
+              // live status would re-enable the board on the actor's turn.
+              gameStatus: GameStatus.finished,
+              outcomes: outcomes,
+              actionPending: false,
+              submit: (_) async => ActionSubmitResult.rejected,
+              onInvalidAction: () {},
+              playersContext: playersAsync.value!,
+              isReplay: true,
             ),
           ),
           const SizedBox(height: 8),

@@ -80,10 +80,11 @@ are never local.
 `action`, and `forfeit` intents. Timeouts, budgets, deadlines, and the
 same-view rule are omitted, because a local game is untimed and the device is
 its only actor, so `expectedVersion` always equals the current version. The
-guards are ported verbatim: hook-returned state must parse, a forfeit must
-remove its seat from pending, a pending seat must be identified, and
-`computeObservation` must be truthful about the seat's own pending status.
-Outcomes are validated as on the server.
+same decision guards apply on both sides. Required seats owe an answer and
+optional seats may react. Both sets must be disjoint and occupied. A forfeit
+removes the seat from both. Continuing a decision can only narrow those sets.
+A projection must reflect the viewer's own obligation. A finished game has
+one outcome per seat.
 
 Randomness MUST be bit-identical to the server: the kernel derives each
 transition's stream as rand-seed's `sfc32` seeded by an FNV-1a variant over
@@ -105,9 +106,11 @@ local picker.
 
 `LocalGameEngine` is the device's Durable Object: one serialized command queue
 per local game holding the record the DO holds, meta, roster, the append-only
-transition log with state and action, and per-seat frames. A human action
-commits, then every newly pending bot seat runs its brain and commits in the
-same queue until a human is pending or the game ends. The engine emits the same
+transition log with state and action, and per-seat frames. After each commit,
+eligible bots run in seat order on that queue. A required bot must act.
+An optional bot can decline without advancing the game and is skipped for
+the rest of that pass. An untimed response window needs a way to close
+through play, such as an explicit pass. The engine emits the same
 `Session` snapshot the socket emits, with `seq` advancing per commit, so the
 game screen, replay, history, and `buildContent` consume a local game through
 the existing `GameSession` path with no game code change.
@@ -174,12 +177,9 @@ The Durable Object accepts, for a local-origin game only, an action on a bot
 seat from the creator's principal, logged with `type = "bot"`. That is the one
 new trust rule and it is scoped three ways: origin `local`, seat type `bot`,
 actor equal to `createdBy`. Bot wakes, turn pushes, and finish pushes are
-suppressed for local-origin games, and so are alarms: a local game is created
-untimed, but a version's `applyAction` may still return an envelope
-`turnSeconds`, which the kernel honours ahead of the untimed branch. The Dart
-`Envelope` carries no such field and the device therefore cannot produce one,
-so an armed alarm would commit a timeout the device knows nothing about and
-collide with its next batch.
+suppressed for local-origin games, and so are alarms. Local games are created
+untimed. The kernel ignores a rule's shared `next.seconds` override on import
+so a delay between batches cannot expire a decision made on the device.
 
 A local game is also unjoinable. It carries a short code like every game, and
 between the create and start writes it sits at `ready`, so the join paths MUST
@@ -268,7 +268,8 @@ identity, receipt, or retry policy is introduced.
 ## Testing
 
 - The Dart twin-fixture runner checks `expected.state`, `expected.pending`,
-  `expected.outcome`, and `expected.observation` against the local unit when a
+  `expected.optional`, `expected.outcome` and, for actions,
+  `expected.continuing` and `expected.observation` against the local unit when a
   version ships one, with the same files the TypeScript runner already checks.
   `expected.observation` is the one that matters most and the one easiest to
   leave out: the `GameRules` hooks a fixture otherwise exercises are the

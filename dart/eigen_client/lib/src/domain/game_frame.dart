@@ -17,19 +17,22 @@ import 'package:eigen_client/src/domain/timing_context.dart';
 /// socket missed), so a game may animate the transition between consecutive frames
 /// and trust that it sees every one, falling back to a snap only after a
 /// cold (re)load, where no predecessor was rendered.
-class GameFrame {
+class GameFrame<TObs> {
   const GameFrame({
     required this.observation,
     required this.pendingPlayers,
+    this.canReact = false,
     required this.version,
     required this.timing,
   });
 
-  /// Game-specific parsed observation. Null until the first observation event
-  /// arrives after the game becomes active.
-  final Object? observation;
+  /// Parsed by the version that owns this frame.
+  final TObs observation;
 
-  /// Current pending players from the infra observation row.
+  /// Whether this viewer can respond without owing a move.
+  final bool canReact;
+
+  /// Visible seats that owe a response.
   final List<int> pendingPlayers;
 
   /// The game state's version, carried on the observation. Passed back when

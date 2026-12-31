@@ -1,32 +1,20 @@
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:eigen_shell/core/navigation/router/app_router.dart';
-import 'package:eigen_shell/core/navigation/utils/stream_listenable.dart';
 import 'package:eigen_shell/core/navigation/widgets/not_found_screen.dart';
 import 'package:eigen_flutter/shell_support.dart';
 
 part 'navigation_providers.g.dart';
 
-/// Provider for the GoRouter instance with auth-based routing
-/// Keep alive ensures the router is never disposed during app lifetime
-///
-/// Uses StreamListenable to automatically redirect when auth state changes
+/// Keep the navigation stack intact when the signed-in player changes.
 @Riverpod(keepAlive: true)
 GoRouter goRouter(Ref ref) {
-  final authService = ref.watch(authServiceProvider);
-
-  final refreshListenable = StreamListenable(authService.authStateChanges);
-  ref.onDispose(() => refreshListenable.dispose());
-
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
-    debugLogDiagnostics: false, // Disabled for performance
-    // go_router listens to this and re-evaluates redirects on auth changes
-    refreshListenable: refreshListenable,
     redirect: (context, state) {
-      final authService = ref.read(authServiceProvider);
-      final isAuthenticated = authService.currentUser != null;
+      final user = ref.read(currentUserProvider);
+      final isAuthenticated = user != null;
       final isGoingToLogin = state.matchedLocation == '/login';
 
       // Not authenticated → redirect to login, preserving the intended
@@ -56,7 +44,7 @@ GoRouter goRouter(Ref ref) {
 
       // Social is registered-only. Bounce guests reaching it (deep link or
       // post-sign-out race) back home; the upgrade nudge lives in settings.
-      final isGuest = authService.currentUser?.isAnonymous ?? false;
+      final isGuest = user?.isAnonymous ?? false;
       if (isGuest && state.matchedLocation.startsWith('/social')) {
         return '/home';
       }
@@ -68,4 +56,7 @@ GoRouter goRouter(Ref ref) {
     routes: appRoutes,
     observers: ref.watch(navigationObserversProvider),
   );
+  ref.listen(currentUserProvider, (_, _) => router.refresh());
+  ref.onDispose(router.dispose);
+  return router;
 }

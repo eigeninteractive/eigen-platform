@@ -25,7 +25,7 @@ class ExampleGameLocalRulesV1 extends ExampleGameV1LocalRulesBase {
     required int playerCount,
   }) => Envelope(
     state: ExampleGameV1State(count: 0),
-    pendingPlayers: const [0],
+    next: Decision.turn(0),
   );
 
   @override
@@ -39,28 +39,25 @@ class ExampleGameLocalRulesV1 extends ExampleGameV1LocalRulesBase {
   }) {
     final count = state.count + data.amount;
     final finished = count >= config.target;
-    return Envelope(
-      state: ExampleGameV1State(count: count),
-      pendingPlayers: finished ? const [] : [1 - playerIndex],
-      outcome: finished ? _outcome(playerIndex) : null,
-    );
+    final updated = ExampleGameV1State(count: count);
+    return finished
+        ? Envelope.finished(state: updated, outcome: _outcome(playerIndex))
+        : Envelope(state: updated, next: Decision.turn(1 - playerIndex));
   }
 
   @override
   Envelope<ExampleGameV1State> applyLifecycle({
     required ExampleGameV1State state,
     required List<int> pending,
-    required LifecycleType type,
     required LifecycleAction data,
     required Rng rng,
     required ExampleGameV1Config config,
   }) {
-    final loser = type == LifecycleType.timeout
-        ? (pending.isEmpty ? 0 : pending.first)
+    final loser = data is LifecycleTimeout
+        ? data.expired.first
         : data.playerIndex!;
-    return Envelope(
+    return Envelope.finished(
       state: state,
-      pendingPlayers: const [],
       outcome: _outcome(1 - loser),
     );
   }

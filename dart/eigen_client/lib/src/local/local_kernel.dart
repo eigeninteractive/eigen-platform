@@ -17,7 +17,7 @@ enum LocalRejectCode {
   /// Start requested but the game is not ready.
   notReady,
 
-  /// The acting seat is not in the pending set.
+  /// The acting seat can neither move nor react.
   notPending,
 
   /// `expectedVersion` is not the current version, so the move was decided
@@ -82,12 +82,14 @@ final class LocalStateRow {
     required this.version,
     required this.state,
     required this.pending,
+    this.optional = const [],
     required this.rngSeed,
   });
 
   final int version;
   final Map<String, dynamic> state;
   final List<int> pending;
+  final List<int> optional;
 
   /// The game's base seed, minted once and copied onto every later row, from
   /// which every transition's and every bot's stream derives.
@@ -284,41 +286,28 @@ final class LocalObservationFrame {
     required this.playerIndex,
     required this.data,
     required this.pendingPlayers,
+    this.canReact = false,
   });
 
   factory LocalObservationFrame.fromJson(Map<String, dynamic> json) =>
       LocalObservationFrame(
         playerIndex: json['playerIndex'] as int,
         data: (json['data'] as Map).cast<String, dynamic>(),
+        canReact: json['canReact'] as bool,
         pendingPlayers: (json['pendingPlayers'] as List).cast<int>(),
       );
 
   final int playerIndex;
   final Map<String, dynamic> data;
   final List<int> pendingPlayers;
+  final bool canReact;
 
   Map<String, dynamic> toJson() => {
     'playerIndex': playerIndex,
     'data': data,
     'pendingPlayers': pendingPlayers,
+    'canReact': canReact,
   };
-}
-
-/// Something the engine should do after applying a plan: the twin of the
-/// kernel's `Effect`, holding only the one a local game has.
-///
-/// There is no turn or finish notification: the one human is holding the
-/// device the transition just happened on.
-sealed class LocalEffect {
-  const LocalEffect();
-}
-
-/// A bot seat became pending and its brain should run.
-final class LocalWakeBot extends LocalEffect {
-  const LocalWakeBot({required this.seat, required this.botId});
-
-  final int seat;
-  final String botId;
 }
 
 /// What one commit produced: either a plan to apply, or a refusal. Sealed so a
@@ -335,7 +324,6 @@ final class LocalCommitPlan extends LocalCommitResult {
     required this.action,
     required this.frames,
     required this.outcomes,
-    required this.effects,
   });
 
   /// The next transition row, already versioned.
@@ -349,8 +337,6 @@ final class LocalCommitPlan extends LocalCommitResult {
 
   /// Per-seat results when this transition ends the game, else null.
   final List<Outcome>? outcomes;
-
-  final List<LocalEffect> effects;
 }
 
 /// An intent the kernel refused: the twin of the kernel's `Rejected`. A value,
@@ -372,6 +358,7 @@ List<LocalObservationFrame> fanOutObservations(
   AnyLocalGameRules rules, {
   required Object? state,
   required List<int> pending,
+  List<int> optional = const [],
   required int participantCount,
   required TransitionCause<Object?> cause,
   required bool isReplay,
@@ -382,7 +369,7 @@ List<LocalObservationFrame> fanOutObservations(
   for (var seat = 0; seat < participantCount; seat++) {
     final slice = rules.computeObservation(
       state: state,
-      pending: pending,
+      pending: [...pending],
       playerIndex: seat,
       participantCount: participantCount,
       cause: retyped,
@@ -394,7 +381,9 @@ List<LocalObservationFrame> fanOutObservations(
     // what gates that seat's input, so a lie here soft-locks the player or
     // produces taps that always reject. Caught at the source, exactly as the
     // server catches it.
-    if (slice.pendingPlayers.contains(seat) != pending.contains(seat)) {
+    if (slice.pendingPlayers.toSet().length != slice.pendingPlayers.length ||
+        !slice.pendingPlayers.every(pending.contains) ||
+        slice.pendingPlayers.contains(seat) != pending.contains(seat)) {
       throw LocalGameBugError(
         'computeObservation for seat $seat misreports the seat\'s own '
         'pending status',
@@ -405,6 +394,7 @@ List<LocalObservationFrame> fanOutObservations(
         playerIndex: seat,
         data: rules.serializeObservation(slice.data),
         pendingPlayers: slice.pendingPlayers,
+        canReact: optional.contains(seat),
       ),
     );
   }
@@ -503,7 +493,8 @@ LocalCommitResult _commitAction(
       '(${state.version})',
     );
   }
-  if (!state.pending.contains(intent.seat)) {
+  if (!state.pending.contains(intent.seat) &&
+      !state.optional.contains(intent.seat)) {
     return const LocalRejected(LocalRejectCode.notPending, 'Not your turn');
   }
 
@@ -532,7 +523,7 @@ LocalCommitResult _commitAction(
   try {
     envelope = rules.applyAction(
       state: priorState,
-      pending: state.pending,
+      pending: [...state.pending],
       data: data,
       playerIndex: intent.seat,
       rng: EigenRng.forTransition(state.rngSeed, state.version + 1),
@@ -549,6 +540,7 @@ LocalCommitResult _commitAction(
     game: game,
     roster: roster,
     rules: rules,
+    previous: state,
     version: state.version + 1,
     seed: state.rngSeed,
     envelope: envelope,
@@ -562,7 +554,6 @@ LocalCommitResult _commitAction(
       playerIndex: intent.seat,
     ),
     cause: GameCause<Object?>(data: data, playerIndex: intent.seat),
-    actingSeat: intent.seat,
   );
 }
 
@@ -594,15 +585,15 @@ LocalCommitResult _commitForfeit(
   final data = LifecycleForfeit(intent.seat);
   final envelope = rules.applyLifecycle(
     state: priorState,
-    pending: state.pending,
-    type: LifecycleType.forfeit,
+    pending: [...state.pending],
     data: data,
     rng: EigenRng.forTransition(state.rngSeed, state.version + 1),
     config: config,
   );
   // A hook that leaves the forfeited seat pending would strand the game on a
   // seat that has given up and can never act again.
-  if (envelope.pendingPlayers.contains(intent.seat)) {
+  if (envelope.pending.contains(intent.seat) ||
+      envelope.optional.contains(intent.seat)) {
     throw LocalGameBugError(
       'Forfeit hook left the forfeited seat ${intent.seat} in the pending set '
       '(schemaVersion ${game.schemaVersion}); a forfeit must remove its '
@@ -614,6 +605,7 @@ LocalCommitResult _commitForfeit(
     game: game,
     roster: roster,
     rules: rules,
+    previous: state,
     version: state.version + 1,
     seed: state.rngSeed,
     envelope: envelope,
@@ -625,13 +617,13 @@ LocalCommitResult _commitForfeit(
       playerIndex: intent.seat,
     ),
     cause: LifecycleCause<Object?>(data: data),
-    actingSeat: intent.seat,
   );
 }
 
 /// The shared transition builder: the port of the kernel's `buildPlan`, with
 /// every source-level guard it applies to a hook's envelope.
 LocalCommitPlan _buildPlan({
+  LocalStateRow? previous,
   required LocalGameMeta game,
   required List<LocalSeat> roster,
   required AnyLocalGameRules rules,
@@ -641,10 +633,15 @@ LocalCommitPlan _buildPlan({
   required Object? config,
   required LocalTransitionAction? action,
   required TransitionCause<Object?> cause,
-  int? actingSeat,
 }) {
   final state = _assertHookState(rules, envelope, game.schemaVersion);
   _assertPendingIdentified(roster, envelope, game.schemaVersion);
+  if (envelope.next?.continuing == true &&
+      (previous == null ||
+          !envelope.pending.every(previous.pending.contains) ||
+          !envelope.optional.every(previous.optional.contains))) {
+    throw LocalGameBugError('A continuation may only retain existing actors');
+  }
   final outcomes = _validateOutcomes(envelope, roster, game.schemaVersion);
 
   // No viewer, no frame: a seat with neither id could never read its own
@@ -656,7 +653,8 @@ LocalCommitPlan _buildPlan({
   final frames = fanOutObservations(
     rules,
     state: envelope.state,
-    pending: envelope.pendingPlayers,
+    pending: envelope.pending,
+    optional: envelope.optional,
     participantCount: roster.length,
     cause: cause,
     isReplay: false,
@@ -667,13 +665,13 @@ LocalCommitPlan _buildPlan({
     nextState: LocalStateRow(
       version: version,
       state: state,
-      pending: envelope.pendingPlayers,
+      pending: envelope.pending,
+      optional: envelope.optional,
       rngSeed: seed,
     ),
     action: action,
     frames: frames,
     outcomes: outcomes,
-    effects: _computeEffects(roster, envelope, outcomes, actingSeat),
   );
 }
 
@@ -707,11 +705,18 @@ void _assertPendingIdentified(
   Envelope<Object?> envelope,
   int schemaVersion,
 ) {
+  final actors = [...envelope.pending, ...envelope.optional];
+  if (envelope.next != null &&
+      (actors.isEmpty || actors.toSet().length != actors.length)) {
+    throw LocalGameBugError(
+      'A decision needs distinct actors and at least one seat',
+    );
+  }
   final identified = {
     for (final seat in roster)
       if (seat.isIdentified) seat.playerIndex,
   };
-  for (final seat in envelope.pendingPlayers) {
+  for (final seat in actors) {
     if (!identified.contains(seat)) {
       throw LocalGameBugError(
         'Hook returned pending seat $seat, which has no identity '
@@ -744,30 +749,12 @@ List<Outcome>? _validateOutcomes(
       );
     }
   }
-  return outcome;
-}
-
-/// Post-commit work: a wake for every newly pending bot seat, including the
-/// acting seat re-entering pending, because a brain has no live client and its
-/// only signal to move again is a fresh wake. A finished game wakes nobody.
-List<LocalEffect> _computeEffects(
-  List<LocalSeat> roster,
-  Envelope<Object?> envelope,
-  List<Outcome>? outcomes,
-  int? actingSeat,
-) {
-  if (outcomes != null) return const [];
-  final effects = <LocalEffect>[];
-  for (final seat in envelope.pendingPlayers) {
-    for (final member in roster) {
-      if (member.playerIndex != seat) continue;
-      final botId = member.botId;
-      if (botId != null) {
-        effects.add(LocalWakeBot(seat: seat, botId: botId));
-      }
-    }
+  if (outcome.length != roster.length ||
+      outcome.map((o) => o.playerIndex).toSet().length != roster.length ||
+      outcome.any((o) => o.placement < 1 || o.score?.isFinite == false)) {
+    throw LocalGameBugError('Expected one valid outcome per seat');
   }
-  return effects;
+  return outcome;
 }
 
 /// Parses a stored payload. Failure means a record this build can no longer

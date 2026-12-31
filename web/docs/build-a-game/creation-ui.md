@@ -7,66 +7,53 @@ description: Declaring valid player counts, timing modes and game-specific optio
 
 # The creation UI
 
-Creation is version-independent, since a new game is always created at the newest
-version your build ships, so it lives on the Dart `GameModule` rather than on a
-`GameRules` unit. Three members, none of which you write a dialog for: the shell
-renders the dialog from what you declare.
+The shell builds the lobby and bot dialogs from the newest rules version.
+The Worker validates each request against the same version.
 
-```dart
-class RpsModule extends GameModule {
-  const RpsModule();
+## Fixed settings
 
-  @override
-  Map<int, GameRules> get versions => const {1: RpsRulesV1()};
+Declare fixed values once on the TypeScript rules unit. For example, the
+starter game uses these settings.
 
-  @override
-  GameCreationSpec get creationSpec => const GameCreationSpec(
-    timingConfigs: {
-      'Per move': PerActionConfig(maxSeconds: 300, presets: [30, 60, 120]),
-      'Untimed': UntimedConfig(),
-    },
-    defaultConfig: {'targetWins': 3},
-  );
-
-  @override
-  Widget? buildCreationConfig({
-    required ValueChanged<Map<String, dynamic>> onChanged,
-  }) => _TargetWinsPicker(onChanged: onChanged);
-
-  @override
-  Widget buildRules(BuildContext context) => const RpsRulesPage();
-}
+```ts
+playerLimits: { minPlayers: 2, maxPlayers: 2 },
+timingOptions: [{ mode: "untimed" }],
+ratingPool: null,
+botSeatable: true,
 ```
 
-## `creationSpec`
+Regenerate the contract and Dart payloads. The generated rules base supplies
+all four methods, including explicit `null` and `false` values. If you replace a
+value with a function, implement that method in Dart for immediate feedback
+and check it with [shared fixtures](./testing.md).
 
-- **`timingConfigs` keys become segmented-button labels**, in insertion order, so
-  the first entry is the default. `PerActionConfig` renders presets plus a
-  slider; `BudgetConfig` adds an increment slider. Floors are enforced on both
-  sides (`kMinTurnSeconds` 30 s, `kMinBudgetSeconds` 120 s).
-- **`BudgetConfig` is only valid for strictly sequential games.** The server
-  rejects a hook envelope with more than one pending seat in a budget-timed game
-  as a game bug. If any phase has multiple pending seats, use a per-action mode
-  for it, or a `turnSeconds` override on that envelope.
-- **`defaultConfig`** seeds the config map before the player touches anything, so
-  a game with no custom UI still creates a valid game.
-- **Seat counts are not here.** They come from the versioned
-  `GameRules.playerLimits` twin, because the server derives them per version and
-  **refuses a create whose range it cannot seat**. Read them via
-  `playersForConfig`, which delegates to the latest version's twin by default.
-  Override `playersForConfig` only to _narrow_ what the dialog offers; a wider
-  range is a failed create, not a bigger game.
+## Config and seat counts
 
-## `buildCreationConfig`
+Set `GameModule.defaultConfig` to a valid starting config. Return a widget
+from `buildCreationConfig` for game-specific options, or return `null`.
+Pass the complete config to `onChanged` on each edit. The dialogs update
+the player range and timing choices. A lobby may narrow the range returned
+by `playerLimits`. The Worker rejects any wider range.
 
-Returns a widget for game-specific options, or null if timing and player count
-are the whole story. It calls `onChanged` on every edit; the dialog stores the
-latest value in a plain field (not state, since it is never displayed) and
-sends it with the create request at submit time.
+## Timing choices
 
-Whatever it produces is the game's `config`, and **the server validates it
-against your `configSchema`**. An out-of-range value is rejected there, so this
-widget is a convenience, not a gate.
+`GameRules.timingOptions(config)` returns a map in display order. Keys are
+labels and the first entry is the default. The generated map works as-is.
+For custom labels or quick picks, reuse the generated bounds in your rules.
+
+```dart
+@override
+Map<String, TimingModeConfig> timingOptions(RpsV1Config config) => {
+  'Per round': RpsV1RulesBase.perAction(presets: const [30, 60, 120]),
+  'Time bank': RpsV1RulesBase.budget(),
+  'Untimed': RpsV1RulesBase.untimed(),
+};
+```
+
+Repeated bands of one mode get numbered factories such as `perAction2()`.
+Equal bounds display a fixed value. When a config change alters the range,
+the picker keeps the selection within the new bounds. Each required seat can
+spend its own bank during a simultaneous decision. See [Timing](./timing.md).
 
 ## `buildRules`
 
@@ -89,13 +76,8 @@ picker is what routes a bot game to the device instead of the server. Nothing
 dispatches a local game's bots, so there is no deadline to need. See
 [Offline play](./offline-play.md).
 
-### `rated` is a validated assertion, not a preference
+### Rated games
 
-The client computes `rated` from the Dart `ratingPool` twin plus its own guest
-status, and sends a **concrete value**. The server recomputes it and **rejects a
-mismatch with a 422** rather than coercing.
-
-That is deliberate: coercion would silently paper over a drifted twin or a forged
-client, and the twin drifting is exactly the failure this design wants to be
-loud. Keep the two `ratingPool` implementations in agreement, and let
-[twin fixtures](./testing.md) prove it.
+The client offers rated play to registered users when `ratingPool` returns a
+pool. The Worker checks the requested value and rejects an ineligible rated
+game with HTTP 422. Guest games are always casual.

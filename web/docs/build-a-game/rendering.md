@@ -14,7 +14,7 @@ how to hide a round trip honestly.
 
 ```dart
 @override
-Widget buildContent(GameContentContext context) =>
+Widget buildContent(RpsV1Context context) =>
     RpsBoard(context: context, rules: this);
 ```
 
@@ -24,17 +24,20 @@ stays explicit.
 
 ## `GameContentContext`
 
-One object rather than a long parameter list, so adding engine data later never
-breaks every game's signature. All JSON parsing is already done.
+Use the generated context for your version. For example, `RpsV1Context`
+gives the board an `RpsV1Config`, an `RpsV1Observation` on each frame and
+an `onAction` method accepting `RpsV1Action`. The same types apply in
+live play, offline play and replay.
 
 | Member                   | Meaning                                                                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `config`                 | The parsed config, immutable for the whole game. Cast to your type.                                                                    |
-| `frame`                  | The per-event snapshot: `observation`, `pendingPlayers`, `version`, `timing`.                                                          |
+| `config`                 | The parsed config, immutable for the whole game.                                                                                       |
+| `frame`                  | The per-event snapshot: `observation`, `pendingPlayers`, `canReact`, `version`, `timing`.                                              |
 | `transition`             | The step into `frame` (`from`, `to`), or **null when there is nothing to animate**.                                                    |
 | `gameStatus`, `outcomes` | Lifecycle status; per-seat results (empty until finished).                                                                             |
-| `actionPending`          | True while a submit awaits its confirming frame; disable input on it.                                                                  |
-| `onAction(json)`         | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error.                 |
+| `canAct`                 | This player is eligible and input is enabled. Check move legality separately.                                                          |
+| `actionPending`          | Input is busy or read-only.                                                                                                            |
+| `onAction(action)`       | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error.                 |
 | `onInvalidAction()`      | Call when `isValidAction` rejects a tap. **The engine owns the haptic**, so never import `flutter/services.dart` to pick one yourself. |
 | `playersContext`         | Resolved identities, keyed by seat; `mySeat` delegates to it.                                                                          |
 | `isReplay`               | True when stepping a finished game frame by frame.                                                                                     |
@@ -127,10 +130,10 @@ This is what RPS does, because it is all RPS _can_ do:
 
 ```dart
 setState(() => _submitting = move);
-final result = await ctx.onAction(action.toJson());
+final result = await ctx.onAction(action);
 if (!mounted) return;
-// `committed` needs no handling: the confirming frame is guaranteed to be the
-// next one, and didUpdateWidget clears the guess when it lands.
+// A concurrent answer can land first. Clear the guess on any new frame,
+// and on failure even if no frame arrives.
 if (result != ActionSubmitResult.committed) {
   setState(() => _submitting = null);
 }
@@ -142,11 +145,11 @@ Pairs the Dart twin's `previewAction` with the `ActionSubmitResult` that
 `onAction` returns. Compute the predicted observation locally, render it while
 the request is in flight, and let the result tell you what the stream will do:
 
-| Result        | What it guarantees                                                                                                 | What to do                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `committed`   | The confirming frame is the **next** frame this seat receives; versions are serial, so nothing commits in between. | Clear the prediction when it arrives.                                       |
-| `rejected`    | The move did not commit and **no frame is coming**.                                                                | Revert. The engine has already surfaced the error.                          |
-| `unconfirmed` | The request failed in transit; the server may or may not have committed it.                                        | Revert. If it did commit, its frame arrives over the socket and re-applies. |
+| Result        | What it guarantees                                                          | What to do                                                                  |
+| ------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `committed`   | The move committed. Other responses can arrive before its frame.            | Reconcile with each frame. Use `context.canAct` to enable input.            |
+| `rejected`    | The move did not commit and **no frame is coming**.                         | Revert. The engine has already surfaced the error.                          |
+| `unconfirmed` | The request failed in transit; the server may or may not have committed it. | Revert. If it did commit, its frame arrives over the socket and re-applies. |
 
 Predict only the actor's own moves; opponents' moves always arrive as server
 frames. And `previewAction` returning null is always correct: see

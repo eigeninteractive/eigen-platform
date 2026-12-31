@@ -76,6 +76,7 @@ RebuiltLocalGame localGameFromRemote({
       state: (row.state as Map).cast<String, dynamic>(),
       action: row.action == null ? null : _actionOf(row.action!),
       pending: row.pending,
+      optional: row.optional,
     );
     transitions.add(transition);
     frames.add(

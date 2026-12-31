@@ -1,25 +1,15 @@
 import 'package:eigen_flutter/features/auth/domain/auth_user.dart';
 
-/// How a sign-in the player started ended, when it did not fail.
+/// Outcome of Google or email sign-in. Failures throw.
 enum AuthSignInResult {
-  /// The player is signed in.
+  /// Signed in, including a guest who registered with the same player ID.
   signedIn,
 
-  /// The player closed or dismissed the provider's sign-in before finishing.
-  /// Nothing changed, and there is nothing to report.
-  cancelled,
-}
-
-/// Result of trying to turn a guest session into a registered account.
-enum AuthUpgradeResult {
-  /// The identity now belongs to the guest's own account.
-  linked,
-
-  /// The identity already belongs to another account; switching to it
-  /// needs the player's confirmation.
+  /// The identity belongs to another player. The guest remains signed in
+  /// until the player confirms a switch.
   existingAccount,
 
-  /// The player dismissed the provider's sign-in. The guest is unchanged.
+  /// The player dismissed sign-in without changing the session.
   cancelled,
 }
 
@@ -38,21 +28,19 @@ final class AuthWindowBlockedException implements Exception {
 
 /// Authentication required by the Flutter presentation package.
 ///
-/// Provider credentials are intentionally absent from this contract. An
-/// adapter may retain a short-lived credential between [upgradeWithGoogle] and
-/// [switchToExistingAccount], but the presentation layer only decides
-/// whether the user confirmed that switch.
+/// The adapter owns any pending switch credentials. On
+/// [AuthSignInResult.existingAccount], ask the player to confirm, then call
+/// [switchToExistingAccount] or [cancelExistingAccountSwitch].
 abstract interface class AuthGateway {
   Future<void> sendCode(String email);
-  Future<AuthUpgradeResult> verifyCode(String email, String code);
+  Future<AuthSignInResult> verifyCode(String email, String code);
   Future<void> refreshSession();
 
   AuthUser? get currentUser;
   Stream<AuthStateChange> get authStateChanges;
   Future<AuthSignInResult> signInWithGoogle();
   Future<void> signInAnonymously();
-  Future<AuthUpgradeResult> upgradeWithGoogle();
-  Future<AuthSignInResult> switchToExistingAccount();
+  Future<void> switchToExistingAccount();
   void cancelExistingAccountSwitch();
   Future<void> signOut();
 }
@@ -67,7 +55,7 @@ final class UnavailableAuthGateway implements AuthGateway {
   @override
   Future<void> sendCode(String email) async => _missing();
   @override
-  Future<AuthUpgradeResult> verifyCode(String email, String code) async =>
+  Future<AuthSignInResult> verifyCode(String email, String code) async =>
       _missing();
   @override
   Future<void> refreshSession() async {}
@@ -92,10 +80,7 @@ final class UnavailableAuthGateway implements AuthGateway {
   Future<void> signInAnonymously() async => _missing();
 
   @override
-  Future<AuthUpgradeResult> upgradeWithGoogle() async => _missing();
-
-  @override
-  Future<AuthSignInResult> switchToExistingAccount() async => _missing();
+  Future<void> switchToExistingAccount() async => _missing();
 
   @override
   void cancelExistingAccountSwitch() {}

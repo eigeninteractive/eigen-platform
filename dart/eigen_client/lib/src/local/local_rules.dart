@@ -15,32 +15,59 @@ abstract interface class Rng {
   double next();
 }
 
-/// The result of advancing a local game by one transition: the twin of the
-/// TypeScript `Envelope`, and the return of every state hook.
-///
-/// `turnSeconds` is deliberately absent. The TypeScript envelope carries a
-/// per-action deadline override, and a local game is untimed by definition
-/// (decision 0012), so there is no clock for it to override. A version unit
-/// that wants a timed variant plays it online.
-final class Envelope<TState> {
-  const Envelope({
-    required this.state,
-    required this.pendingPlayers,
-    this.outcome,
-  });
+/// An untimed decision for on-device play. Each required seat owes a move.
+/// Optional actors can respond without blocking progress.
+final class Decision {
+  /// One actor owes a move.
+  factory Decision.turn(int seat, {List<int> optional = const []}) =>
+      Decision.collect([seat], optional: optional);
 
-  /// The new pure game payload. Never carries whose-turn or winner
-  /// information; those are engine-owned.
+  /// Collect an answer from each outstanding seat.
+  const Decision.collect(this.required, {this.optional = const []})
+    : continuing = false;
+
+  /// A race or an optional response.
+  const Decision.open(this.optional) : required = const [], continuing = false;
+
+  /// Keep the outstanding subset of the previous decision.
+  const Decision.continueWith(this.required, {this.optional = const []})
+    : continuing = true;
+
+  /// Seats that owe a move.
+  final List<int> required;
+
+  /// Additional seats that may respond.
+  final List<int> optional;
+
+  /// Whether this narrows an existing decision.
+  final bool continuing;
+}
+
+/// The result of advancing a local game, mirroring the TypeScript envelope.
+final class Envelope<TState> {
+  /// Request the next decision.
+  const Envelope({required this.state, required Decision this.next})
+    : outcome = null;
+
+  /// Resolve the game with one result per seat.
+  const Envelope.finished({
+    required this.state,
+    required List<Outcome> this.outcome,
+  }) : next = null;
+
+  /// The new game payload.
   final TState state;
 
-  /// 0-based seats that may act next. Empty means the game is over.
-  final List<int> pendingPlayers;
+  /// Next decision, absent when finished.
+  final Decision? next;
 
-  /// Present **only** when the game ends; null means ongoing.
-  ///
-  /// Nullable rather than optional because Dart has no way to tell an absent
-  /// named argument from an explicit null, and the TypeScript twin's
-  /// `undefined` and `null` both mean "still running" to the kernel.
+  /// Seats that owe a response.
+  List<int> get pending => next?.required ?? const [];
+
+  /// Optional actors.
+  List<int> get optional => next?.optional ?? const [];
+
+  /// Final results, absent during play.
   final List<Outcome>? outcome;
 }
 
@@ -87,7 +114,7 @@ enum LifecycleType {
 ///
 /// Sealed, because the two shapes are the whole vocabulary and a `switch` over
 /// them should not need a default. The JSON is exactly the TypeScript shape
-/// (`{"type":"timeout"}` and `{"type":"forfeit","playerIndex":n}`), because the
+/// (`{"type":"timeout","expired":[0]}` and `{"type":"forfeit","playerIndex":n}`), because the
 /// import route replays these payloads through the authoritative hooks.
 sealed class LifecycleAction {
   const LifecycleAction();
@@ -95,8 +122,7 @@ sealed class LifecycleAction {
   /// The trigger, always equal to this variant's own type.
   LifecycleType get type;
 
-  /// The seat the action targets, or null for a timeout, which targets every
-  /// pending seat at once.
+  /// The seat the action targets, or null for a timeout.
   int? get playerIndex;
 
   Map<String, dynamic> toJson();
@@ -105,7 +131,9 @@ sealed class LifecycleAction {
   factory LifecycleAction.fromJson(Map<String, dynamic> json) {
     final type = LifecycleType.fromWire(json['type'] as String);
     return switch (type) {
-      LifecycleType.timeout => const LifecycleTimeout(),
+      LifecycleType.timeout => LifecycleTimeout(
+        (json['expired'] as List).cast<int>(),
+      ),
       LifecycleType.forfeit => LifecycleForfeit(json['playerIndex'] as int),
       LifecycleType.autoForfeit => LifecycleAutoForfeit(
         json['playerIndex'] as int,
@@ -114,9 +142,12 @@ sealed class LifecycleAction {
   }
 }
 
-/// The clock ran out for every seat in the pending set.
+/// A shared window closed or one or more individual banks ran out.
 final class LifecycleTimeout extends LifecycleAction {
-  const LifecycleTimeout();
+  const LifecycleTimeout(this.expired);
+
+  /// Responders out of time. Empty for an optional window.
+  final List<int> expired;
 
   @override
   LifecycleType get type => LifecycleType.timeout;
@@ -125,7 +156,7 @@ final class LifecycleTimeout extends LifecycleAction {
   int? get playerIndex => null;
 
   @override
-  Map<String, dynamic> toJson() => {'type': type.wire};
+  Map<String, dynamic> toJson() => {'type': type.wire, 'expired': expired};
 }
 
 /// A voluntary resign by [playerIndex].
@@ -237,7 +268,7 @@ final class LocalBotActionArgs<TObs, TConfig> {
 /// The `FutureOr` return is what lets a web brain yield cooperatively: Flutter
 /// has no isolates on the web, so a brain that thinks for long must give the
 /// frame back rather than block it.
-typedef LocalBotAction<TAction, TObs, TConfig> = FutureOr<TAction> Function(
+typedef LocalBotAction<TAction, TObs, TConfig> = FutureOr<TAction?> Function(
   LocalBotActionArgs<TObs, TConfig>,
 );
 
@@ -321,7 +352,6 @@ abstract class LocalGameRules<TState, TObs, TAction, TConfig> {
   Envelope<TState> applyLifecycle({
     required TState state,
     required List<int> pending,
-    required LifecycleType type,
     required LifecycleAction data,
     required Rng rng,
     required TConfig config,
@@ -414,7 +444,7 @@ abstract class LocalGameRules<TState, TObs, TAction, TConfig> {
   ///
   /// Throws [StateError] when this unit ships no brain for the username, which
   /// is a seating bug: the picker only offers bots it found here.
-  Future<Map<String, dynamic>> runBotAction({
+  Future<Map<String, dynamic>?> runBotAction({
     required String username,
     required Map<String, dynamic> observation,
     required List<int> pendingPlayers,
@@ -439,7 +469,7 @@ abstract class LocalGameRules<TState, TObs, TAction, TConfig> {
         config: parseConfig(config),
       ),
     );
-    return serializeAction(action);
+    return action == null ? null : serializeAction(action);
   }
 }
 

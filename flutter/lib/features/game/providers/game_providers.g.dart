@@ -317,7 +317,7 @@ final class SoloPlayAvailableProvider
   }
 }
 
-String _$soloPlayAvailableHash() => r'9270da426e6cbab532b8cc97e4e4a0e5c4acf964';
+String _$soloPlayAvailableHash() => r'8609eb81fae08052433a96cd9a4b592c68846fb8';
 
 /// The caller's games still in play, "your turn" first then most recently
 /// changed.

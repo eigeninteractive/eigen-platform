@@ -592,6 +592,15 @@
               "type": "integer"
             }
           },
+          "canReact": {
+            "type": "boolean"
+          },
+          "turnStartedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "deadline": {
             "type": [
               "integer",
@@ -625,6 +634,8 @@
           "version",
           "data",
           "pendingPlayers",
+          "canReact",
+          "turnStartedAt",
           "deadline",
           "playerTimes"
         ]
@@ -1385,13 +1396,20 @@
             "items": {
               "type": "integer"
             }
+          },
+          "optional": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
           }
         },
         "required": [
           "version",
           "state",
           "action",
-          "pending"
+          "pending",
+          "optional"
         ]
       },
       "TransitionAction": {

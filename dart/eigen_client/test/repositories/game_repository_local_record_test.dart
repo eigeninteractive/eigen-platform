@@ -67,6 +67,7 @@ class _PagedRecord implements HttpClientAdapter {
               'state': {'count': v},
               'action': null,
               'pending': <int>[],
+              'optional': <int>[],
             },
         ],
       }),

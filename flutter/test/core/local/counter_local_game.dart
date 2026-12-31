@@ -41,7 +41,7 @@ class CounterLocalRules
     required Map<String, dynamic> config,
     required Rng rng,
     required int playerCount,
-  }) => Envelope(state: {'count': 0}, pendingPlayers: const [0]);
+  }) => Envelope(state: {'count': 0}, next: Decision.turn(0));
 
   @override
   Envelope<Map<String, dynamic>> applyAction({
@@ -57,9 +57,8 @@ class CounterLocalRules
     final count = (state['count'] as int) + add;
     final target = config['target'] as int;
     if (count >= target) {
-      return Envelope(
+      return Envelope.finished(
         state: {'count': count},
-        pendingPlayers: const [],
         outcome: [
           Outcome(
             playerIndex: playerIndex,
@@ -76,22 +75,23 @@ class CounterLocalRules
         ],
       );
     }
-    return Envelope(state: {'count': count}, pendingPlayers: [1 - playerIndex]);
+    return Envelope(
+      state: {'count': count},
+      next: Decision.turn(1 - playerIndex),
+    );
   }
 
   @override
   Envelope<Map<String, dynamic>> applyLifecycle({
     required Map<String, dynamic> state,
     required List<int> pending,
-    required LifecycleType type,
     required LifecycleAction data,
     required Rng rng,
     required Map<String, dynamic> config,
   }) {
     final loser = data.playerIndex ?? pending.first;
-    return Envelope(
+    return Envelope.finished(
       state: state,
-      pendingPlayers: const [],
       outcome: [
         Outcome(
           playerIndex: 1 - loser,

@@ -234,16 +234,13 @@ bool localPlayAvailable(Ref ref) {
   }
   final module = ref.watch(currentGameModuleProvider);
   if (module.latestRules.local == null) return false;
-  final untimed = module.creationSpec.timingConfigs.values.any(
-    (config) => config is UntimedConfig,
-  );
+  final untimed = module
+      .timingForConfig(module.defaultConfig)
+      .values
+      .any((config) => config is UntimedConfig);
   if (!untimed) return false;
   final bots = ref.watch(availableBotsProvider).value ?? const [];
-  return usableLocalBots(
-    bots,
-    module,
-    config: module.creationSpec.defaultConfig,
-  ).isNotEmpty;
+  return usableLocalBots(bots, module, config: module.defaultConfig).isNotEmpty;
 }
 
 /// Creates and starts a game on the device, and answers with its id.

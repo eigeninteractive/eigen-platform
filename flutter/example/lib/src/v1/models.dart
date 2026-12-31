@@ -11,6 +11,7 @@ export 'payloads.dart'
     show
         RpsV1Action,
         RpsV1Config,
+        RpsV1Context,
         RpsV1Move,
         RpsV1Observation,
         RpsV1RulesBase,

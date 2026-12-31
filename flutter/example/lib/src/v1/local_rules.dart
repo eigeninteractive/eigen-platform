@@ -72,7 +72,7 @@ class RpsLocalRulesV1 extends RpsV1LocalRulesBase {
       commits: const [null, null],
       lastRound: null,
     ),
-    pendingPlayers: const [0, 1],
+    next: const Decision.collect([0, 1]),
   );
 
   @override
@@ -103,7 +103,7 @@ class RpsLocalRulesV1 extends RpsV1LocalRulesBase {
           commits: commits,
           lastRound: state.lastRound,
         ),
-        pendingPlayers: [other],
+        next: Decision.continueWith([other]),
       );
     }
 
@@ -117,14 +117,13 @@ class RpsLocalRulesV1 extends RpsV1LocalRulesBase {
     final lastRound = RpsV1Round(moves: moves, winner: winner);
 
     if (winner != null && wins[winner] >= config.targetWins) {
-      return Envelope(
+      return Envelope.finished(
         state: RpsV1State(
           round: state.round,
           wins: wins,
           commits: const [null, null],
           lastRound: lastRound,
         ),
-        pendingPlayers: const [],
         outcome: _matchOutcome(winner),
       );
     }
@@ -135,7 +134,7 @@ class RpsLocalRulesV1 extends RpsV1LocalRulesBase {
         commits: const [null, null],
         lastRound: lastRound,
       ),
-      pendingPlayers: const [0, 1],
+      next: const Decision.collect([0, 1]),
     );
   }
 
@@ -143,33 +142,21 @@ class RpsLocalRulesV1 extends RpsV1LocalRulesBase {
   Envelope<RpsV1State> applyLifecycle({
     required RpsV1State state,
     required List<int> pending,
-    required LifecycleType type,
     required LifecycleAction data,
     required Rng rng,
     required RpsV1Config config,
   }) {
-    if (type == LifecycleType.timeout) {
-      // Every pending seat failed to commit in time. Both idle means a drawn
-      // match; one idle means the seat that did commit takes it.
-      if (pending.length == 2) {
-        return Envelope(
-          state: state,
-          pendingPlayers: const [],
-          outcome: _drawOutcome(),
-        );
+    if (data is LifecycleTimeout) {
+      if (data.expired.length == 2) {
+        return Envelope.finished(state: state, outcome: _drawOutcome());
       }
-      return Envelope(
+      return Envelope.finished(
         state: state,
-        pendingPlayers: const [],
-        outcome: _matchOutcome(1 - pending[0]),
+        outcome: _matchOutcome(1 - data.expired[0]),
       );
     }
     final loser = data.playerIndex!;
-    return Envelope(
-      state: state,
-      pendingPlayers: const [],
-      outcome: _matchOutcome(1 - loser),
-    );
+    return Envelope.finished(state: state, outcome: _matchOutcome(1 - loser));
   }
 
   @override

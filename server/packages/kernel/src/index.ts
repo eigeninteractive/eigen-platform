@@ -23,7 +23,6 @@ export {
 } from "./commit.js";
 export { GameBugError, type RejectCode, type Rejected, reject } from "./errors.js";
 export {
-  assertBudgetPending,
   assertForfeitPending,
   assertHookState,
   assertPendingIdentified,

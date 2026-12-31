@@ -122,7 +122,7 @@ final class CurrentUserIdProvider
   }
 }
 
-String _$currentUserIdHash() => r'e4b8eec05ee95bcd36cd6395d3a5f6e102323ac5';
+String _$currentUserIdHash() => r'9cf054843ce14026624a6e2145b887ab5165fec7';
 
 /// Provider for current authenticated user.
 ///
@@ -225,29 +225,20 @@ String _$authStateChangesHash() => r'ee83d39078d728a4e5a0431d43cb29b07bb412f4';
 
 /// Whether the current session is an anonymous (guest) session.
 ///
-/// Watches the auth state stream (not [currentUserId]) so it re-evaluates on
-/// `userUpdated` events: the id is unchanged when a guest upgrades, but the
-/// `isAnonymous` claim flips to false. UI gates (social, rated games, upgrade
-/// nudge) watch this; `==` on the bool keeps unrelated token refreshes inert.
+/// A guest upgrade changes the anonymous flag while keeping the player ID.
 
 @ProviderFor(isAnonymous)
 final isAnonymousProvider = IsAnonymousProvider._();
 
 /// Whether the current session is an anonymous (guest) session.
 ///
-/// Watches the auth state stream (not [currentUserId]) so it re-evaluates on
-/// `userUpdated` events: the id is unchanged when a guest upgrades, but the
-/// `isAnonymous` claim flips to false. UI gates (social, rated games, upgrade
-/// nudge) watch this; `==` on the bool keeps unrelated token refreshes inert.
+/// A guest upgrade changes the anonymous flag while keeping the player ID.
 
 final class IsAnonymousProvider extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
   /// Whether the current session is an anonymous (guest) session.
   ///
-  /// Watches the auth state stream (not [currentUserId]) so it re-evaluates on
-  /// `userUpdated` events: the id is unchanged when a guest upgrades, but the
-  /// `isAnonymous` claim flips to false. UI gates (social, rated games, upgrade
-  /// nudge) watch this; `==` on the bool keeps unrelated token refreshes inert.
+  /// A guest upgrade changes the anonymous flag while keeping the player ID.
   IsAnonymousProvider._()
     : super(
         from: null,
@@ -281,4 +272,4 @@ final class IsAnonymousProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$isAnonymousHash() => r'a3ce6ca6fe1fcea77ff0c2416113ec9de4188d7b';
+String _$isAnonymousHash() => r'd61f3f369602fcf8a343489e00cc3639a566479a';

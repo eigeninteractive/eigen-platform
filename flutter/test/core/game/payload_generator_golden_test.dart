@@ -2,9 +2,31 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:eigen_codegen/eigen_codegen.dart';
+import 'package:eigen_flutter/eigen_flutter.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../fixtures/codegen/kitchen_sink_payloads.dart';
+import '../../helpers/example_rules.dart';
+
+class _SecondVersion extends Game2048ArenaV2RulesBase {
+  late Game2048ArenaV2Context board;
+
+  @override
+  Widget buildContent(Game2048ArenaV2Context context) {
+    board = context;
+    return const SizedBox.shrink();
+  }
+
+  @override
+  bool isValidAction({
+    required Game2048ArenaV2Observation obs,
+    required List<int> pending,
+    required Game2048ArenaV2Action data,
+    required int playerIndex,
+    required Game2048ArenaV2Config config,
+  }) => true;
+}
 
 void main() {
   const contractPath = 'test/fixtures/codegen/kitchen_sink_contract.json';
@@ -110,20 +132,51 @@ void main() {
     expect(() => config.labels.add('new'), throwsUnsupportedError);
   });
 
-  test('generated v2 types are distinct and use normalized wire names', () {
-    expect(
-      Game2048ArenaV2Observation.fromJson(<String, dynamic>{'turn': 7})
-          .toJson(),
-      <String, dynamic>{'turn': 7},
+  test('version lookup keeps both frames, config and actions typed', () async {
+    final v2 = _SecondVersion();
+    final versions = <int, GameRules>{1: const ExampleRules(), 2: v2};
+    final rules = versions[2]!;
+    final config = rules.parseConfig({'board-size': 4});
+    final clock = ServerClock();
+    GameFrame frame(int version) => rules.decodeFrame(
+      Frame(
+        type: FrameTypeEnum.frame,
+        version: version,
+        data: {'turn': version},
+        pendingPlayers: const [0],
+        canReact: false,
+        deadline: null,
+        playerTimes: null,
+        turnStartedAt: null,
+      ),
+      clock,
     );
-    expect(
-      Game2048ArenaV2Action.fromJson(<String, dynamic>{'pass': true}).toJson(),
-      <String, dynamic>{'pass': true},
+    Map<String, dynamic>? submitted;
+    rules.render(
+      config: config,
+      frame: frame(7),
+      previous: frame(6),
+      gameStatus: GameStatus.active,
+      outcomes: const [],
+      playersContext: const PlayersContext(mySeat: Seated(0), players: {}),
+      actionPending: false,
+      onInvalidAction: () {},
+      submit: (action) async {
+        submitted = action;
+        return ActionSubmitResult.committed;
+      },
     );
+
+    expect(v2.board.config.boardSize, 4);
+    expect(v2.board.transition!.from.observation.turn, 6);
+    expect(v2.board.frame.observation.turn, 7);
+    await v2.board.onAction(Game2048ArenaV2Action(pass: true));
+    expect(submitted, {'pass': true});
+    expect(v2.playerLimits(v2.board.config).maxPlayers, 4);
+    expect(v2.timingOptions(v2.board.config), hasLength(2));
     expect(
-      Game2048ArenaV2Config.fromJson(<String, dynamic>{'board-size': 4})
-          .boardSize,
-      4,
+      v2.botSeatable(const BotSeatableArgs(gameConfig: {}, botConfig: {})),
+      isFalse,
     );
   });
 
