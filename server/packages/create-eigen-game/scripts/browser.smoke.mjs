@@ -35,6 +35,9 @@ test.describe("Chromium", () => {
     const code = inbox.split(email)[1].trim().slice(0, 6);
     await page.getByRole("textbox", { name: "6-digit code" }).fill(code);
     await button(page, "Verify").click();
+    // Finish sign-in while the worker is still blocked, so recovery must
+    // start a fresh sync to populate the solo opponent list.
+    await expect(button(page, "New Game")).toBeVisible();
     await expect(page.getByRole("status", { name: /Browser storage unavailable/ })).toBeVisible();
     await page.unroute("**/drift_worker.js");
     await button(page, "Retry storage").click();
