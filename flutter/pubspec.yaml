@@ -1,6 +1,6 @@
 name: eigen_flutter
 description: "EigenInteractive Flutter client: the whitelabel app half for turn-based multiplayer games on the EigenInteractive server."
-version: 0.20.1
+version: 0.20.2
 homepage: https://eigeninteractive.com
 repository: https://github.com/eigeninteractive/eigen-platform/tree/main/flutter
 documentation: https://eigeninteractive.com/docs/reference/dart
@@ -50,7 +50,7 @@ dependencies:
   # Pre-1.0 that resolves to `>=0.1.0 <0.2.0`: the engine announces breakage in
   # the MINOR position, so 0.2.0 is the release that needs a deliberate bump
   # here. See https://eigeninteractive.com/docs/reference/compatibility.
-  eigen_api: ^0.15.0
+  eigen_api: ^0.15.1
   dio: ^5.10.0
   dio_smart_retry: ^7.0.1
   web: ^1.1.2

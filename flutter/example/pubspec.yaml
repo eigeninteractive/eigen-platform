@@ -14,8 +14,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.14.0
-  eigen_flutter: ^0.20.1
-  eigen_shell: ^0.11.1
+  eigen_flutter: ^0.20.2
+  eigen_shell: ^0.11.2
 
 dev_dependencies:
   eigen_codegen: ^0.3.0
