@@ -177,11 +177,7 @@ class _ReplicaGate extends ConsumerWidget {
               backgroundColor: colorScheme.errorContainer,
               foregroundColor: colorScheme.onErrorContainer,
               trailing: TextButton(
-                onPressed: () async {
-                  ref.invalidate(replicaHostProvider);
-                  // Sign-in may have completed while storage was unavailable.
-                  await ref.read(syncCoordinatorProvider.notifier).run();
-                },
+                onPressed: () => ref.invalidate(replicaHostProvider),
                 child: const Text('Retry storage'),
               ),
             ),
