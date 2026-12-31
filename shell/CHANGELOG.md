@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [0.11.1] - 2026-12-31
+### Changed
+- Require the release of its sibling packages in this version.
+
 ## [0.11.0] - 2026-12-31
 ### Changed
 - Use Better Auth for explicit guest play, Google and email OTP. Preserve player identity on guest upgrades and confirm switches.
@@ -118,6 +122,7 @@ the lower package reusable beneath an application-owned root.
 - Own account orchestration, profiles, friends, ratings, product persistence,
 app startup, navigation, and all first-party screens and platform plugins.
 
+[0.11.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.0...eigen_shell-v0.11.1
 [0.11.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.10.1...eigen_shell-v0.11.0
 [0.10.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.10.0...eigen_shell-v0.10.1
 [0.10.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.9.1...eigen_shell-v0.10.0
