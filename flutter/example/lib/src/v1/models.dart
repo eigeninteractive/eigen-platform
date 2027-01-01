@@ -9,6 +9,7 @@ import 'payloads.dart';
 
 export 'payloads.dart'
     show
+        RpsPreferences,
         RpsV1Action,
         RpsV1Config,
         RpsV1Context,

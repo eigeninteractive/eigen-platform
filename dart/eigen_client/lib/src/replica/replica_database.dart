@@ -28,6 +28,7 @@ part 'replica_database.g.dart';
 @DriftDatabase(
   tables: [
     Accounts,
+    AccountPreferences,
     Players,
     Bots,
     Games,
@@ -47,7 +48,7 @@ final class ReplicaDatabase extends _$ReplicaDatabase {
   /// Bumped with every schema change, each of which ships a migration step and a
   /// checked schema dump under `drift_schemas/`.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,6 +58,7 @@ final class ReplicaDatabase extends _$ReplicaDatabase {
         await m.addColumn(frames, frames.turnStartedAt);
         await m.addColumn(transitions, transitions.optional);
       }
+      if (from < 3) await m.createTable(accountPreferences);
     },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off by default and nothing here declares

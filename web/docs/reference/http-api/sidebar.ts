@@ -158,6 +158,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "reference/http-api/update-preferences",
+          label: "updatePreferences",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "reference/http-api/update-username",
           label: "updateUsername",
           className: "api-method put",

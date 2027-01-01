@@ -31,12 +31,14 @@ live play, offline play and replay.
 
 | Member                   | Meaning                                                                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `gameId`                 | Stable match identifier across live play and replay.                                                                                   |
 | `config`                 | The parsed config, immutable for the whole game.                                                                                       |
 | `frame`                  | The per-event snapshot: `observation`, `pendingPlayers`, `canReact`, `version`, `timing`.                                              |
 | `transition`             | The step into `frame` (`from`, `to`), or **null when there is nothing to animate**.                                                    |
 | `gameStatus`, `outcomes` | Lifecycle status; per-seat results (empty until finished).                                                                             |
 | `canAct`                 | This player is eligible and input is enabled. Check move legality separately.                                                          |
-| `actionPending`          | Input is busy or read-only.                                                                                                            |
+| `actionPending`          | An action or resignation is in flight.                                                                                                 |
+| `readOnly`               | The session is for viewing only, for example during replay or while disconnected from a live match.                                    |
 | `onAction(action)`       | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error.                 |
 | `onInvalidAction()`      | Call when `isValidAction` rejects a tap. **The engine owns the haptic**, so never import `flutter/services.dart` to pick one yourself. |
 | `playersContext`         | Resolved identities, keyed by seat; `mySeat` delegates to it.                                                                          |
@@ -52,6 +54,51 @@ populated only on the final one, so a win banner appears at the end rather than
 part-way through. A game never _needs_ `isReplay` to stay correct, since the
 frame is a real observation and `onAction` is inert. It exists for replay-only
 presentation.
+
+Use `outcomes` to show game-specific results. The shell handles navigation.
+Opening a game on the web updates its URL, so refreshing reopens that match.
+Back leaves play without resigning. A direct link with no previous screen
+returns to Home.
+
+## Player preferences
+
+Put personal display choices on the TypeScript module alongside `versions`.
+Use independent booleans, numbers, strings or string enums with constant defaults.
+
+```ts
+export default {
+	preferences: z.object({ showHint: z.boolean().default(true) }),
+	versions: { 1: rulesV1 },
+} satisfies GameModule;
+```
+
+Regenerate the contract and Dart payloads. In your Flutter module, supply the
+controls for **Settings → Gameplay**. Omit the override to hide the section.
+
+```dart
+@override
+Widget buildSettings(BuildContext context) => RpsPreferences.store.build(
+  (context, prefs, save) => SwitchListTile(
+    title: const Text('Show the opening hint'),
+    value: prefs.showHint,
+    onChanged: save == null
+        ? null
+        : (enabled) => save(prefs.copyWith(showHint: enabled)),
+  ),
+);
+```
+
+Use the same `RpsPreferences.store.build` on the board or in replay. It
+renders defaults until the account cache is ready, then supplies the saved
+values and enables editing. Changes work offline and sync on reconnect.
+Each field keeps the last value accepted by the Worker. Other devices pick
+it up on account refresh. Missing or invalid fields fall back independently.
+
+Preferences belong to one account in this app, including a guest account.
+A new guest on another device has a different account. Theme and notification
+settings remain separate. Use [game config](./creation-ui.md) for anything
+that changes the match. Never send hidden information to implement a display
+preference.
 
 ## The frame model
 

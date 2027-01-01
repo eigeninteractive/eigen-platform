@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "A hidden throw followed by a seeded bot response",
+      "playerCount": 2,
+      "seed": "rps",
+      "config": {
+        "targetWins": 1
+      },
+      "transitions": [
+        {
+          "kind": "game",
+          "playerIndex": 0,
+          "data": {
+            "move": "paper"
+          }
+        },
+        {
+          "kind": "game",
+          "playerIndex": 1,
+          "data": {
+            "move": "paper"
+          }
+        }
+      ],
+      "kind": "transcript",
+      "steps": [
+        {
+          "state": {
+            "round": 1,
+            "wins": [0, 0],
+            "commits": [null, null],
+            "lastRound": null
+          },
+          "pending": [0, 1],
+          "optional": [],
+          "seats": [
+            {
+              "data": {
+                "round": 1,
+                "wins": [0, 0],
+                "lastRound": null,
+                "yourMove": null
+              },
+              "pendingPlayers": [0]
+            },
+            {
+              "data": {
+                "round": 1,
+                "wins": [0, 0],
+                "lastRound": null,
+                "yourMove": null
+              },
+              "pendingPlayers": [1]
+            }
+          ],
+          "viewer": {
+            "data": {
+              "round": 1,
+              "wins": [0, 0],
+              "lastRound": null,
+              "commits": [null, null]
+            },
+            "pendingPlayers": [0, 1]
+          }
+        },
+        {
+          "state": {
+            "round": 1,
+            "wins": [0, 0],
+            "commits": ["paper", null],
+            "lastRound": null
+          },
+          "pending": [1],
+          "optional": [],
+          "seats": [
+            {
+              "data": {
+                "round": 1,
+                "wins": [0, 0],
+                "lastRound": null,
+                "yourMove": "paper"
+              },
+              "pendingPlayers": []
+            },
+            {
+              "data": {
+                "round": 1,
+                "wins": [0, 0],
+                "lastRound": null,
+                "yourMove": null
+              },
+              "pendingPlayers": [1]
+            }
+          ],
+          "viewer": {
+            "data": {
+              "round": 1,
+              "wins": [0, 0],
+              "lastRound": null,
+              "commits": ["paper", null]
+            },
+            "pendingPlayers": [1]
+          }
+        },
+        {
+          "state": {
+            "round": 2,
+            "wins": [0, 0],
+            "commits": [null, null],
+            "lastRound": {
+              "moves": ["paper", "paper"],
+              "winner": null
+            }
+          },
+          "pending": [0, 1],
+          "optional": [],
+          "seats": [
+            {
+              "data": {
+                "round": 2,
+                "wins": [0, 0],
+                "lastRound": {
+                  "moves": ["paper", "paper"],
+                  "winner": null
+                },
+                "yourMove": null
+              },
+              "pendingPlayers": [0]
+            },
+            {
+              "data": {
+                "round": 2,
+                "wins": [0, 0],
+                "lastRound": {
+                  "moves": ["paper", "paper"],
+                  "winner": null
+                },
+                "yourMove": null
+              },
+              "pendingPlayers": [1]
+            }
+          ],
+          "viewer": {
+            "data": {
+              "round": 2,
+              "wins": [0, 0],
+              "lastRound": {
+                "moves": ["paper", "paper"],
+                "winner": null
+              },
+              "commits": [null, null]
+            },
+            "pendingPlayers": [0, 1]
+          }
+        }
+      ],
+      "expected": {
+        "version": 2,
+        "status": "active",
+        "outcome": null
+      }
+    }
+  ]
+}

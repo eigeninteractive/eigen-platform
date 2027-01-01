@@ -11,6 +11,7 @@
 export {
   type CommitInput,
   type CommitPlan,
+  causeOf,
   commit,
   type Effect,
   type GameRow,

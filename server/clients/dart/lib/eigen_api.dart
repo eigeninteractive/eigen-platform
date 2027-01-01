@@ -75,6 +75,8 @@ export 'package:eigen_api/src/model/outcome.dart';
 export 'package:eigen_api/src/model/player.dart';
 export 'package:eigen_api/src/model/player_games.dart';
 export 'package:eigen_api/src/model/players.dart';
+export 'package:eigen_api/src/model/preference_snapshot.dart';
+export 'package:eigen_api/src/model/preference_update.dart';
 export 'package:eigen_api/src/model/profile.dart';
 export 'package:eigen_api/src/model/rating.dart';
 export 'package:eigen_api/src/model/rating_delta.dart';

@@ -133,7 +133,7 @@
  *   untimed table and with the human/bot roster {@link evaluateTranscript}
  *   documents.
  * - `rng` records raw `deriveRng` draws. Generated from the TypeScript kernel
- *   by {@link rngFixtureCase} / {@link writeRngFixture} and compared with
+ *   by {@link rngFixtureCase} / {@link writeTwinFixture} and compared with
  *   `===`, no tolerance: the Dart port is required to be bit-identical, and a
  *   port that is merely close is a port that desynchronizes one draw later.
  *
@@ -148,10 +148,11 @@
  */
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { assertForfeitPending, type CommitInput, type CommitPlan, commit, deriveRng, GameBugError, type GameRow, type Intent, isRejected, type Rejected, type Seat } from "@eigeninteractive/kernel";
+import { assertForfeitPending, type CommitInput, type CommitPlan, causeOf, commit, deriveRng, GameBugError, type GameRow, type Intent, isRejected, type Rejected, type Seat } from "@eigeninteractive/kernel";
 import { type AnyGameRules, type Envelope, type GameAccess, type GameModule, type GameRules, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
 import Rand, { PRNG } from "rand-seed";
 import { it } from "vitest";
+import { projectView } from "./kernel-scenarios.js";
 
 /** The stream a case draws from when it names no `rngSeed`. */
 const DEFAULT_RNG_SEED = "twin-fixtures";
@@ -268,6 +269,8 @@ export interface TranscriptCase {
   /** The game's base RNG seed: every transition's stream derives from it. */
   seed: string;
   transitions: TranscriptTransition[];
+  /** Optional recorded positions, including the opening frame. */
+  steps?: JsonObject[];
   expected: ExpectedEnvelope & {
     version: number;
     status: "active" | "finished";
@@ -534,6 +537,10 @@ function parseTranscriptCase(where: string, raw: JsonObject): TranscriptCase {
     config: asObject(`${where}.config`, raw.config),
     playerCount: asIndex(`${where}.playerCount`, raw.playerCount),
     seed: asString(`${where}.seed`, raw.seed),
+    steps: optional(`${where}.steps`, raw.steps, (path, value) => {
+      if (!Array.isArray(value)) fail(path, "an array", value);
+      return value.map((step, i) => asObject(`${path}[${i}]`, step));
+    }),
     transitions: raw.transitions.map((transition, i) => parseTranscriptTransition(`${where}.transitions[${i}]`, transition)),
     expected: {
       ...parseExpectedEnvelope(`${where}.expected`, expectedRaw),
@@ -911,6 +918,47 @@ function evaluateTranscript(rules: GameRules, kase: TranscriptCase, schemaVersio
   // fixture config as a fixture problem rather than as an engine throw.
   if (parseWith(rules, "config", kase.config, failures) === undefined) return failures;
 
+  const played = playTranscript(rules, kase, schemaVersion, kase.steps !== undefined);
+  if (typeof played === "string") return [played];
+  const { plan, steps } = played;
+  if (kase.steps) {
+    if (steps.length !== kase.steps.length) failures.push("expected one checkpoint per frame");
+    else
+      for (const [index, step] of steps.entries()) {
+        for (const key of Object.keys(step)) {
+          if (!deepEquals(step[key], kase.steps[index]?.[key])) failures.push(`frame ${index}: ${key} differs`);
+        }
+      }
+  }
+  const status = plan.outcomes === null ? "active" : "finished";
+  if (plan.nextState.version !== kase.expected.version) {
+    failures.push(`the match committed as version ${plan.nextState.version}, fixture expects ${kase.expected.version}`);
+  }
+  if (status !== kase.expected.status) {
+    failures.push(`the match is ${status}, fixture expects ${kase.expected.status}`);
+  }
+  checkEnvelope(rules, "the final transition", kase.expected, { state: plan.nextState.state, ...(plan.outcomes === null ? { next: { required: plan.nextState.pending, optional: plan.nextState.optional } } : { outcome: plan.outcomes }) }, failures);
+  return failures;
+}
+
+/** Author short reproducible matches in TypeScript. A bot instruction calls
+ * its brain once during recording. Replay always commits the concrete move. */
+export interface TranscriptOptions {
+  name: string;
+  seed: string;
+  config: JsonObject;
+  playerCount: number;
+  transitions: (TranscriptTransition | { kind: "bot"; username: string; playerIndex: number; botConfig?: JsonObject })[];
+}
+
+export function transcriptFixtureCase(rules: AnyGameRules, options: TranscriptOptions, schemaVersion = 1): TranscriptCase {
+  const played = playTranscript(rules, options, schemaVersion, true);
+  if (typeof played === "string") throw new Error(played);
+  const { plan, transitions, steps } = played;
+  return { ...options, kind: "transcript", transitions, steps, expected: { version: plan.nextState.version, status: plan.outcomes === null ? "active" : "finished", outcome: plan.outcomes } };
+}
+
+function playTranscript(rules: GameRules, kase: TranscriptOptions, schemaVersion: number, record: boolean): { plan: CommitPlan; transitions: TranscriptTransition[]; steps: JsonObject[] } | string {
   const game: GameRow = {
     origin: "local",
     status: "ready",
@@ -925,10 +973,24 @@ function evaluateTranscript(rules: GameRules, kase: TranscriptCase, schemaVersio
   const roster: Seat[] = Array.from({ length: kase.playerCount }, (_, seat) => (seat === 0 ? { playerIndex: 0, userId: "user-0", botId: null, type: "human" } : { playerIndex: seat, userId: null, botId: `bot-${seat}`, type: "bot" }));
 
   let plan = runCommit({ game, state: null, roster, intent: { kind: "start", seed: kase.seed }, now: TRANSCRIPT_NOW, rules });
-  if (typeof plan === "string") return [`start: ${plan}`];
+  if (typeof plan === "string") return `start: ${plan}`;
   game.status = "active";
 
-  for (const [index, transition] of kase.transitions.entries()) {
+  const transitions: TranscriptTransition[] = [];
+  const steps: JsonObject[] = [];
+  if (record) steps.push(position(plan));
+  for (const [index, input] of kase.transitions.entries()) {
+    let transition: TranscriptTransition;
+    if (input.kind === "bot") {
+      const seat = input.playerIndex;
+      const observation = plan.frames[seat];
+      const brain = rules.botActions?.[input.username];
+      if (seat === 0 || !brain || !observation) return `transitions[${index}]: unknown bot or seat`;
+      const data = brain({ config: kase.config, playerIndex: seat, observation: { data: observation.data, pendingPlayers: observation.pendingPlayers }, botConfig: input.botConfig ?? {}, rng: deriveRng(`${kase.seed}:bot${seat}`, plan.nextState.version) });
+      if (!data) return `transitions[${index}]: bot declined to move`;
+      transition = { kind: "game", playerIndex: seat, data };
+    } else transition = input;
+    transitions.push(transition);
     const intent: Intent =
       transition.kind === "game"
         ? {
@@ -940,24 +1002,22 @@ function evaluateTranscript(rules: GameRules, kase: TranscriptCase, schemaVersio
           }
         : { kind: "lifecycle", type: "forfeit", seat: transition.playerIndex };
     const result = runCommit({ game, state: plan.nextState, roster, intent, now: TRANSCRIPT_NOW, rules });
-    if (typeof result === "string") return [`transitions[${index}] (${describeTransition(transition)}): ${result}`];
+    if (typeof result === "string") return `transitions[${index}] (${describeTransition(transition)}): ${result}`;
     plan = result;
+    if (record) steps.push(position(plan));
     // A finished game refuses everything that follows, so a transcript with a
     // move after its last one fails on that move rather than silently here.
     if (plan.outcomes !== null) game.status = "finished";
   }
 
-  const status = plan.outcomes === null ? "active" : "finished";
-  if (plan.nextState.version !== kase.expected.version) {
-    failures.push(`the match committed as version ${plan.nextState.version}, fixture expects ${kase.expected.version}`);
-  }
-  if (status !== kase.expected.status) {
-    failures.push(`the match is ${status}, fixture expects ${kase.expected.status}`);
-  }
-  checkEnvelope(rules, "the final transition", kase.expected, { state: plan.nextState.state, ...(plan.outcomes === null ? { next: { required: plan.nextState.pending, optional: plan.nextState.optional } } : { outcome: plan.outcomes }) }, failures);
-  return failures;
-}
+  return { plan, transitions, steps };
 
+  function position({ nextState, frames, action }: CommitPlan): JsonObject {
+    const { state, pending, optional } = nextState;
+    const viewer = projectView(rules, { state, pending, config: kase.config, seat: null, participantCount: kase.playerCount, isReplay: true, cause: causeOf(action) });
+    return { state, pending, optional, seats: frames.map(({ data, pendingPlayers }) => ({ data, pendingPlayers })), viewer: { ...viewer } };
+  }
+}
 /** The commit instant every transcript transition carries. An untimed game
  * never reads it, and a fixed value keeps the case a pure function of the
  * transcript. */
@@ -1040,7 +1100,7 @@ export function rngFixtureCase(options: RngFixtureCaseOptions): RngCase {
 }
 
 /**
- * Write a fixture file of generated `rng` cases.
+ * Write a fixture file of generated or hand-authored cases.
  *
  * The `schemaVersion` is read from the `v<N>/` directory in `path`, the same
  * rule `eigen-contract` enforces over every fixture file, so the two can
@@ -1052,18 +1112,18 @@ export function rngFixtureCase(options: RngFixtureCaseOptions): RngCase {
  * runner, so a repo that formats JSON should run its formatter afterwards.
  *
  * ```ts
- * import { rngFixtureCase, writeRngFixture } from "@eigeninteractive/testkit";
+ * import { rngFixtureCase, writeTwinFixture } from "@eigeninteractive/testkit";
  *
- * writeRngFixture("src/module/fixtures/v1/rng.json", [
+ * writeTwinFixture("src/module/fixtures/v1/rng.json", [
  *   rngFixtureCase({ name: "version 0", seed: "twin-fixtures", version: 0, count: 16 }),
  *   rngFixtureCase({ name: "seat 1's bot stream", seed: "twin-fixtures", version: 3, seat: 1, count: 16 }),
  * ]);
  * ```
  */
-export function writeRngFixture(path: string, cases: RngCase[]): void {
+export function writeTwinFixture(path: string, cases: TwinFixtureCase[]): void {
   const match = /(?:^|\/)v([1-9]\d*)\/[^/]+$/.exec(path.split("\\").join("/"));
   if (match === null) {
-    throw new Error(`${path}: an rng fixture must be written into a v<N>/ directory, which names the schemaVersion it targets`);
+    throw new Error(`${path}: a twin fixture must be written into a v<N>/ directory, which names the schemaVersion it targets`);
   }
   const document = { schemaVersion: Number(match[1]), cases };
   parseTwinFixtureFile(path, document);

@@ -432,6 +432,9 @@ export type AnyGameRules = GameRules<any, any, any, any>;
  * branches on version.
  */
 export interface GameModule {
+  /** Optional account-wide UI settings. Use a flat object of independent,
+   * non-null scalar fields, each with a constant default. Outside rule versions. */
+  preferences?: GamePayloadSchema<JsonObject>;
   /** The {@link GameRules} units keyed by `schemaVersion`: exactly the
    * contiguous prefix `1..latest` this build ships. New games always use the
    * latest entry, while loading a retained game resolves its stored version.

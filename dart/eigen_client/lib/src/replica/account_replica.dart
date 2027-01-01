@@ -41,6 +41,52 @@ final class AccountReplica {
 
   // ── Reads ─────────────────────────────────────────────────────────────────
 
+  SimpleSelectStatement<$AccountPreferencesTable, PreferenceRow>
+  get _preferences =>
+      _db.select(_db.accountPreferences)
+        ..where((row) => row.accountId.equals(accountId));
+
+  /// Local edits overlay the latest account snapshot until acknowledged.
+  Stream<Map<String, dynamic>> watchPreferences() => _preferences
+      .watchSingleOrNull()
+      .map((row) => {...?row?.snapshot, ...?row?.pending});
+
+  Future<Map<String, dynamic>> pendingPreferences() async =>
+      (await _preferences.getSingleOrNull())?.pending ?? const {};
+
+  /// Persist before sending so edits survive an offline restart.
+  Future<void> editPreferences(Map<String, dynamic> changes) =>
+      _db.transaction(() async {
+        final previous = await _preferences.getSingleOrNull();
+        await _db
+            .into(_db.accountPreferences)
+            .insertOnConflictUpdate(
+              PreferenceRow(
+                accountId: accountId,
+                snapshot: previous?.snapshot ?? const {},
+                pending: {...?previous?.pending, ...changes},
+              ),
+            );
+      });
+
+  /// A second edit made while a request was in flight must stay queued.
+  Future<void> acceptPreferences(
+    Map<String, dynamic> sent,
+    Map<String, dynamic> snapshot,
+  ) => _db.transaction(() async {
+    final row = await _preferences.getSingleOrNull();
+    if (row == null) return;
+    final pending = {...row.pending}
+      ..removeWhere((key, value) => sent[key] == value);
+    await _db
+        .update(_db.accountPreferences)
+        .replace(row.copyWith(snapshot: snapshot, pending: pending));
+  });
+
+  Future<void> _clearPreferences() => (_db.delete(
+    _db.accountPreferences,
+  )..where((row) => row.accountId.equals(accountId))).go();
+
   /// The account's own profile, or null before its first sync.
   Stream<Profile?> watchProfile() {
     final query = _db.select(_db.accounts).join([
@@ -275,6 +321,24 @@ final class AccountReplica {
         ? const Value<int?>.absent()
         : Value<int?>(pulledAt.toUtc().millisecondsSinceEpoch);
     final profile = sync.account;
+    if (profile.id != accountId) {
+      throw StateError('Account changed during sync');
+    }
+    if (sync.preferences case final Map<String, dynamic> values
+        when endedSeen != null) {
+      await _db
+          .into(_db.accountPreferences)
+          .insert(
+            PreferenceRow(
+              accountId: accountId,
+              snapshot: values,
+              pending: const {},
+            ),
+            onConflict: DoUpdate(
+              (_) => AccountPreferencesCompanion(snapshot: Value(values)),
+            ),
+          );
+    }
     await _db
         .into(_db.accounts)
         .insert(
@@ -533,6 +597,7 @@ final class AccountReplica {
   /// replicated rows describe an account that no longer exists, but its local
   /// games are the device's own and can still be imported.
   Future<void> resetReplicated() => _db.transaction(() async {
+    await _clearPreferences();
     final decided = _db.selectOnly(_db.localGames)
       ..addColumns([_db.localGames.gameId])
       ..where(_db.localGames.accountId.equals(accountId));
@@ -563,6 +628,7 @@ final class AccountReplica {
   /// Deletes everything the device holds for the account, its local games
   /// included: what deleting the account does.
   Future<void> deleteAll() => _db.transaction(() async {
+    await _clearPreferences();
     await (_db.delete(
       _db.commerceDeliveries,
     )..where((row) => row.accountId.equals(accountId))).go();

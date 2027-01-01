@@ -802,6 +802,10 @@
           "account": {
             "$ref": "#/components/schemas/Profile"
           },
+          "preferences": {
+            "type": "object",
+            "description": "Private, app-wide preferences for this account when the game declares them."
+          },
           "ratings": {
             "type": "array",
             "items": {
@@ -1566,6 +1570,28 @@
         },
         "required": [
           "ticket"
+        ]
+      },
+      "PreferenceSnapshot": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "preferences"
+        ]
+      },
+      "PreferenceUpdate": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "changes"
         ]
       },
       "UsernameUpdate": {
@@ -4441,6 +4467,56 @@
           },
           "422": {
             "description": "Assertion mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/engine/me/preferences": {
+      "post": {
+        "operationId": "updatePreferences",
+        "tags": [
+          "Me"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferenceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current settings after merging valid fields. Obsolete and invalid values are ignored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenceSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {

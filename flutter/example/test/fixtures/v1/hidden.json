@@ -1,0 +1,258 @@
+{
+  "cases": [
+    {
+      "config": {
+        "targetWins": 1
+      },
+      "expected": {
+        "outcome": null,
+        "status": "active",
+        "version": 2
+      },
+      "kind": "transcript",
+      "name": "A hidden throw followed by a seeded bot response",
+      "playerCount": 2,
+      "seed": "rps",
+      "steps": [
+        {
+          "optional": [],
+          "pending": [
+            0,
+            1
+          ],
+          "seats": [
+            {
+              "data": {
+                "lastRound": null,
+                "round": 1,
+                "wins": [
+                  0,
+                  0
+                ],
+                "yourMove": null
+              },
+              "pendingPlayers": [
+                0
+              ]
+            },
+            {
+              "data": {
+                "lastRound": null,
+                "round": 1,
+                "wins": [
+                  0,
+                  0
+                ],
+                "yourMove": null
+              },
+              "pendingPlayers": [
+                1
+              ]
+            }
+          ],
+          "state": {
+            "commits": [
+              null,
+              null
+            ],
+            "lastRound": null,
+            "round": 1,
+            "wins": [
+              0,
+              0
+            ]
+          },
+          "viewer": {
+            "data": {
+              "commits": [
+                null,
+                null
+              ],
+              "lastRound": null,
+              "round": 1,
+              "wins": [
+                0,
+                0
+              ]
+            },
+            "pendingPlayers": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "optional": [],
+          "pending": [
+            1
+          ],
+          "seats": [
+            {
+              "data": {
+                "lastRound": null,
+                "round": 1,
+                "wins": [
+                  0,
+                  0
+                ],
+                "yourMove": "paper"
+              },
+              "pendingPlayers": []
+            },
+            {
+              "data": {
+                "lastRound": null,
+                "round": 1,
+                "wins": [
+                  0,
+                  0
+                ],
+                "yourMove": null
+              },
+              "pendingPlayers": [
+                1
+              ]
+            }
+          ],
+          "state": {
+            "commits": [
+              "paper",
+              null
+            ],
+            "lastRound": null,
+            "round": 1,
+            "wins": [
+              0,
+              0
+            ]
+          },
+          "viewer": {
+            "data": {
+              "commits": [
+                "paper",
+                null
+              ],
+              "lastRound": null,
+              "round": 1,
+              "wins": [
+                0,
+                0
+              ]
+            },
+            "pendingPlayers": [
+              1
+            ]
+          }
+        },
+        {
+          "optional": [],
+          "pending": [
+            0,
+            1
+          ],
+          "seats": [
+            {
+              "data": {
+                "lastRound": {
+                  "moves": [
+                    "paper",
+                    "paper"
+                  ],
+                  "winner": null
+                },
+                "round": 2,
+                "wins": [
+                  0,
+                  0
+                ],
+                "yourMove": null
+              },
+              "pendingPlayers": [
+                0
+              ]
+            },
+            {
+              "data": {
+                "lastRound": {
+                  "moves": [
+                    "paper",
+                    "paper"
+                  ],
+                  "winner": null
+                },
+                "round": 2,
+                "wins": [
+                  0,
+                  0
+                ],
+                "yourMove": null
+              },
+              "pendingPlayers": [
+                1
+              ]
+            }
+          ],
+          "state": {
+            "commits": [
+              null,
+              null
+            ],
+            "lastRound": {
+              "moves": [
+                "paper",
+                "paper"
+              ],
+              "winner": null
+            },
+            "round": 2,
+            "wins": [
+              0,
+              0
+            ]
+          },
+          "viewer": {
+            "data": {
+              "commits": [
+                null,
+                null
+              ],
+              "lastRound": {
+                "moves": [
+                  "paper",
+                  "paper"
+                ],
+                "winner": null
+              },
+              "round": 2,
+              "wins": [
+                0,
+                0
+              ]
+            },
+            "pendingPlayers": [
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "data": {
+            "move": "paper"
+          },
+          "kind": "game",
+          "playerIndex": 0
+        },
+        {
+          "data": {
+            "move": "paper"
+          },
+          "kind": "game",
+          "playerIndex": 1
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1
+}

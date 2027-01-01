@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:eigen_shell/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -472,8 +473,7 @@ class _GameCard extends ConsumerWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () =>
-            context.pushNamed('game', pathParameters: {'gameId': game.id}),
+        onTap: () => GoRouter.of(context).openGame(game.id),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(

@@ -87,6 +87,20 @@ final class SyncPass {
     return report;
   }
 
+  /// Flush only changed settings on a local edit, serialized with account
+  /// refreshes and other tabs. A failed send leaves the edits in the replica.
+  Future<void> flushPreferences() => _lock(_sendPreferences);
+
+  Future<void> _sendPreferences() async {
+    final changes = await _replica.pendingPreferences();
+    if (changes.isEmpty) return;
+    final snapshot = await _account.updatePreferences(
+      _replica.accountId,
+      changes,
+    );
+    await _replica.acceptPreferences(changes, snapshot);
+  }
+
   /// A lock only this process holds: each body starts once the last has ended.
   static SyncLock _serial() {
     var tail = Future<void>.value();
@@ -135,7 +149,10 @@ final class SyncPass {
         endedSeen: last ? ended : null,
         pulledAt: pulledAt,
       );
-      if (last) return;
+      if (last) {
+        if (response.preferences != null) await _sendPreferences();
+        return;
+      }
       response = await _account.sync(finishedAfter: response.finishedCursor);
     }
   }

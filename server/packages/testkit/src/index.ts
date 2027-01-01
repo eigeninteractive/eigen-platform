@@ -55,9 +55,11 @@ export {
   rngFixtureCase,
   type TimingOptionsCase,
   type TranscriptCase,
+  type TranscriptOptions,
   type TranscriptTransition,
   type TwinFixtureCase,
   type TwinFixtureFile,
+  transcriptFixtureCase,
   twinFixtureTests,
-  writeRngFixture,
+  writeTwinFixture,
 } from "./twin-fixtures.js";

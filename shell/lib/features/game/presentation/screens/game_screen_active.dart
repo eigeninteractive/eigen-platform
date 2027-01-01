@@ -74,14 +74,11 @@ class _ActiveGameContent extends ConsumerWidget {
       gameOutcomesProvider(gameId: session.snapshot.gameId),
     );
 
-    // A server game offline is the replica's copy: shown, not played. Nothing
-    // it sent could land, so the controls hold still through the same
-    // `actionPending` state a move in flight uses, rather than accepting a
-    // tap that could only fail.
+    // The offline copy of a server game remains inspectable.
     final readOnly =
         ref.watch(isOfflineProvider) &&
-        ref.watch(isLocalGameProvider(gameId: session.snapshot.gameId)).value ==
-            false;
+        ref.watch(isLocalGameProvider(gameId: session.snapshot.gameId)).value !=
+            true;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -105,7 +102,9 @@ class _ActiveGameContent extends ConsumerWidget {
               ),
               gameStatus: session.status,
               outcomes: outcomes,
-              actionPending: isSubmittingAction || isForfeiting || readOnly,
+              gameId: session.snapshot.gameId,
+              actionPending: isSubmittingAction || isForfeiting,
+              readOnly: readOnly,
               submit: (actionJson) => onAction(actionJson, frame.version),
               onInvalidAction: () => unawaited(HapticFeedback.selectionClick()),
               playersContext: gamePlayers,
@@ -114,10 +113,21 @@ class _ActiveGameContent extends ConsumerWidget {
           if (session.status == GameStatus.active)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: _ForfeitButton(
-                isForfeiting: isForfeiting,
-                enabled: !readOnly && !isSubmittingAction,
-                onForfeit: onForfeit,
+              child: Wrap(
+                spacing: 24,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => GoRouter.of(context).closeGame(),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Back'),
+                  ),
+                  _ForfeitButton(
+                    isForfeiting: isForfeiting,
+                    enabled: !readOnly && !isSubmittingAction,
+                    onForfeit: onForfeit,
+                  ),
+                ],
               ),
             ),
           if (session.status == GameStatus.finished)
@@ -131,10 +141,8 @@ class _ActiveGameContent extends ConsumerWidget {
                     alignment: WrapAlignment.center,
                     children: [
                       FilledButton.tonalIcon(
-                        onPressed: () => context.pushNamed(
-                          'replay',
-                          pathParameters: {'gameId': session.snapshot.gameId},
-                        ),
+                        onPressed: () => GoRouter.of(context)
+                            .openGame(session.snapshot.gameId, replay: true),
                         icon: const Icon(Icons.play_circle_outline),
                         label: const Text('Watch replay'),
                       ),
@@ -143,9 +151,9 @@ class _ActiveGameContent extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: () => context.go('/home'),
+                    onPressed: () => GoRouter.of(context).closeGame(),
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Back to Home'),
+                    label: const Text('Back'),
                   ),
                 ],
               ),
@@ -216,18 +224,16 @@ class _NonParticipantContent extends StatelessWidget {
           const SizedBox(height: 24),
           if (isFinished)
             FilledButton.icon(
-              onPressed: () => context.pushNamed(
-                'replay',
-                pathParameters: {'gameId': game.gameId},
-              ),
+              onPressed: () =>
+                  GoRouter.of(context).openGame(game.gameId, replay: true),
               icon: const Icon(Icons.play_circle_outline),
               label: const Text('Watch replay'),
             ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: () => context.go('/home'),
+            onPressed: () => GoRouter.of(context).closeGame(),
             icon: const Icon(Icons.arrow_back),
-            label: const Text('Back to Home'),
+            label: const Text('Back'),
           ),
         ],
       ),

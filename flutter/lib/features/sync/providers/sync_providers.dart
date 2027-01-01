@@ -116,6 +116,31 @@ class SyncCoordinator extends _$SyncCoordinator {
     }
   }
 
+  /// Commit locally even when the settings page closes during the save.
+  /// Any pending edits are retried by the next account sync.
+  Future<void> savePreferences(
+    AccountReplica account,
+    Map<String, dynamic> changes,
+  ) async {
+    try {
+      await account.editPreferences(changes);
+      if (!ref.mounted ||
+          ref.read(isOfflineProvider) ||
+          ref.read(accountReplicaProvider).asData?.value != account) {
+        return;
+      }
+      final pass = await ref.read(syncPassProvider.future);
+      await pass?.flushPreferences();
+    } on Object catch (error, stack) {
+      developer.log(
+        'Could not save or upload preferences',
+        name: 'sync',
+        error: error,
+        stackTrace: stack,
+      );
+    }
+  }
+
   /// Fetches one page of history older than the replica holds. Answers whether
   /// more remains.
   Future<bool> loadOlderHistory() async {

@@ -1,4 +1,8 @@
 # Changelog
+## [Unreleased]
+### Added
+- Cache account preferences, queue offline changes and merge edits per field during sync.
+
 ## [0.12.0] - 2026-12-31
 ### Changed
 - BREAKING: Use Decision for offline turns, collections and optional claims, Envelope.finished for results, and LifecycleTimeout.expired for timed-out seats. Persist reaction eligibility and concurrent clocks.
@@ -87,6 +91,7 @@ by a later active snapshot.
 ## [0.1.0] - 2026-08-21
 - Initial pure Dart client and domain package.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.0...HEAD
 [0.12.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.1...eigen_client-v0.12.0
 [0.11.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.0...eigen_client-v0.11.1
 [0.11.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.10.1...eigen_client-v0.11.0

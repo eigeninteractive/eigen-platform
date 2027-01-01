@@ -75,6 +75,7 @@ export async function ensureUser(d1: D1Database, claims: AuthClaims, now: number
     const username = attempt === 1 ? firstAttempt(claims.email) : suffixed(base);
     const row: UserRow = {
       id: claims.uid,
+      preferences: {},
       username,
       email: claims.email,
       displayName: claims.name?.trim() || username,

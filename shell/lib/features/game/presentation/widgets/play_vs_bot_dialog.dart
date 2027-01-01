@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:eigen_shell/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_client/runtime.dart';
@@ -307,7 +308,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
       _creationId = null;
       if (!mounted) return;
       Navigator.pop(context);
-      context.pushNamed('game', pathParameters: {'gameId': gameId});
+      GoRouter.of(context).openGame(gameId);
     } catch (e) {
       // Preserve an ambiguous operation across transport retry, but start a
       // fresh identity after a definitive server rejection.

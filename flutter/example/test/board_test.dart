@@ -19,17 +19,32 @@ import 'package:rps_example/rps.dart';
 void main() {
   const rules = RpsRulesV1();
 
+  test('preferences tolerate missing, obsolete and invalid values', () {
+    expect(RpsPreferences.fromJson({}).showHint, isTrue);
+    expect(RpsPreferences.fromJson({'showHint': 42}).showHint, isTrue);
+    final prefs = RpsPreferences.fromJson({'showHint': false, 'old': 0});
+    expect(prefs.showHint, isFalse);
+    expect(prefs.copyWith(showHint: true).toJson(), {'showHint': true});
+  });
+
   test('eligibility follows the viewer and disables input during replay or submission', () async {
-    RpsV1Context reaction({bool replay = false, bool busy = false}) => _context(
+    RpsV1Context reaction({
+      bool replay = false,
+      bool busy = false,
+      bool readOnly = false,
+    }) => _context(
       observation: _fresh,
       pendingPlayers: const [1],
       canReact: true,
       isReplay: replay,
       actionPending: busy,
+      readOnly: readOnly,
     );
     expect(reaction().canAct, isTrue);
     expect(reaction(replay: true).canAct, isFalse);
     expect(reaction(busy: true).canAct, isFalse);
+    expect(reaction(readOnly: true).canAct, isFalse);
+    expect(reaction(readOnly: true).actionPending, isFalse);
     final action = RpsV1Action(move: RpsV1Move.paper);
     expect(await reaction().onAction(action), ActionSubmitResult.committed);
     for (final blocked in [reaction(replay: true), reaction(busy: true)]) {
@@ -191,6 +206,7 @@ RpsV1Context _context({
   required List<int> pendingPlayers,
   bool canReact = false,
   bool isReplay = false,
+  bool readOnly = false,
   bool actionPending = false,
   GameStatus gameStatus = GameStatus.active,
   List<Outcome> outcomes = const [],
@@ -198,6 +214,7 @@ RpsV1Context _context({
   Future<ActionSubmitResult> Function(RpsV1Action)? onAction,
 }) {
   return RpsV1Context(
+    gameId: "example",
     config: RpsV1Config(targetWins: 3),
     frame: GameFrame(
       observation: observation,
@@ -209,6 +226,7 @@ RpsV1Context _context({
     transition: transition,
     gameStatus: gameStatus,
     outcomes: outcomes,
+    readOnly: readOnly,
     actionPending: actionPending,
     isReplay: isReplay,
     onAction: onAction ?? (_) async => ActionSubmitResult.committed,

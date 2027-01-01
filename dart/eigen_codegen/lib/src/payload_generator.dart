@@ -26,6 +26,14 @@ String generatePayloadLibrary(Map<String, dynamic> contract) {
   final versions = contract['versions'] as Map<String, dynamic>;
   final declarations = <_PayloadDeclaration>[];
 
+  if (contract['preferences'] case final Map<String, dynamic> preferences) {
+    final shape = {...preferences};
+    final defaults = shape.remove('defaults') as Map<String, dynamic>;
+    final context = _GenerationContext(game, declarations, defaults: defaults);
+    context
+      ..registerRoot('Preferences', shape)
+      ..emitRoot('Preferences');
+  }
   final orderedVersions = versions.keys.toList()
     ..sort((a, b) => int.parse(a).compareTo(int.parse(b)));
   for (final version in orderedVersions) {
@@ -138,7 +146,8 @@ Map<String, String> contractFixtureContents(Map<String, dynamic> contract) {
 }
 
 final class _GenerationContext {
-  _GenerationContext(this.prefix, this._declarations);
+  _GenerationContext(this.prefix, this._declarations, {this.defaults});
+  final Map<String, dynamic>? defaults;
 
   final String prefix;
   final List<_PayloadDeclaration> _declarations;
@@ -270,7 +279,16 @@ final class _GenerationContext {
         .cast<String>()
         .toSet();
     final fields = <_PayloadField>[];
-    final fieldNames = <String>{};
+    final fieldNames = <String>{
+      if (defaults != null) ...[
+        'copyWith',
+        'store',
+        'fromJson',
+        'toJson',
+        'hashCode',
+        'runtimeType',
+      ],
+    };
 
     for (final entry in properties.entries) {
       if (entry.key == tag?.key) continue;
@@ -294,12 +312,23 @@ final class _GenerationContext {
       final value = isRequired
           ? '_payloadRequired(json, $wireLiteral, $path)'
           : 'json[$wireLiteral]';
-      final decode = _decode(
+      String decodeValue(String input) => _decode(
         fieldSchema,
-        value,
+        input,
         path,
         suggestedName: '$name${_pascal(entry.key)}',
       );
+      var decode = decodeValue(value);
+      if (defaults case final values?) {
+        final fallback = values[entry.key];
+        if (fallback == null || !isRequired || type.nullable) {
+          throw FormatException('Missing default for $name.${entry.key}');
+        }
+        final literal = fallback is String
+            ? _dartString(fallback)
+            : jsonEncode(fallback);
+        decode = '_withDefault(() => $decode, () => ${decodeValue(literal)})';
+      }
       final encode = isRequired
           ? _encode(
               fieldSchema,
@@ -328,7 +357,9 @@ final class _GenerationContext {
       name: name,
       fields: fields,
       tag: tag,
-      rejectUnknownFields: schema['additionalProperties'] == false,
+      preferences: defaults != null,
+      rejectUnknownFields:
+          defaults == null && schema['additionalProperties'] == false,
       minProperties: schema['minProperties'] as int?,
       maxProperties: schema['maxProperties'] as int?,
     );

@@ -24,6 +24,8 @@ class AccountSync {
   AccountSync({
     required this.account,
 
+    this.preferences,
+
     required this.ratings,
 
     required this.friends,
@@ -45,6 +47,10 @@ class AccountSync {
 
   @JsonKey(name: r'account', required: true, includeIfNull: false)
   final Profile account;
+
+  /// Private, app-wide preferences for this account when the game declares them.
+  @JsonKey(name: r'preferences', required: false, includeIfNull: false)
+  final Object? preferences;
 
   /// Every pool the caller is rated in. Whole.
   @JsonKey(name: r'ratings', required: true, includeIfNull: false)
@@ -87,6 +93,7 @@ class AccountSync {
       identical(this, other) ||
       other is AccountSync &&
           other.account == account &&
+          other.preferences == preferences &&
           other.ratings == ratings &&
           other.friends == friends &&
           other.friendRequests == friendRequests &&
@@ -100,6 +107,7 @@ class AccountSync {
   @override
   int get hashCode =>
       account.hashCode +
+      preferences.hashCode +
       ratings.hashCode +
       friends.hashCode +
       friendRequests.hashCode +

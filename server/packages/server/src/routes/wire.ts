@@ -25,6 +25,9 @@ import type { GameOrigin } from "../protocol.js";
  * protocol types exactly; documented as a free-form object. */
 const jsonObjectShape = z.custom<JsonObject>((v) => typeof v === "object" && v !== null && !Array.isArray(v)).openapi({ type: "object" });
 
+export const preferencesShape = z.object({ preferences: jsonObjectShape }).openapi("PreferenceSnapshot");
+export const preferencesBody = z.object({ changes: jsonObjectShape }).openapi("PreferenceUpdate");
+
 // ── Shared shapes ─────────────────────────────────────────────────────────────
 
 /**
@@ -290,6 +293,7 @@ export const friendRequestShape = friendBase.extend({ direction: z.enum(["incomi
 export const syncShape = z
   .object({
     account: profileShape,
+    preferences: jsonObjectShape.optional().openapi({ description: "Private, app-wide preferences for this account when the game declares them." }),
     ratings: z.array(ratingShape).openapi({ description: "Every pool the caller is rated in. Whole." }),
     friends: z.array(friendShape).openapi({ description: "Accepted friends. Whole: an absent friend was removed." }),
     friendRequests: z.array(friendRequestShape).openapi({ description: "Pending requests in both directions. Whole." }),

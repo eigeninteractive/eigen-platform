@@ -28,6 +28,9 @@ A fixture case declares its `kind`:
 | `rng`                                       | recorded `deriveRng` draws, compared exactly                  |
 | `playerLimits`, `ratingPool`, `botSeatable` | the predicates                                                |
 
+Use `transcriptFixtureCase` to record a match, including private views and
+seeded bot replies. See the [worked example](https://eigeninteractive.com/docs/build-a-game/testing).
+
 The format itself is documented at the top of `src/twin-fixtures.ts`, which is
 the normative description both runners follow.
 
@@ -35,9 +38,9 @@ the normative description both runners follow.
 kernel's own and the Dart port has to reproduce them bit for bit:
 
 ```ts
-import { rngFixtureCase, writeRngFixture } from "@eigeninteractive/testkit";
+import { rngFixtureCase, writeTwinFixture } from "@eigeninteractive/testkit";
 
-writeRngFixture("src/module/fixtures/v1/rng.json", [
+writeTwinFixture("src/module/fixtures/v1/rng.json", [
 	rngFixtureCase({
 		name: "version 0",
 		seed: "twin-fixtures",
