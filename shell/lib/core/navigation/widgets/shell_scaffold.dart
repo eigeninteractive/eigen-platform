@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/core/updates/update_notifier.dart';
 import 'package:eigen_shell/features/auth/providers/auth_controller.dart';
-import 'package:eigen_shell/features/game/presentation/widgets/new_game_dialog.dart';
-import 'package:eigen_shell/features/game/presentation/widgets/play_vs_bot_dialog.dart';
 import 'package:eigen_shell/features/social/providers/social_providers.dart';
 
 enum _ShellBranch {
@@ -47,25 +45,15 @@ class ShellScaffold extends ConsumerWidget {
     });
     final isOffline = ref.watch(isOfflineProvider);
     final isGuest = ref.watch(isAnonymousProvider);
-    // Offer solo play only when a playable combination exists; an untimed mode
-    // with a usable local bot, or a timed mode with a usable server bot (so the
-    // name is "solo", not "local bots": both classes can fill the seats). See
-    // [soloPlayAvailableProvider]. Most deployments with no bots get an empty
-    // catalog → no extra FAB.
-    final canPlaySolo = ref.watch(soloPlayAvailableProvider);
     final index = navigationShell.currentIndex;
     final branch = _ShellBranch.values[index];
-    final title = branch.title;
+    final title = branch == _ShellBranch.home
+        ? ref.watch(appConfigProvider).branding.appName
+        : branch.title;
 
     void selectBranch(int i) {
       navigationShell.goBranch(i, initialLocation: i == index);
     }
-
-    void showNewGame() => showDialog<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (_) => const NewGameDialog(),
-    );
 
     return AdaptiveLayoutBuilder(
       builder: (context, constraints, windowClass) {
@@ -87,20 +75,7 @@ class ShellScaffold extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: compact,
-            title: title.isEmpty ? null : Text(title),
-            actions: index == 0 && canPlaySolo
-                ? [
-                    IconButton(
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        useSafeArea: true,
-                        builder: (_) => const PlayVsBotDialog(),
-                      ),
-                      icon: const Icon(Icons.smart_toy_outlined),
-                      tooltip: 'New Solo Game',
-                    ),
-                  ]
-                : null,
+            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           drawer: compact
               ? NavigationDrawer(
@@ -114,14 +89,6 @@ class ShellScaffold extends ConsumerWidget {
                     ..._drawerDestinations(isGuest: isGuest),
                     const _SignOutButton(),
                   ],
-                )
-              : null,
-          floatingActionButton: index == 0
-              ? FloatingActionButton.extended(
-                  heroTag: 'newGame',
-                  onPressed: showNewGame,
-                  icon: const Icon(Icons.add),
-                  label: const Text('New Game'),
                 )
               : null,
           body: compact

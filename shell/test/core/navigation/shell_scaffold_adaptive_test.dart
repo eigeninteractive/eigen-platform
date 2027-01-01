@@ -37,7 +37,12 @@ void main() {
         overrides: [
           isOfflineProvider.overrideWithValue(false),
           isAnonymousProvider.overrideWithValue(false),
-          soloPlayAvailableProvider.overrideWithValue(false),
+          appConfigProvider.overrideWithValue(
+            const AppConfig(
+              branding: Branding(appName: 'Example'),
+              engine: EngineConfig(apiBaseUrl: 'https://example.com'),
+            ),
+          ),
           incomingRequestsProvider.overrideWith(
             (_) async => const <FriendRequest>[],
           ),

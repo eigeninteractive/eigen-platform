@@ -59,14 +59,14 @@ class _KeepLocalGamesCardState extends ConsumerState<KeepLocalGamesCard> {
               ],
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
               children: [
                 TextButton(
                   onPressed: _asking ? null : _dismiss,
                   child: const Text('Not now'),
                 ),
-                const SizedBox(width: 8),
                 FilledButton.tonalIcon(
                   onPressed: _asking ? null : _keep,
                   icon: _asking
