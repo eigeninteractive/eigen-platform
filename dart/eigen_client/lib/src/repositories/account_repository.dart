@@ -26,6 +26,20 @@ class AccountRepository {
   Future<AccountSync> sync({int? finishedAfter}) =>
       engineData(() => _api.syncAccount(finishedAfter: finishedAfter));
 
+  /// Bind a queued edit to its original account even if credentials changed.
+  Future<Map<String, dynamic>> updatePreferences(
+    String accountId,
+    Map<String, dynamic> changes,
+  ) async {
+    final result = await engineData(
+      () => _api.updatePreferences(
+        preferenceUpdate: PreferenceUpdate(changes: changes),
+        headers: {'X-Eigen-Player': accountId},
+      ),
+    );
+    return result.preferences as Map<String, dynamic>;
+  }
+
   /// The account's finished games older than [cursor], newest first: history
   /// past what the device holds. [cursor] is a history floor or a previous
   /// page's [GamesPage.nextCursor].

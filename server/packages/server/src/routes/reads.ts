@@ -11,6 +11,7 @@ import { clampIds, gameExists, readBots, readGame, readLobby, readMyFinishedGame
 import { readAccountSync } from "../d1/sync.js";
 import type { EngineApp, RouteContext } from "../engine.js";
 import { HttpError } from "../http.js";
+import { parsePreferences } from "./preferences.js";
 import { cursorQuery, limitQuery, nextCursorShape, sequenceQuery } from "./query.js";
 import { botOf, botShape, errorShape, gameSummaryOf, gameSummaryShape, playerOf, playerShape, profileOf, profileShape, ratingShape, sessionShape, syncShape } from "./wire.js";
 
@@ -146,6 +147,7 @@ export function registerReadRoutes(app: EngineApp, ctx: RouteContext): void {
       return c.json(
         {
           account: profileOf(user),
+          preferences: parsePreferences(ctx.gameModule, user.preferences)?.values,
           ratings: sync.ratings,
           friends: sync.friends,
           friendRequests: sync.friendRequests,

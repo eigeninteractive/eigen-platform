@@ -38,6 +38,7 @@ export interface GameContractVersion {
 export interface GameContract {
   formatVersion: typeof GAME_CONTRACT_FORMAT_VERSION;
   game: string;
+  preferences?: Record<string, unknown>;
   versions: Record<string, GameContractVersion>;
   fixtures: GameContractFixture[];
 }
@@ -108,6 +109,28 @@ function jsonSchema(schema: StandardJSONSchemaV1, label: string): Record<string,
   return emitted as Record<string, unknown>;
 }
 
+/** Preferences are independent scalar fields with defaults. Validate the
+ * defaults themselves too: some schema libraries skip validation on default. */
+function preferenceSchema(schema: NonNullable<GameModule["preferences"]>): Record<string, unknown> {
+  const standard = schema["~standard"];
+  const defaults = standard.validate({});
+  if (defaults instanceof Promise || defaults.issues) throw new Error("preferences: supply a constant default for each field");
+  const checked = standard.validate(defaults.value);
+  if (checked instanceof Promise || checked.issues) throw new Error("preferences: invalid default");
+  const emitted = canonical(standard.jsonSchema.output({ target: "draft-2020-12" })) as Record<string, unknown>;
+  const fields = emitted.properties as Record<string, Record<string, unknown>>;
+  if (emitted.type !== "object" || !fields || !Object.keys(fields).length) throw new Error("preferences: expected a non-empty object");
+  for (const [key, field] of Object.entries(fields)) {
+    const value = defaults.value[key];
+    if (!["boolean", "integer", "number", "string"].includes(String(field.type)) || typeof value !== (field.type === "integer" ? "number" : field.type) || field.default !== value || checked.value[key] !== value || !Array.isArray(emitted.required) || !emitted.required.includes(key)) {
+      throw new Error(`preferences.${key}: expected a scalar field with a constant default`);
+    }
+    delete field.default;
+  }
+  assertPortableSchema(emitted, "preferences");
+  return { ...emitted, defaults: canonical(defaults.value) };
+}
+
 function fixtureFiles(root: string): string[] {
   const found: string[] = [];
   const visit = (directory: string): void => {
@@ -170,6 +193,7 @@ export function buildGameContract(options: BuildGameContractOptions): GameContra
   return {
     formatVersion: GAME_CONTRACT_FORMAT_VERSION,
     game,
+    ...(options.gameModule.preferences && { preferences: preferenceSchema(options.gameModule.preferences) }),
     versions,
     fixtures: fixtures(options.fixturesRoot, new Set(Object.keys(versions))),
   };

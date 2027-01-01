@@ -214,6 +214,35 @@ A rejection or a broken invariant fails the case, naming the transition that
 produced it: an engine that refuses the transcript is as much a divergence as
 a wrong final state.
 
+To check **every step**, record a short match with the testkit. For example,
+the RPS fixture checks whether the first throw stays secret while the
+opponent still has to play.
+
+```ts
+import {
+	transcriptFixtureCase,
+	writeTwinFixture,
+} from "@eigeninteractive/testkit";
+
+const match = transcriptFixtureCase(rulesV1, {
+	name: "A hidden throw followed by a seeded bot response",
+	playerCount: 2,
+	seed: "rps",
+	config: { targetWins: 1 },
+	transitions: [
+		{ kind: "game", playerIndex: 0, data: { move: "paper" } },
+		{ kind: "bot", playerIndex: 1, username: "rps-random" },
+	],
+});
+writeTwinFixture("src/module/fixtures/v1/hidden.json", [match]);
+```
+
+The authoring helper calls the TypeScript bot with a seeded random stream
+and records its move. Both runners replay the concrete moves and compare
+state, required and optional responders, each seat's view and the replay
+view from the opening onward. Review the recorded JSON before committing it.
+Use synthetic data because these fixtures include private state.
+
 `rng` records raw `deriveRng` draws, compared with exact equality, no
 tolerance: the Dart port is required to be bit-identical, not merely close,
 because one drifted draw desynchronizes the next.
@@ -233,9 +262,9 @@ Generate `rng` cases rather than hand-writing them — the values are the
 TypeScript kernel's own, so they can only come from running it:
 
 ```ts
-import { rngFixtureCase, writeRngFixture } from "@eigeninteractive/testkit";
+import { rngFixtureCase, writeTwinFixture } from "@eigeninteractive/testkit";
 
-writeRngFixture("src/module/fixtures/v1/rng.json", [
+writeTwinFixture("src/module/fixtures/v1/rng.json", [
 	rngFixtureCase({
 		name: "version 0",
 		seed: "twin-fixtures",
@@ -252,7 +281,7 @@ writeRngFixture("src/module/fixtures/v1/rng.json", [
 ]);
 ```
 
-`writeRngFixture` reads the `schemaVersion` from the `v<N>/` directory the
+`writeTwinFixture` reads the `schemaVersion` from the `v<N>/` directory the
 path is written into, validates the document, and writes formatted JSON; run
 it as a one-off script whenever the RNG-consuming surface changes, not on
 every test run.

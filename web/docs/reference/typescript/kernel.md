@@ -163,7 +163,7 @@ meaningful then).
 
 ### CommitPlan
 
-Defined in: [server/packages/kernel/src/commit.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L148)
+Defined in: [server/packages/kernel/src/commit.ts:157](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L157)
 
 #### Properties
 
@@ -173,7 +173,7 @@ Defined in: [server/packages/kernel/src/commit.ts:148](https://github.com/eigeni
 action: TransitionAction | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:151](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L151)
+Defined in: [server/packages/kernel/src/commit.ts:160](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L160)
 
 ##### effects
 
@@ -181,7 +181,7 @@ Defined in: [server/packages/kernel/src/commit.ts:151](https://github.com/eigeni
 effects: Effect[];
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:162](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L162)
+Defined in: [server/packages/kernel/src/commit.ts:171](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L171)
 
 ##### frames
 
@@ -189,7 +189,7 @@ Defined in: [server/packages/kernel/src/commit.ts:162](https://github.com/eigeni
 frames: ObservationFrame[];
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:154](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L154)
+Defined in: [server/packages/kernel/src/commit.ts:163](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L163)
 
 Per-seat projected frames (identified seats only), persisted with the
 transition, fanned out over sockets. No raw state escapes the kernel.
@@ -200,7 +200,7 @@ transition, fanned out over sockets. No raw state escapes the kernel.
 nextState: StateRow;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:150](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L150)
+Defined in: [server/packages/kernel/src/commit.ts:159](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L159)
 
 The next transition row, already versioned (`v+1`, or 0 for start).
 
@@ -210,7 +210,7 @@ The next transition row, already versioned (`v+1`, or 0 for start).
 outcomes: OutcomeEntry[] | null;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:161](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L161)
+Defined in: [server/packages/kernel/src/commit.ts:170](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L170)
 
 Per-seat results when this transition ends the game, else null.
 
@@ -759,7 +759,7 @@ type Effect =
 };
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:146](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L146)
+Defined in: [server/packages/kernel/src/commit.ts:155](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L155)
 
 A push/wake the host should attempt post-commit (single attempt + error
 log, with no retry machinery in v1). The kernel names seats; the host resolves
@@ -1199,13 +1199,35 @@ views compare byte-identical regardless of construction order.
 
 ***
 
+### causeOf()
+
+```ts
+function causeOf(action): TransitionCause;
+```
+
+Defined in: [server/packages/kernel/src/commit.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L144)
+
+The game-hook cause vocabulary; the engine-owned ratings row has none.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `action` | [`TransitionAction`](#transitionaction) \| `null` |
+
+#### Returns
+
+`TransitionCause`
+
+***
+
 ### commit()
 
 ```ts
 function commit(input): CommitPlan | Rejected;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L172)
+Defined in: [server/packages/kernel/src/commit.ts:181](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L181)
 
 #### Parameters
 
@@ -1454,7 +1476,7 @@ decision here.
 function isRejected(result): result is Rejected;
 ```
 
-Defined in: [server/packages/kernel/src/commit.ts:166](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L166)
+Defined in: [server/packages/kernel/src/commit.ts:175](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L175)
 
 Type guard: did `commit()` refuse the intent?
 

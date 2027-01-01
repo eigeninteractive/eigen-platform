@@ -50,6 +50,8 @@ import 'package:eigen_api/src/model/outcome.dart';
 import 'package:eigen_api/src/model/player.dart';
 import 'package:eigen_api/src/model/player_games.dart';
 import 'package:eigen_api/src/model/players.dart';
+import 'package:eigen_api/src/model/preference_snapshot.dart';
+import 'package:eigen_api/src/model/preference_update.dart';
 import 'package:eigen_api/src/model/profile.dart';
 import 'package:eigen_api/src/model/rating.dart';
 import 'package:eigen_api/src/model/rating_delta.dart';
@@ -219,6 +221,12 @@ ReturnType deserialize<ReturnType, BaseType>(
       return PlayerGames.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Players':
       return Players.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'PreferenceSnapshot':
+      return PreferenceSnapshot.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'PreferenceUpdate':
+      return PreferenceUpdate.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'Profile':
       return Profile.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Rating':

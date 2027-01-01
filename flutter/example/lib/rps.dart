@@ -8,6 +8,7 @@ library;
 export 'src/rps_module.dart' show RpsModule;
 export 'src/v1/models.dart'
     show
+        RpsPreferences,
         RpsV1Action,
         RpsV1Config,
         RpsV1Context,

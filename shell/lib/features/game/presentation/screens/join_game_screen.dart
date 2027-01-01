@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
+import 'package:eigen_shell/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
 
@@ -36,10 +37,7 @@ class _JoinGameScreenState extends ConsumerState<JoinGameScreen> {
           );
       if (!mounted) return;
       unawaited(ref.read(analyticsServiceProvider).joinByCode());
-      context.pushReplacementNamed(
-        'game',
-        pathParameters: {'gameId': joined.gameId},
-      );
+      GoRouter.of(context).openGame(joined.gameId, replaceJoin: true);
     } catch (error) {
       if (!mounted) return;
       showRefusal(context, ref, error);

@@ -16,6 +16,7 @@ Method | HTTP request | Description
 [**syncAccount**](MeApi.md#syncaccount) | **GET** /api/engine/me/sync | 
 [**unregisterDevice**](MeApi.md#unregisterdevice) | **DELETE** /api/engine/me/devices/{fid} | 
 [**updateDisplayName**](MeApi.md#updatedisplayname) | **PUT** /api/engine/me/display-name | 
+[**updatePreferences**](MeApi.md#updatepreferences) | **POST** /api/engine/me/preferences | 
 [**updateUsername**](MeApi.md#updateusername) | **PUT** /api/engine/me/username | 
 
 
@@ -313,6 +314,51 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**Profile**](Profile.md)
+
+### Authorization
+
+[session](../README.md#session), [browser](../README.md#browser)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updatePreferences**
+> PreferenceSnapshot updatePreferences(preferenceUpdate)
+
+
+
+### Example
+```dart
+import 'package:eigen_api/api.dart';
+// TODO Configure API key authorization: browser
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browser').apiKeyPrefix = 'Bearer';
+
+final api = EigenApi().getMeApi();
+final PreferenceUpdate preferenceUpdate = ; // PreferenceUpdate | 
+
+try {
+    final response = api.updatePreferences(preferenceUpdate);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling MeApi->updatePreferences: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **preferenceUpdate** | [**PreferenceUpdate**](PreferenceUpdate.md)|  | 
+
+### Return type
+
+[**PreferenceSnapshot**](PreferenceSnapshot.md)
 
 ### Authorization
 

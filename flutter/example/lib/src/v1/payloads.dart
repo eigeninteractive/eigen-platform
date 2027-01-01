@@ -177,6 +177,60 @@ void _payloadObjectBounds(
   }
 }
 
+T _withDefault<T>(T Function() read, T Function() fallback) {
+  try {
+    return read();
+  } on FormatException {
+    return fallback();
+  }
+}
+
+final class RpsPreferences {
+  RpsPreferences({required this.showHint});
+
+  factory RpsPreferences.fromJson(Map<String, dynamic> json) {
+    const path = "RpsPreferences";
+    _payloadObjectBounds(
+      json,
+      path,
+      const <String>{"showHint"},
+      false,
+      null,
+      null,
+    );
+
+    return RpsPreferences(
+      showHint: _withDefault(
+        () => _payloadBool(
+          _payloadRequired(json, "showHint", "$path.showHint"),
+          "$path.showHint",
+        ),
+        () => _payloadBool(true, "$path.showHint"),
+      ),
+    );
+  }
+
+  static final store = GamePreferences<RpsPreferences>(
+    RpsPreferences.fromJson,
+    (value) => value.toJson(),
+  );
+
+  final bool showHint;
+
+  RpsPreferences copyWith({bool? showHint}) =>
+      RpsPreferences(showHint: showHint ?? this.showHint);
+
+  Map<String, dynamic> toJson() => {"showHint": showHint};
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RpsPreferences && _payloadEquals(showHint, other.showHint);
+
+  @override
+  int get hashCode => Object.hashAll([_payloadHash(showHint)]);
+}
+
 enum RpsV1Move {
   rock,
   paper,

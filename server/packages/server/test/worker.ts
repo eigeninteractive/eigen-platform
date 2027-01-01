@@ -5,6 +5,7 @@
  */
 
 import type { GameModule, GameRules, JsonObject } from "@eigeninteractive/rules";
+import { z } from "zod";
 import type { FirebaseAdminEffects } from "../src/index.js";
 import { BaseGameDO, createEngine } from "../src/index.js";
 import { fakeCommerceProvider, testVerifier } from "../src/testing.js";
@@ -176,7 +177,7 @@ const hiddenRules: GameRules = {
   botSeatable: () => true,
 };
 
-export const testGame: GameModule = { versions: { 1: hiddenRules } };
+export const testGame: GameModule = { preferences: z.object({ arrows: z.boolean().default(true), scale: z.int().min(1).max(3).default(1) }), versions: { 1: hiddenRules } };
 export const upgradedGame: GameModule = {
   versions: { 1: hiddenRules, 2: { ...hiddenRules, initialState: () => ({ state: { count: 10, secret: LEAK_SENTINEL }, next: { required: [0] } }) } },
 };

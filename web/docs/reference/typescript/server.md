@@ -66,7 +66,7 @@ Defined in: web/node\_modules/.pnpm/typescript@6.0.3/node\_modules/typescript/li
 
 ### `abstract` BaseGameDO
 
-Defined in: [server/packages/server/src/do/game-do.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L117)
+Defined in: [server/packages/server/src/do/game-do.ts:118](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L118)
 
 Durable Object base class that owns one authoritative game session.
 
@@ -108,7 +108,7 @@ export class GameDO extends BaseGameDO<Env> {
 new BaseGameDO<TEnv>(ctx, env): BaseGameDO<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:131](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L131)
+Defined in: [server/packages/server/src/do/game-do.ts:132](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L132)
 
 ###### Parameters
 
@@ -133,7 +133,7 @@ Defined in: [server/packages/server/src/do/game-do.ts:131](https://github.com/ei
 abstract protected readonly gameModule: GameModule;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L119)
+Defined in: [server/packages/server/src/do/game-do.ts:120](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L120)
 
 The implementor's game: the `versions` map the engine dispatches on.
 
@@ -149,7 +149,7 @@ abort(
 ): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:389](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L389)
+Defined in: [server/packages/server/src/do/game-do.ts:390](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L390)
 
 Only reap the revision selected by cron. A command may have finished
 the game or refreshed its activity since D1 was read.
@@ -176,7 +176,7 @@ the game or refreshed its activity since D1 was read.
 alarm(): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:959](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L959)
+Defined in: [server/packages/server/src/do/game-do.ts:960](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L960)
 
 A timeout is derived from committed state, not submitted, so it carries no
 caller identity. It is idempotent because the kernel abstains once the state it was derived from
@@ -198,7 +198,7 @@ re-arms the alarm for the next turn on its way out.
 abstract protected d1(env): D1Database;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:122](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L122)
+Defined in: [server/packages/server/src/do/game-do.ts:123](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L123)
 
 The EngineConfig seam: the engine never assumes binding names, so the
 subclass picks the D1 database off its own Env.
@@ -219,7 +219,7 @@ subclass picks the D1 database off its own Env.
 fetch(request): Promise<Response>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:978](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L978)
+Defined in: [server/packages/server/src/do/game-do.ts:979](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L979)
 
 The worker routes the upgrade here after authenticating; the principal
 header is worker-set (never client-supplied; the worker strips inbound
@@ -252,7 +252,7 @@ roster contains them, which is how it learns the game started at all.
 protected firebaseAdmin(env): FirebaseAdminEffects;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:125](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L125)
+Defined in: [server/packages/server/src/do/game-do.ts:126](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L126)
 
 Optional Firebase push delivery. Tests override this with the explicit
 fake exported by `@eigeninteractive/server/testing`.
@@ -277,7 +277,7 @@ frames(args): Promise<{
 }>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1167](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1167)
+Defined in: [server/packages/server/src/do/game-do.ts:1168](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1168)
 
 Project a version range for one seat (null = public viewer, replay
 only). Live rows serve the stored frame; compacted/ratings rows
@@ -311,7 +311,7 @@ re-project. Raw state never leaves the DO.
 handle(cmd): Promise<CommandResult>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L144)
+Defined in: [server/packages/server/src/do/game-do.ts:145](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L145)
 
 ###### Parameters
 
@@ -337,7 +337,7 @@ localRecord(
 ): Promise<LocalRecord | null>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:266](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L266)
+Defined in: [server/packages/server/src/do/game-do.ts:267](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L267)
 
 A local game's stored log: raw state and the action that produced it, plus
 the seed they were all derived from.
@@ -372,7 +372,7 @@ object that owns it.
 localTransitions(cmd): Promise<LocalBatchResult>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:190](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L190)
+Defined in: [server/packages/server/src/do/game-do.ts:191](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L191)
 
 Import a run of a local game's transitions, in order, under one gate entry.
 
@@ -415,7 +415,7 @@ already committed and permanent.
 reconcile(gameId): Promise<ReconcileReport>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:921](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L921)
+Defined in: [server/packages/server/src/do/game-do.ts:922](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L922)
 
 Re-derive D1's read model from this object's committed state, and finish any
 post-commit work that never landed.
@@ -462,7 +462,7 @@ already matches.
 session(gameId, userId): Promise<SessionSnapshot | null>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1001](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1001)
+Defined in: [server/packages/server/src/do/game-do.ts:1002](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1002)
 
 The snapshot over RPC, for the HTTP paths that have no socket.
 
@@ -487,7 +487,7 @@ The snapshot over RPC, for the HTTP paths that have no socket.
 webSocketClose(): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1014](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1014)
+Defined in: [server/packages/server/src/do/game-do.ts:1015](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1015)
 
 ###### Returns
 
@@ -503,7 +503,7 @@ Defined in: [server/packages/server/src/do/game-do.ts:1014](https://github.com/e
 webSocketError(_ws, error): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1020](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1020)
+Defined in: [server/packages/server/src/do/game-do.ts:1021](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1021)
 
 ###### Parameters
 
@@ -526,7 +526,7 @@ Defined in: [server/packages/server/src/do/game-do.ts:1020](https://github.com/e
 webSocketMessage(ws): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/do/game-do.ts:1006](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1006)
+Defined in: [server/packages/server/src/do/game-do.ts:1007](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1007)
 
 ###### Parameters
 
@@ -2253,7 +2253,7 @@ The engine-owned commercial authorization vocabulary.
 const DEADLINE_GRACE_MS: 750 = 750;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:390
+Defined in: server/packages/kernel/dist/index.d.ts:392
 
 Grace window (ms) added to every deadline comparison so a player who
 submits on time is not rejected because network latency carried the request
@@ -2353,7 +2353,7 @@ Stable structural identity for set membership, logs, and error details.
 function createEngine<TEnv, TDO>(cfg): ExportedHandler<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:491](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L491)
+Defined in: [server/packages/server/src/engine.ts:492](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L492)
 
 Creates the complete Cloudflare Worker for one game deployment.
 
@@ -2462,7 +2462,7 @@ formula (the client mirrors it for optimistic display only).
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:576](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L576)
+Defined in: [server/packages/server/src/engine.ts:577](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L577)
 
 Build the API document from an inert app: route handlers never run, so
 the context can refuse everything. `appName` is an unused placeholder here:

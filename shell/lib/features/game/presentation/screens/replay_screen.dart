@@ -109,7 +109,9 @@ class _ReplayBody extends ConsumerWidget {
               // live status would re-enable the board on the actor's turn.
               gameStatus: GameStatus.finished,
               outcomes: outcomes,
+              gameId: gameId,
               actionPending: false,
+              readOnly: true,
               submit: (_) async => ActionSubmitResult.rejected,
               onInvalidAction: () {},
               playersContext: playersAsync.value!,
@@ -143,7 +145,7 @@ class _ReplayControls extends ConsumerWidget {
       replayCursorProvider(gameId: gameId, frameCount: frameCount).notifier,
     );
     final lastMove = frameCount - 1;
-    final label = index == 0 ? 'Start' : 'Move $index of $lastMove';
+    final label = index == 0 ? 'Start' : 'Step $index of $lastMove';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -154,7 +156,7 @@ class _ReplayControls extends ConsumerWidget {
             IconButton(
               onPressed: index > 0 ? cursor.previous : null,
               icon: const Icon(Icons.skip_previous),
-              tooltip: 'Previous move',
+              tooltip: 'Previous step',
             ),
             Expanded(
               child: frameCount > 1
@@ -170,7 +172,7 @@ class _ReplayControls extends ConsumerWidget {
             IconButton(
               onPressed: index < lastMove ? cursor.next : null,
               icon: const Icon(Icons.skip_next),
-              tooltip: 'Next move',
+              tooltip: 'Next step',
             ),
           ],
         ),

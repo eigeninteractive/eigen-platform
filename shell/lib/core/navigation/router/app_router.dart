@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:eigen_shell/core/navigation/widgets/shell_scaffold.dart';
 import 'package:eigen_shell/features/about/presentation/screens/about_screen.dart';
 import 'package:eigen_shell/features/auth/presentation/screens/login_screen.dart';
@@ -31,7 +32,7 @@ extension NotificationNavigation on GoRouter {
   /// Navigates to [path] from a notification tap with correct back-stack
   /// semantics: overlay routes are pushed; shell tab routes replace state.
   void navigateFromNotification(String path) {
-    if (_overlayPrefixes.any(path.startsWith)) {
+    if (!kIsWeb && _overlayPrefixes.any(path.startsWith)) {
       push(path);
     } else {
       go(path);
@@ -74,7 +75,7 @@ final List<RouteBase> appRoutes = [
     parentNavigatorKey: rootNavigatorKey,
     builder: (context, state) {
       final gameId = state.pathParameters['gameId']!;
-      return GameScreen(gameId: gameId);
+      return GameScreen(key: ValueKey(gameId), gameId: gameId);
     },
     routes: [
       // Replay - full-screen over the game screen (root navigator), so back
@@ -86,7 +87,7 @@ final List<RouteBase> appRoutes = [
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) {
           final gameId = state.pathParameters['gameId']!;
-          return ReplayScreen(gameId: gameId);
+          return ReplayScreen(key: ValueKey(gameId), gameId: gameId);
         },
       ),
     ],

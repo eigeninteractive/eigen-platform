@@ -1,6 +1,7 @@
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:eigen_shell/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_client/runtime.dart';
@@ -243,7 +244,7 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
           );
       if (!mounted) return;
       Navigator.pop(context);
-      context.pushNamed('game', pathParameters: {'gameId': gameId.gameId});
+      GoRouter.of(context).openGame(gameId.gameId);
     } catch (e) {
       // A server rejection is definitive. A transport failure may have lost a
       // successful response, so retain the identity and converge on retry.

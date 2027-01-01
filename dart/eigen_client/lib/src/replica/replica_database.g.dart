@@ -379,6 +379,261 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
   }
 }
 
+class $AccountPreferencesTable extends AccountPreferences
+    with TableInfo<$AccountPreferencesTable, PreferenceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountPreferencesTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>, String>
+  snapshot =
+      GeneratedColumn<String>(
+        'snapshot',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Map<String, dynamic>>(
+        $AccountPreferencesTable.$convertersnapshot,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>, String>
+  pending =
+      GeneratedColumn<String>(
+        'pending',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Map<String, dynamic>>(
+        $AccountPreferencesTable.$converterpending,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [accountId, snapshot, pending];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'account_preferences';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId};
+  @override
+  PreferenceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PreferenceRow(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      snapshot: $AccountPreferencesTable.$convertersnapshot.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}snapshot'],
+        )!,
+      ),
+      pending: $AccountPreferencesTable.$converterpending.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}pending'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $AccountPreferencesTable createAlias(String alias) {
+    return $AccountPreferencesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Map<String, dynamic>, String> $convertersnapshot =
+      const JsonObjectConverter();
+  static TypeConverter<Map<String, dynamic>, String> $converterpending =
+      const JsonObjectConverter();
+}
+
+class PreferenceRow extends DataClass implements Insertable<PreferenceRow> {
+  final String accountId;
+  final Map<String, dynamic> snapshot;
+  final Map<String, dynamic> pending;
+  const PreferenceRow({
+    required this.accountId,
+    required this.snapshot,
+    required this.pending,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    {
+      map['snapshot'] = Variable<String>(
+        $AccountPreferencesTable.$convertersnapshot.toSql(snapshot),
+      );
+    }
+    {
+      map['pending'] = Variable<String>(
+        $AccountPreferencesTable.$converterpending.toSql(pending),
+      );
+    }
+    return map;
+  }
+
+  AccountPreferencesCompanion toCompanion(bool nullToAbsent) {
+    return AccountPreferencesCompanion(
+      accountId: Value(accountId),
+      snapshot: Value(snapshot),
+      pending: Value(pending),
+    );
+  }
+
+  factory PreferenceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PreferenceRow(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      snapshot: serializer.fromJson<Map<String, dynamic>>(json['snapshot']),
+      pending: serializer.fromJson<Map<String, dynamic>>(json['pending']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'snapshot': serializer.toJson<Map<String, dynamic>>(snapshot),
+      'pending': serializer.toJson<Map<String, dynamic>>(pending),
+    };
+  }
+
+  PreferenceRow copyWith({
+    String? accountId,
+    Map<String, dynamic>? snapshot,
+    Map<String, dynamic>? pending,
+  }) => PreferenceRow(
+    accountId: accountId ?? this.accountId,
+    snapshot: snapshot ?? this.snapshot,
+    pending: pending ?? this.pending,
+  );
+  PreferenceRow copyWithCompanion(AccountPreferencesCompanion data) {
+    return PreferenceRow(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      snapshot: data.snapshot.present ? data.snapshot.value : this.snapshot,
+      pending: data.pending.present ? data.pending.value : this.pending,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PreferenceRow(')
+          ..write('accountId: $accountId, ')
+          ..write('snapshot: $snapshot, ')
+          ..write('pending: $pending')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(accountId, snapshot, pending);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PreferenceRow &&
+          other.accountId == this.accountId &&
+          other.snapshot == this.snapshot &&
+          other.pending == this.pending);
+}
+
+class AccountPreferencesCompanion extends UpdateCompanion<PreferenceRow> {
+  final Value<String> accountId;
+  final Value<Map<String, dynamic>> snapshot;
+  final Value<Map<String, dynamic>> pending;
+  final Value<int> rowid;
+  const AccountPreferencesCompanion({
+    this.accountId = const Value.absent(),
+    this.snapshot = const Value.absent(),
+    this.pending = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AccountPreferencesCompanion.insert({
+    required String accountId,
+    required Map<String, dynamic> snapshot,
+    required Map<String, dynamic> pending,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       snapshot = Value(snapshot),
+       pending = Value(pending);
+  static Insertable<PreferenceRow> custom({
+    Expression<String>? accountId,
+    Expression<String>? snapshot,
+    Expression<String>? pending,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (snapshot != null) 'snapshot': snapshot,
+      if (pending != null) 'pending': pending,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AccountPreferencesCompanion copyWith({
+    Value<String>? accountId,
+    Value<Map<String, dynamic>>? snapshot,
+    Value<Map<String, dynamic>>? pending,
+    Value<int>? rowid,
+  }) {
+    return AccountPreferencesCompanion(
+      accountId: accountId ?? this.accountId,
+      snapshot: snapshot ?? this.snapshot,
+      pending: pending ?? this.pending,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (snapshot.present) {
+      map['snapshot'] = Variable<String>(
+        $AccountPreferencesTable.$convertersnapshot.toSql(snapshot.value),
+      );
+    }
+    if (pending.present) {
+      map['pending'] = Variable<String>(
+        $AccountPreferencesTable.$converterpending.toSql(pending.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountPreferencesCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('snapshot: $snapshot, ')
+          ..write('pending: $pending, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5803,6 +6058,8 @@ class CommerceDeliveriesCompanion extends UpdateCompanion<CommerceDeliveryRow> {
 abstract class _$ReplicaDatabase extends GeneratedDatabase {
   _$ReplicaDatabase(QueryExecutor e) : super(e);
   late final $AccountsTable accounts = $AccountsTable(this);
+  late final $AccountPreferencesTable accountPreferences =
+      $AccountPreferencesTable(this);
   late final $PlayersTable players = $PlayersTable(this);
   late final $BotsTable bots = $BotsTable(this);
   late final $GamesTable games = $GamesTable(this);
@@ -5825,6 +6082,7 @@ abstract class _$ReplicaDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     accounts,
+    accountPreferences,
     players,
     bots,
     games,

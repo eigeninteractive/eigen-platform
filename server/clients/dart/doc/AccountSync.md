@@ -9,6 +9,7 @@ import 'package:eigen_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **account** | [**Profile**](Profile.md) |  | 
+**preferences** | **Object** | Private, app-wide preferences for this account when the game declares them. | [optional] 
 **ratings** | [**List&lt;Rating&gt;**](Rating.md) | Every pool the caller is rated in. Whole. | 
 **friends** | [**List&lt;Friend&gt;**](Friend.md) | Accepted friends. Whole: an absent friend was removed. | 
 **friendRequests** | [**List&lt;FriendRequest&gt;**](FriendRequest.md) | Pending requests in both directions. Whole. | 

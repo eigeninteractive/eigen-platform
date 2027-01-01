@@ -140,6 +140,15 @@ export interface CommitInput {
  * engine's, not the game's opaque payload. */
 export type TransitionAction = { type: "user" | "bot"; kind: "game"; data: JsonObject; playerIndex: number } | { type: ActionType; kind: "lifecycle"; data: LifecycleAction; playerIndex: number | null } | { type: "system"; kind: "ratings"; data: { deltas: RatingDelta[] }; playerIndex: null };
 
+/** The game-hook cause vocabulary; the engine-owned ratings row has none. */
+export function causeOf(action: TransitionAction | null): TransitionCause {
+  if (action === null || action.kind === "ratings") return null;
+  if (action.kind === "game") {
+    return { kind: "game", data: action.data, playerIndex: action.playerIndex };
+  }
+  return { kind: "lifecycle", data: action.data };
+}
+
 /** A push/wake the host should attempt post-commit (single attempt + error
  * log, with no retry machinery in v1). The kernel names seats; the host resolves
  * delivery (FCM targets, bot webhook vs local bot). */
@@ -207,7 +216,6 @@ function commitStart(input: CommitInput, intent: Extract<Intent, { kind: "start"
     envelope,
     config,
     action: null,
-    cause: null,
   });
 }
 
@@ -277,7 +285,6 @@ function commitAction(input: CommitInput, intent: Extract<Intent, { kind: "actio
       data,
       playerIndex: intent.seat,
     },
-    cause: { kind: "game", data, playerIndex: intent.seat },
     actingSeat: intent.seat,
   });
 }
@@ -316,7 +323,6 @@ function commitLifecycle(input: CommitInput, intent: Extract<Intent, { kind: "li
     envelope,
     config,
     action: { type: actingSeat === undefined ? "system" : "user", kind: "lifecycle", data, playerIndex: actingSeat ?? null },
-    cause: { kind: "lifecycle", data },
     actingSeat,
   });
 }
@@ -331,7 +337,6 @@ function buildPlan(
     envelope: Envelope;
     config: JsonObject;
     action: TransitionAction | null;
-    cause: TransitionCause;
     actingSeat?: number;
   },
 ): CommitPlan {
@@ -353,7 +358,7 @@ function buildPlan(
     pending: decision.pending,
     participantCount: roster.length,
     config: t.config,
-    cause: t.cause,
+    cause: causeOf(t.action),
     isReplay: false,
   }).filter((frame) => identified.has(frame.playerIndex));
 

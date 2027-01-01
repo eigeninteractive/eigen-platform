@@ -34,6 +34,7 @@ final class _PayloadClass extends _PayloadDeclaration {
     required this.name,
     required this.fields,
     required this.tag,
+    required this.preferences,
     required this.rejectUnknownFields,
     required this.minProperties,
     required this.maxProperties,
@@ -42,6 +43,7 @@ final class _PayloadClass extends _PayloadDeclaration {
   final String name;
   final List<_PayloadField> fields;
   final _VariantTag? tag;
+  final bool preferences;
   final bool rejectUnknownFields;
   final int? minProperties;
   final int? maxProperties;
@@ -114,6 +116,17 @@ final class _PayloadEmitter {
         )
         ..body.addAll([
           ..._runtimeHelpers,
+          if (declarations.whereType<_PayloadClass>().any((c) => c.preferences))
+            _helper(
+              name: '_withDefault',
+              returns: 'T',
+              typeParameters: ['T'],
+              parameters: [
+                ('T Function()', 'read'),
+                ('T Function()', 'fallback'),
+              ],
+              body: 'try { return read(); } on FormatException { return fallback(); }',
+            ),
           for (final declaration in declarations) ...[
             if (declaration is _PayloadRulesBase)
               TypeDef(
@@ -264,6 +277,16 @@ final class _PayloadEmitter {
           _fromJsonConstructor(declaration),
         ])
         ..fields.addAll([
+          if (declaration.preferences)
+            Field(
+              (f) => f
+                ..name = 'store'
+                ..static = true
+                ..modifier = FieldModifier.final$
+                ..assignment = Code(
+                  'GamePreferences<${declaration.name}>(${declaration.name}.fromJson, (value) => value.toJson())',
+                ),
+            ),
           for (final field in declaration.fields)
             Field(
               (builder) => builder
@@ -273,6 +296,25 @@ final class _PayloadEmitter {
             ),
         ])
         ..methods.addAll([
+          if (declaration.preferences)
+            Method(
+              (m) => m
+                ..name = 'copyWith'
+                ..returns = refer(declaration.name)
+                ..optionalParameters.addAll([
+                  for (final field in declaration.fields)
+                    Parameter(
+                      (p) => p
+                        ..name = field.name
+                        ..named = true
+                        ..type = refer('${field.type.dart}?'),
+                    ),
+                ])
+                ..lambda = true
+                ..body = Code(
+                  '${declaration.name}(${declaration.fields.map((f) => "${f.name}: ${f.name} ?? this.${f.name},").join()})',
+                ),
+            ),
           _toJsonMethod(declaration),
           _equalityMethod(declaration),
           _hashCodeMethod(declaration),

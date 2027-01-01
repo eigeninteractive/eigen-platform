@@ -258,3 +258,13 @@ class CommerceDeliveries extends Table {
   @override
   Set<Column<Object>> get primaryKey => {accountId, provider, deliveryId};
 }
+
+/// A server snapshot and only those fields the player has edited since sync.
+@DataClassName('PreferenceRow')
+class AccountPreferences extends Table {
+  TextColumn get accountId => text()();
+  TextColumn get snapshot => text().map(const JsonObjectConverter())();
+  TextColumn get pending => text().map(const JsonObjectConverter())();
+  @override
+  Set<Column<Object>> get primaryKey => {accountId};
+}

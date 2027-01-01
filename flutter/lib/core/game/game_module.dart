@@ -38,12 +38,14 @@ enum ActionSubmitResult {
 /// generated context alias for the board and any child widgets.
 class GameContentContext<TObs, TAction, TConfig> {
   const GameContentContext({
+    required this.gameId,
     required this.config,
     required this.frame,
     required this.transition,
     required this.gameStatus,
     required this.outcomes,
     required this.actionPending,
+    this.readOnly = false,
     required this._onAction,
     required this.onInvalidAction,
     required this.playersContext,
@@ -51,6 +53,9 @@ class GameContentContext<TObs, TAction, TConfig> {
   });
 
   final Future<ActionSubmitResult> Function(TAction) _onAction;
+
+  /// Identifies the same match in live play and replay.
+  final String gameId;
 
   /// The game's parsed config ([GameRules.parseConfig] of `games.config`),
   /// immutable for the whole game.
@@ -80,6 +85,10 @@ class GameContentContext<TObs, TAction, TConfig> {
   /// True while a submitted action awaits its confirming observation. Disable
   /// input on this to prevent double-submission.
   final bool actionPending;
+
+  /// True when the live session is available for inspection only, such as
+  /// an online game opened from the offline cache. No submission is implied.
+  final bool readOnly;
 
   /// Submits a typed action through the selected version’s codec.
   /// Rejects input locally when [canAct] is false. The game decides legality.
@@ -117,6 +126,7 @@ class GameContentContext<TObs, TAction, TConfig> {
     return seat != null &&
         !isReplay &&
         gameStatus == GameStatus.active &&
+        !readOnly &&
         !actionPending &&
         (frame.canReact || frame.pendingPlayers.contains(seat));
   }
@@ -307,6 +317,7 @@ abstract class GameRules<TObs, TAction, TConfig> {
   /// The current and previous frames must have been decoded by this unit.
   @nonVirtual
   Widget render({
+    required String gameId,
     required TConfig config,
     required GameFrame<TObs> frame,
     required GameFrame<TObs>? previous,
@@ -314,6 +325,7 @@ abstract class GameRules<TObs, TAction, TConfig> {
     required List<Outcome> outcomes,
     required PlayersContext playersContext,
     required bool actionPending,
+    bool readOnly = false,
     required Future<ActionSubmitResult> Function(Map<String, dynamic>) submit,
     required VoidCallback onInvalidAction,
     bool isReplay = false,
@@ -327,7 +339,9 @@ abstract class GameRules<TObs, TAction, TConfig> {
       gameStatus: gameStatus,
       outcomes: outcomes,
       playersContext: playersContext,
+      gameId: gameId,
       actionPending: actionPending,
+      readOnly: readOnly,
       onAction: (action) => submit(serializeAction(action)),
       onInvalidAction: onInvalidAction,
       isReplay: isReplay,
@@ -473,6 +487,10 @@ abstract class GameModule {
   Widget? buildCreationConfig({
     required ValueChanged<Map<String, dynamic>> onChanged,
   }) => null;
+
+  /// Optional account settings content. The shell supplies the section,
+  /// card and scrolling. Reuse this widget for in-game shortcuts.
+  Widget? buildSettings(BuildContext context) => null;
 
   /// Game-supplied rules / how-to-play content for the About page.
   ///

@@ -40,6 +40,7 @@ export 'composition.dart' show EigenFlutterScope;
 export 'core/config/app_config.dart'
     show AppConfig, Branding, EngineConfig, ReplicaConfig, appConfigProvider;
 export 'core/game/game_module.dart';
+export 'core/game/game_preferences.dart';
 export 'features/auth/domain/auth_gateway.dart';
 export 'features/auth/domain/auth_user.dart';
 export 'features/commerce/data/commerce_service.dart';

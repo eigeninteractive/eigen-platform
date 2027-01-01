@@ -26,6 +26,7 @@ class _SyncServer implements HttpClientAdapter {
   final floors = <String?>[];
 
   bool offline = false;
+  final writes = <Map<String, dynamic>>[];
 
   Future<void>? hold;
 
@@ -44,6 +45,16 @@ class _SyncServer implements HttpClientAdapter {
       );
     }
     final path = options.path;
+    if (path == '/api/engine/me/preferences') {
+      expect(options.headers['X-Eigen-Player'], me);
+      writes.add(
+        jsonDecode(utf8.decode(await requestStream!.expand((v) => v).toList()))
+            as Map<String, dynamic>,
+      );
+      return _json({
+        'preferences': {'hint': false, 'size': 5},
+      });
+    }
     if (path == '/api/engine/me/sync') {
       final after = options.queryParameters['finishedAfter'];
       cursors.add(after == null ? null : int.parse('$after'));
@@ -123,6 +134,37 @@ _build({ReplicaDatabase? database, SyncLock? lock}) {
 }
 
 void main() {
+  test('offline changes overlay remote settings and flush independently on reconnect', () async {
+    final h = _build();
+    addTearDown(h.db.close);
+    await h.replica.editPreferences({'hint': false});
+    h.server.offline = true;
+    await expectLater(h.pass.flushPreferences(), throwsA(isA<Exception>()));
+    h.server.offline = false;
+    h.server.syncs.add({
+      ...syncJson(),
+      'preferences': {'hint': true, 'size': 4},
+    });
+    expect((await h.pass.run())?.error, isNull);
+    expect(h.server.writes, [
+      {
+        'changes': {'hint': false},
+      },
+    ]);
+    expect(await h.replica.watchPreferences().first, {
+      'hint': false,
+      'size': 5,
+    });
+    expect(await AccountReplica(h.db, them).watchPreferences().first, isEmpty);
+    expect(await h.replica.pendingPreferences(), isEmpty);
+    await h.replica.editPreferences({'hint': true});
+    final sent = await h.replica.pendingPreferences();
+    await h.replica.editPreferences({'hint': false});
+    await h.replica.acceptPreferences(sent, sent);
+    expect(await h.replica.pendingPreferences(), {'hint': false});
+    await h.replica.deleteAll();
+    expect(await h.replica.watchPreferences().first, isEmpty);
+  });
   test(
     'a first pass asks for everything, and the next asks after its cursor',
     () async {

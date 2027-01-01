@@ -212,7 +212,11 @@ class _Reveal extends StatelessWidget {
   Widget build(BuildContext context) {
     final last = round;
     if (last == null) {
-      return const Center(child: Text('Throw when ready.'));
+      return RpsPreferences.store.build(
+        (context, prefs, _) => prefs.showHint
+            ? const Center(child: Text('Throw when ready.'))
+            : const SizedBox.shrink(),
+      );
     }
     final theme = Theme.of(context);
     return Center(

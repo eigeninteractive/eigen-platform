@@ -1,0 +1,67 @@
+---
+id: update-preferences
+title: "updatePreferences"
+description: "updatePreferences"
+sidebar_label: "updatePreferences"
+hide_title: true
+hide_table_of_contents: true
+api: {"operationId":"updatePreferences","tags":["Me"],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"changes":{"type":"object"}},"required":["changes"],"title":"PreferenceUpdate"}}}},"responses":{"200":{"description":"Current settings after merging valid fields. Obsolete and invalid values are ignored.","content":{"application/json":{"schema":{"type":"object","properties":{"preferences":{"type":"object"}},"required":["preferences"],"title":"PreferenceSnapshot"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"type":"object","properties":{"error":{"type":"string"},"code":{"type":"string","enum":["notActive","notReady","expired","notPending","stateUpdated","invalidPayload","illegalMove","unknownGame","notJoinable","gameFull","alreadyJoined","notParticipant","notCreator","creatorCannotLeave","clientUpdateRequired","serverUpdateRequired","usernameInvalid","usernameTaken","friendsOnly","registrationRequired","capabilityRequired","contentRequired","commercialLimitReached","creationConflict","purchasePending","purchaseConflict","imageTooLarge","unsupportedImageType","rateLimited","invalidCursor","localOnly","notLocalBot"],"description":"A stable machine code identifying why a request failed.","title":"ErrorCode"}},"required":["error"],"title":"ErrorResponse"}}}},"401":{"description":"Missing or invalid token","content":{"application/json":{"schema":{"type":"object","properties":{"error":{"type":"string"},"code":{"type":"string","enum":["notActive","notReady","expired","notPending","stateUpdated","invalidPayload","illegalMove","unknownGame","notJoinable","gameFull","alreadyJoined","notParticipant","notCreator","creatorCannotLeave","clientUpdateRequired","serverUpdateRequired","usernameInvalid","usernameTaken","friendsOnly","registrationRequired","capabilityRequired","contentRequired","commercialLimitReached","creationConflict","purchasePending","purchaseConflict","imageTooLarge","unsupportedImageType","rateLimited","invalidCursor","localOnly","notLocalBot"],"description":"A stable machine code identifying why a request failed.","title":"ErrorCode"}},"required":["error"],"title":"ErrorResponse"}}}}},"description":"updatePreferences","method":"post","path":"/api/engine/me/preferences","security":[{"session":[]},{"browser":[]}],"securitySchemes":{"session":{"type":"http","scheme":"bearer","description":"Better Auth session for native clients."},"browser":{"type":"apiKey","in":"cookie","name":"__Host-eigen_session","description":"Secure HttpOnly session cookie."},"botHmac":{"type":"apiKey","in":"header","name":"Eigen-Signature","description":"An external bot's HMAC signature over the exact request body, bound to the `action` domain. Scheme `v1,<base64>`; the per-bot key is `HMAC(BOT_SIGNING_SECRET, botId)`. The engine signs wakes with the same header in the other direction."}},"jsonRequestBodyExample":{"changes":{}},"info":{"title":"EigenInteractive Engine API","version":"0.16.1","description":"The server-authoritative game engine API. Client routes (`/api/engine/*`) require a Better Auth session; the external-bot webhook (`/api/bot/action`) is HMAC-authenticated."},"postman":{"name":"update Preferences","description":{"type":"text/plain"},"url":{"path":["api","engine","me","preferences"],"host":["{{baseUrl}}"],"query":[],"variable":[]},"header":[{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],"method":"POST","body":{"mode":"raw","raw":"","options":{"raw":{"language":"json"}}}}}
+sidebar_class_name: "post api-method"
+info_path: docs/reference/http-api/eigeninteractive-engine-api
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"updatePreferences"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/api/engine/me/preferences"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+updatePreferences
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./update-preferences.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./update-preferences.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

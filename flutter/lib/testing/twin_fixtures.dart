@@ -452,6 +452,7 @@ final class TranscriptCase extends TwinFixtureCase {
     required this.config,
     required this.playerCount,
     required this.seed,
+    this.steps,
     required this.transitions,
     required this.expectedVersion,
     required this.expectedStatus,
@@ -462,6 +463,9 @@ final class TranscriptCase extends TwinFixtureCase {
   final int playerCount;
   final String seed;
   final List<TranscriptTransition> transitions;
+
+  /// Generated checkpoints for the opening and each committed transition.
+  final List<dynamic>? steps;
   final int expectedVersion;
 
   /// `active` or `finished`, as the fixture recorded it.
@@ -594,6 +598,7 @@ TranscriptCase _parseTranscriptCase(String where, Map<String, dynamic> map) {
     config: _object('$where.config', map['config']),
     playerCount: _int('$where.playerCount', map['playerCount']),
     seed: _string('$where.seed', map['seed']),
+    steps: _optional('$where.steps', map['steps'], _list),
     transitions: [
       for (final (index, raw) in _list(
         '$where.transitions',
@@ -845,7 +850,49 @@ List<String> _runTranscriptCase(
   if (result case LocalRejected(:final code, :final message)) {
     return ['the start transition was rejected ($code): $message'];
   }
+  // Recorded matches check hidden information at every position, even
+  // when a later reveal would make two divergent games end identically.
+  final steps = c.steps;
+  if (steps != null && steps.length != c.transitions.length + 1) {
+    return ['Expected one checkpoint per frame'];
+  }
+  String? checkPosition(LocalCommitPlan position) {
+    if (steps == null) return null;
+    final row = position.nextState;
+    final cause = causeOf(position.action, local);
+    final viewer = local.computeObservation(
+      state: local.parseState(row.state),
+      pending: row.pending,
+      playerIndex: null,
+      participantCount: c.playerCount,
+      config: local.parseConfig(c.config),
+      cause: local.retypeCause(cause),
+      isReplay: true,
+    );
+    final actual = {
+      'state': row.state,
+      'pending': row.pending,
+      'optional': row.optional,
+      'seats': [
+        for (final f in position.frames)
+          {'data': f.data, 'pendingPlayers': f.pendingPlayers},
+      ],
+      'viewer': {
+        'data': local.serializeObservation(viewer.data),
+        'pendingPlayers': viewer.pendingPlayers,
+      },
+    };
+    final expected = _object('steps[${row.version}]', steps[row.version]);
+    for (final entry in actual.entries) {
+      if (!jsonEquals(entry.value, expected[entry.key])) {
+        return 'Frame ${row.version}: ${entry.key} differs';
+      }
+    }
+    return null;
+  }
+
   var plan = result as LocalCommitPlan;
+  if (checkPosition(plan) case final error?) return [error];
   state = plan.nextState;
   meta = LocalGameMeta(
     status: GameStatus.active,
@@ -874,6 +921,7 @@ List<String> _runTranscriptCase(
       return ['transitions[$index] was rejected ($code): $message'];
     }
     plan = result as LocalCommitPlan;
+    if (checkPosition(plan) case final error?) return [error];
     state = plan.nextState;
     outcomes = plan.outcomes;
     if (outcomes != null) {

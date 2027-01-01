@@ -33,6 +33,7 @@ import {
   alarmForDeadline,
   assertHookPayload,
   type CommitPlan,
+  causeOf,
   commit,
   DEADLINE_GRACE_MS,
   deriveRng,
@@ -1206,7 +1207,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   }
 
   #viewFor(meta: MetaRow, roster: Seat[], row: TransitionRow, seat: number | null, isReplay: boolean): SeatView | null {
-    const cause = this.#causeOf(row.action);
+    const cause = causeOf(row.action);
     if (seat === null) {
       const rules = this.#rules(meta);
       const config = parseStoredPayload(rules.schemas.config, meta.config, "config", meta.schemaVersion);
@@ -1224,15 +1225,6 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     }
     const frame = this.#project(meta, roster, row.state, row.pending, cause, isReplay).find((f) => f.playerIndex === seat);
     return frame === undefined ? null : { data: frame.data, pendingPlayers: frame.pendingPlayers };
-  }
-
-  /** The game-hook cause vocabulary; the engine-owned ratings row has none. */
-  #causeOf(action: TransitionAction | null): TransitionCause {
-    if (action === null || action.kind === "ratings") return null;
-    if (action.kind === "game") {
-      return { kind: "game", data: action.data, playerIndex: action.playerIndex };
-    }
-    return { kind: "lifecycle", data: action.data };
   }
 
   #project(meta: MetaRow, roster: Seat[], state: JsonObject, pending: number[], cause: TransitionCause, isReplay: boolean): ObservationFrame[] {

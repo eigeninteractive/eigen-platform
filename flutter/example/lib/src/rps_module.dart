@@ -9,6 +9,7 @@ library;
 import 'package:eigen_flutter/eigen_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'v1/payloads.dart';
 import 'v1/rules.dart';
 
 /// Rock–Paper–Scissors.
@@ -28,6 +29,17 @@ class RpsModule extends GameModule {
   Widget? buildCreationConfig({
     required ValueChanged<Map<String, dynamic>> onChanged,
   }) => _TargetWinsPicker(onChanged: onChanged);
+
+  @override
+  Widget buildSettings(BuildContext context) => RpsPreferences.store.build(
+    (context, prefs, save) => SwitchListTile(
+      title: const Text('Show the opening hint'),
+      value: prefs.showHint,
+      onChanged: save == null
+          ? null
+          : (enabled) => save(prefs.copyWith(showHint: enabled)),
+    ),
+  );
 
   @override
   Widget buildRules(BuildContext context) {

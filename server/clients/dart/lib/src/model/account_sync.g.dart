@@ -28,6 +28,7 @@ AccountSync _$AccountSyncFromJson(Map<String, dynamic> json) =>
           'account',
           (v) => Profile.fromJson(v as Map<String, dynamic>),
         ),
+        preferences: $checkedConvert('preferences', (v) => v),
         ratings: $checkedConvert(
           'ratings',
           (v) => (v as List<dynamic>)
@@ -77,6 +78,7 @@ AccountSync _$AccountSyncFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$AccountSyncToJson(AccountSync instance) =>
     <String, dynamic>{
       'account': instance.account.toJson(),
+      'preferences': ?instance.preferences,
       'ratings': instance.ratings.map((e) => e.toJson()).toList(),
       'friends': instance.friends.map((e) => e.toJson()).toList(),
       'friendRequests': instance.friendRequests.map((e) => e.toJson()).toList(),

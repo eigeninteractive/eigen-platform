@@ -384,3 +384,16 @@ it("start delivered before join preserves the new player's seat", async () => {
   expect(roster.map((s) => s.userId).sort()).toEqual([a, b].sort());
   expect((await db.select().from(games).where(eq(games.id, gameId)).get())?.status).toBe("active");
 });
+
+it("keeps account preferences private and merges independent updates across devices", async () => {
+  const read = async (uid: string) => (await json<{ preferences: unknown }>(await api(uid, "GET", "/me/sync"))).preferences;
+  const send = async (changes: object) => json(await api("prefs", "POST", "/me/preferences", { changes }));
+  expect(await read("prefs")).toEqual({ arrows: true, scale: 1 });
+  await Promise.all([send({ arrows: false }), send({ scale: 3 })]);
+  expect(await send({ scale: 20, obsolete: true })).toEqual({ preferences: { arrows: false, scale: 3 } });
+  expect(await read("prefs")).toEqual({ arrows: false, scale: 3 });
+  await send({ arrows: true });
+  expect(await read("prefs")).toEqual({ arrows: true, scale: 3 });
+  expect(await read("another")).toEqual({ arrows: true, scale: 1 });
+  expect((await api("prefs", "POST", "/me/preferences", { changes: [] })).status).toBe(400);
+});

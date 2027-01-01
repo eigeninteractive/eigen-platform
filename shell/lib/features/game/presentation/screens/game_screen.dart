@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:eigen_shell/core/navigation/game_navigation.dart';
+
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:material_ui/material_ui.dart';
 import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
@@ -198,8 +200,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ),
             action: isTerminal
                 ? SnackBarAction(
-                    label: 'Back to Home',
-                    onPressed: () => context.go('/home'),
+                    label: 'Back',
+                    onPressed: () => GoRouter.of(context).closeGame(),
                   )
                 : SnackBarAction(label: 'Retry', onPressed: _invalidateStreams),
             duration: const Duration(seconds: 10),
@@ -499,6 +501,14 @@ class _GameBody extends StatelessWidget {
         return CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
+            SliverToBoxAdapter(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: BackButton(
+                  onPressed: () => GoRouter.of(context).closeGame(),
+                ),
+              ),
+            ),
             SliverFillRemaining(
               hasScrollBody: false,
               child: _PreGameContent(

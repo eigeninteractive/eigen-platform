@@ -320,6 +320,7 @@ function browserCors(ctx: RouteContext): MiddlewareHandler<AppEnv> {
 export function buildApp(ctx: RouteContext) {
   const engine = newOpenApiApp();
   engine.onError(errorHandler);
+  engine.use("/me/preferences", gameBodyLimit);
   engine.use("/games", gameBodyLimit);
   engine.use("/games/*", gameBodyLimit);
   engine.use("/commerce", commerceBodyLimit);

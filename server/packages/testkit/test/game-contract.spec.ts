@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import type { GameModule } from "@eigeninteractive/rules";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { buildGameContract, checkGameContract, emitGameContract } from "../src/game-contract.js";
 
 /** A minimal portable payload schema. `input` deliberately differs — it omits
@@ -145,4 +146,11 @@ describe("buildGameContract", () => {
     writeFileSync(output, "{}\n");
     expect(() => checkGameContract(options)).toThrow("is stale; run eigen-contract");
   });
+});
+
+it("emits preferences once and rejects unusable defaults", () => {
+  const build = (preferences: GameModule["preferences"]) => buildGameContract({ game: "Example", gameModule: { preferences, versions: { 1: rules, 2: rules } } as unknown as GameModule });
+  expect(build(z.object({ hint: z.boolean().default(true), style: z.enum(["a", "b"]).default("b") })).preferences?.defaults).toEqual({ hint: true, style: "b" });
+  expect(() => build(z.object({ hint: z.boolean() }))).toThrow(/default/);
+  expect(() => build(z.object({ size: z.int().min(1).default(0) }))).toThrow(/default/);
 });

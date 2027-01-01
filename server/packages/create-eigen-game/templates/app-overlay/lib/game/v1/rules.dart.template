@@ -60,6 +60,10 @@ class _CounterBoard extends StatelessWidget {
     final observation = context.frame.observation;
     final config = context.config;
     final seat = context.mySeat.indexOrNull;
+    // A replay supplies outcomes only at its final position.
+    final outcome = context.outcomes
+        .where((entry) => entry.playerIndex == seat)
+        .firstOrNull;
     final action = ExampleGameV1Action(amount: 1);
     final canAct =
         seat != null &&
@@ -81,10 +85,18 @@ class _CounterBoard extends StatelessWidget {
             style: Theme.of(buildContext).textTheme.displayMediumEmphasized,
           ),
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: canAct ? () => context.onAction(action) : null,
-            child: const Text('Add one'),
-          ),
+          if (outcome != null)
+            Text(switch (outcome.result) {
+              OutcomeResultEnum.win => 'You won',
+              OutcomeResultEnum.loss => 'You lost',
+              OutcomeResultEnum.draw => 'Draw',
+              _ => 'Game over',
+            })
+          else if (!context.isReplay)
+            FilledButton(
+              onPressed: canAct ? () => context.onAction(action) : null,
+              child: const Text('Add one'),
+            ),
         ],
       ),
     );

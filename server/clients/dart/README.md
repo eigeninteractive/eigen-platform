@@ -112,6 +112,7 @@ Class | Method | HTTP request | Description
 [*MeApi*](doc/MeApi.md) | [**syncAccount**](doc/MeApi.md#syncaccount) | **GET** /api/engine/me/sync | 
 [*MeApi*](doc/MeApi.md) | [**unregisterDevice**](doc/MeApi.md#unregisterdevice) | **DELETE** /api/engine/me/devices/{fid} | 
 [*MeApi*](doc/MeApi.md) | [**updateDisplayName**](doc/MeApi.md#updatedisplayname) | **PUT** /api/engine/me/display-name | 
+[*MeApi*](doc/MeApi.md) | [**updatePreferences**](doc/MeApi.md#updatepreferences) | **POST** /api/engine/me/preferences | 
 [*MeApi*](doc/MeApi.md) | [**updateUsername**](doc/MeApi.md#updateusername) | **PUT** /api/engine/me/username | 
 [*PlayersApi*](doc/PlayersApi.md) | [**getPlayerGames**](doc/PlayersApi.md#getplayergames) | **GET** /api/engine/players/{playerId}/games | 
 [*PlayersApi*](doc/PlayersApi.md) | [**getPlayerRatings**](doc/PlayersApi.md#getplayerratings) | **GET** /api/engine/players/{playerId}/ratings | 
@@ -185,6 +186,8 @@ Class | Method | HTTP request | Description
  - [Player](doc/Player.md)
  - [PlayerGames](doc/PlayerGames.md)
  - [Players](doc/Players.md)
+ - [PreferenceSnapshot](doc/PreferenceSnapshot.md)
+ - [PreferenceUpdate](doc/PreferenceUpdate.md)
  - [Profile](doc/Profile.md)
  - [Rating](doc/Rating.md)
  - [RatingDelta](doc/RatingDelta.md)

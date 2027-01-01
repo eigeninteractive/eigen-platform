@@ -40,6 +40,7 @@ export const users = snakeCase.table(
     email: text().unique(),
     displayName: text().notNull(),
     avatarUrl: text(),
+    preferences: text({ mode: "json" }).$type<JsonObject>().notNull().default(sql`'{}'`),
     isAnonymous: integer({ mode: "boolean" }).notNull(),
     createdAt: integer().notNull(),
     updatedAt: integer().notNull(),

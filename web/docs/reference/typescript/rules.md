@@ -566,13 +566,24 @@ branches on version.
 
 #### Properties
 
+##### preferences?
+
+```ts
+preferences?: GamePayloadSchema<JsonObject>;
+```
+
+Defined in: [server/packages/rules/src/contract.ts:437](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L437)
+
+Optional account-wide UI settings. Use a flat object of independent,
+non-null scalar fields, each with a constant default. Outside rule versions.
+
 ##### versions
 
 ```ts
 versions: Record<number, AnyGameRules>;
 ```
 
-Defined in: [server/packages/rules/src/contract.ts:443](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L443)
+Defined in: [server/packages/rules/src/contract.ts:446](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L446)
 
 The [GameRules](#gamerules) units keyed by `schemaVersion`: exactly the
 contiguous prefix `1..latest` this build ships. New games always use the

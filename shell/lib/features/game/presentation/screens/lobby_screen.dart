@@ -2,6 +2,7 @@ import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
 import 'package:eigen_shell/core/updates/required_update_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:eigen_shell/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:eigen_flutter/shell_support.dart';
@@ -385,10 +386,7 @@ class _GameCardState extends ConsumerState<_GameCard> {
     }
 
     final openGame = canNavigate
-        ? () => context.pushNamed(
-            'game',
-            pathParameters: {'gameId': widget.game.id},
-          )
+        ? () => GoRouter.of(context).openGame(widget.game.id)
         : null;
     final leading = avatars.isNotEmpty
         ? OverlappingAvatars(players: avatars, radius: 18)
@@ -520,10 +518,7 @@ class _GameCardState extends ConsumerState<_GameCard> {
           );
       if (!mounted) return;
       setState(() => _isLoading = false);
-      await context.pushNamed(
-        'game',
-        pathParameters: {'gameId': widget.game.id},
-      );
+      await GoRouter.of(context).openGame(widget.game.id);
       if (mounted) widget.onJoined();
     } catch (e) {
       if (!mounted) return;

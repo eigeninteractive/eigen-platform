@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { deriveRng } from "@eigeninteractive/kernel";
 import type { ApplyActionArgs, ApplyLifecycleArgs, ComputeObservationArgs, GameRules, InitialStateArgs, JsonObject, OutcomeEntry } from "@eigeninteractive/rules";
 import { describe, expect, it } from "vitest";
-import { evaluateTwinCase, parseTwinFixtureFile, rngFixtureCase, type TwinFixtureCase, writeRngFixture } from "../src/twin-fixtures.js";
+import { evaluateTwinCase, parseTwinFixtureFile, rngFixtureCase, type TwinFixtureCase, writeTwinFixture } from "../src/twin-fixtures.js";
 
 /** A permissive Standard Schema: these tests are about the runner, not about
  * any validation library. One exception below carries a real predicate, so a
@@ -289,10 +289,10 @@ describe("rng cases", () => {
     const path = resolve(root, "v3", "rng.json");
     const cases = [rngFixtureCase({ name: "version 0", seed: "s", version: 0, count: 2 })];
 
-    expect(() => writeRngFixture(resolve(root, "rng.json"), cases)).toThrow(/must be written into a v<N>\/ directory/);
+    expect(() => writeTwinFixture(resolve(root, "rng.json"), cases)).toThrow(/must be written into a v<N>\/ directory/);
 
     mkdirSync(resolve(root, "v3"));
-    writeRngFixture(path, cases);
+    writeTwinFixture(path, cases);
 
     const written = parseTwinFixtureFile(path, JSON.parse(readFileSync(path, "utf8")));
     expect(written.schemaVersion).toBe(3);
