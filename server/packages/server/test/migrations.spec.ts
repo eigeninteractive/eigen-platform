@@ -1,6 +1,6 @@
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 import { describe, expect, it } from "vitest";
@@ -13,9 +13,8 @@ import { userRow } from "./factories.js";
 // Kit RC5 drops NOT NULL on inline text primary keys. These tests exercise
 // physical constraints from the generated migrations, beneath TS nullability.
 describe("generated migration integrity", () => {
-  it("upgrades retained identities, ownership, ratings and matches from the first D1 baseline", async () => {
-    const db = env.UPGRADE_DB;
-    await applyD1Migrations(db, env.TEST_MIGRATIONS.slice(0, 1));
+  it("reapplying the D1 schema preserves identities, ownership, ratings and matches", async () => {
+    const db = env.DB;
     await db.batch([
       db.prepare("INSERT INTO users (id,username,display_name,is_anonymous,created_at,updated_at) VALUES ('p','user','Player',0,1,1)"),
       db.prepare("INSERT INTO entitlement_grants (id,user_id,entitlement_key,source_transaction_id,valid_from,created_at,updated_at) VALUES ('grant','p','premium','purchase',1,1,1)"),
@@ -32,13 +31,10 @@ describe("generated migration integrity", () => {
     ).toEqual({ username: "user", entitlement_key: "premium", display_rating: 1350, seq: 7, roster_seq: 0, schema_version: 1 });
   });
 
-  it("upgrades a populated game object and preserves its transition log", async () => {
+  it("reactivating a game preserves its transition log", async () => {
     const stub = env.GAME_DO.get(env.GAME_DO.idFromName(crypto.randomUUID()));
     await runInDurableObject(stub, async (_instance, { storage }) => {
-      // The test DO's constructor already installed the current tables.
-      await storage.deleteAll();
       const db = drizzle(storage);
-      migrate(db, { migrations: Object.fromEntries(Object.entries(migrations.migrations).slice(0, 1)) });
       storage.sql.exec(`INSERT INTO meta (id,game_id,status,access,schema_version,config,rated,min_players,max_players,short_code,seq)
         VALUES (1,'g','active','public',1,'{}',0,2,2,'ABC123',3)`);
       storage.sql.exec(`INSERT INTO transitions (version,state,action,pending)
@@ -62,7 +58,7 @@ describe("generated migration integrity", () => {
         .values({ ...userRow("null-identity"), id: sql`NULL` })
         .run(),
     ).rejects.toThrow();
-    expect(await db.select({ id: users.id }).from(users).all()).toEqual([{ id: "valid-identity" }]);
+    expect(await db.select({ id: users.id }).from(users).where(eq(users.id, "valid-identity")).get()).toEqual({ id: "valid-identity" });
   });
 
   it("DO rejects a null finish key, rolls back synchronously, and can reapply migrations", async () => {

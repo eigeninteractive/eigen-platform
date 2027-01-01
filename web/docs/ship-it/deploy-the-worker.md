@@ -58,6 +58,16 @@ messaging credentials only when enabling FCM. The generated game trusts
 `WEB_APP_ORIGIN` for browser requests and sockets. The `clientOrigins`
 option may explicitly replace this list.
 
+:::warning[Development baseline reset]
+
+This pre-1.0 line starts with a fresh D1 database, game namespace and
+device replica. Use a separate development environment and a new browser
+profile or emulator. Keep old profiles until you have finished testing
+their unsynced games with the matching build. Never apply this baseline to
+a populated deployment. No data is copied or deleted automatically.
+
+:::
+
 You do **not** write D1 migrations. The engine owns its schema and ships them;
 you apply them at deploy using the engine's `migrations_dir` and
 `migrations_pattern` in the D1 binding. The per-game Durable Object schema self-applies. If you

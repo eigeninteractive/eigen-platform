@@ -1,4 +1,8 @@
 # Changelog
+## [Unreleased]
+### Changed
+- BREAKING: Start with a single replica schema. Use a fresh development profile when adopting this build.
+
 ## [0.12.1] - 2027-01-01
 ### Added
 - Cache account preferences, queue offline changes and merge edits per field during sync.
@@ -94,6 +98,7 @@ by a later active snapshot.
 ## [0.1.0] - 2026-08-21
 - Initial pure Dart client and domain package.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.1...HEAD
 [0.12.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.0...eigen_client-v0.12.1
 [0.12.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.1...eigen_client-v0.12.0
 [0.11.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.0...eigen_client-v0.11.1

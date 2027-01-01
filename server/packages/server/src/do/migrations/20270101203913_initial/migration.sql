@@ -26,6 +26,7 @@ CREATE TABLE `meta` (
 	`short_code` text NOT NULL,
 	`outcomes` text,
 	`seq` integer NOT NULL,
+	`activity_at` integer DEFAULT 0 NOT NULL,
 	CONSTRAINT "meta_origin_valid" CHECK("origin" IN ('online', 'local'))
 );
 --> statement-breakpoint
@@ -47,6 +48,8 @@ CREATE TABLE `transitions` (
 	`state` text NOT NULL,
 	`action` text,
 	`pending` text NOT NULL,
+	`optional` text DEFAULT '[]' NOT NULL,
+	`decision_version` integer DEFAULT 0 NOT NULL,
 	`deadline` integer,
 	`player_times` text,
 	`turn_started_at` integer

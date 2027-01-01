@@ -154,7 +154,8 @@ CREATE TABLE `games` (
 	`seq` integer DEFAULT 0 NOT NULL,
 	`finish_id` text,
 	`finished_at` integer,
-	`archived_at` integer,
+	`roster_seq` integer DEFAULT 0 NOT NULL,
+	`checked_at` integer,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	CONSTRAINT "games_origin_valid" CHECK("origin" IN ('online', 'local'))
@@ -217,9 +218,73 @@ CREATE TABLE `users` (
 	`email` text UNIQUE,
 	`display_name` text NOT NULL,
 	`avatar_url` text,
+	`preferences` text DEFAULT '{}' NOT NULL,
 	`is_anonymous` integer NOT NULL,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `auth_account` (
+	`id` text PRIMARY KEY NOT NULL,
+	`user_id` text NOT NULL,
+	`account_id` text NOT NULL,
+	`provider_id` text NOT NULL,
+	`access_token` text,
+	`refresh_token` text,
+	`id_token` text,
+	`access_token_expires_at` integer,
+	`refresh_token_expires_at` integer,
+	`scope` text,
+	`password` text,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	CONSTRAINT `fk_auth_account_user_id_auth_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `auth_user`(`id`) ON DELETE CASCADE
+);
+--> statement-breakpoint
+CREATE TABLE `auth_rate_limit` (
+	`id` text PRIMARY KEY NOT NULL,
+	`key` text NOT NULL UNIQUE,
+	`count` integer NOT NULL,
+	`last_request` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `auth_session` (
+	`id` text PRIMARY KEY NOT NULL,
+	`user_id` text NOT NULL,
+	`token` text NOT NULL UNIQUE,
+	`expires_at` integer NOT NULL,
+	`ip_address` text,
+	`user_agent` text,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	CONSTRAINT `fk_auth_session_user_id_auth_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `auth_user`(`id`) ON DELETE CASCADE
+);
+--> statement-breakpoint
+CREATE TABLE `auth_user` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL,
+	`email` text NOT NULL UNIQUE,
+	`email_verified` integer NOT NULL,
+	`image` text,
+	`is_anonymous` integer DEFAULT false,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `auth_verification` (
+	`id` text PRIMARY KEY NOT NULL,
+	`identifier` text NOT NULL UNIQUE,
+	`value` text NOT NULL,
+	`expires_at` integer NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `player_identity` (
+	`player_id` text PRIMARY KEY NOT NULL,
+	`user_id` text NOT NULL UNIQUE,
+	`deleting` integer DEFAULT false NOT NULL,
+	CONSTRAINT `fk_player_identity_user_id_auth_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `auth_user`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_capacity_slot` ON `commerce_capacity` (`user_id`,`metric`,`slot`);--> statement-breakpoint
@@ -258,4 +323,7 @@ CREATE UNIQUE INDEX `idx_rating_history_user_cas` ON `rating_history` (`user_id`
 CREATE UNIQUE INDEX `idx_rating_history_bot_cas` ON `rating_history` (`bot_id`,`pool`,`revision_before`) WHERE bot_id IS NOT NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_relationships_pair` ON `relationships` (`user_id1`,`user_id2`);--> statement-breakpoint
 CREATE INDEX `idx_relationships_user2` ON `relationships` (`user_id2`);--> statement-breakpoint
-CREATE INDEX `idx_users_username` ON `users` (`username`);
+CREATE INDEX `idx_users_username` ON `users` (`username`);--> statement-breakpoint
+CREATE UNIQUE INDEX `auth_provider_identity` ON `auth_account` (`provider_id`,`account_id`);--> statement-breakpoint
+CREATE INDEX `auth_account_owner` ON `auth_account` (`user_id`);--> statement-breakpoint
+CREATE INDEX `auth_session_owner` ON `auth_session` (`user_id`);

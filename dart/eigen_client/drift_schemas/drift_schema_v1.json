@@ -89,6 +89,61 @@
       "references": [],
       "type": "table",
       "data": {
+        "name": "account_preferences",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "account_id",
+            "getter_name": "accountId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "snapshot",
+            "getter_name": "snapshot",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const JsonObjectConverter()",
+              "dart_type_name": "Map<String, dynamic>"
+            }
+          },
+          {
+            "name": "pending",
+            "getter_name": "pending",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const JsonObjectConverter()",
+              "dart_type_name": "Map<String, dynamic>"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "account_id"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "references": [],
+      "type": "table",
+      "data": {
         "name": "players",
         "was_declared_in_moor": false,
         "columns": [
@@ -156,7 +211,7 @@
       }
     },
     {
-      "id": 2,
+      "id": 3,
       "references": [],
       "type": "table",
       "data": {
@@ -275,7 +330,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "references": [],
       "type": "table",
       "data": {
@@ -575,7 +630,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "references": [],
       "type": "table",
       "data": {
@@ -658,7 +713,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "references": [],
       "type": "table",
       "data": {
@@ -736,7 +791,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "references": [],
       "type": "table",
       "data": {
@@ -885,7 +940,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "references": [],
       "type": "table",
       "data": {
@@ -961,7 +1016,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "references": [],
       "type": "table",
       "data": {
@@ -1027,6 +1082,30 @@
             }
           },
           {
+            "name": "can_react",
+            "getter_name": "canReact",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"can_react\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"can_react\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "turn_started_at",
+            "getter_name": "turnStartedAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "deadline",
             "getter_name": "deadline",
             "moor_type": "int",
@@ -1090,7 +1169,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "references": [],
       "type": "table",
       "data": {
@@ -1176,7 +1255,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "references": [],
       "type": "table",
       "data": {
@@ -1254,6 +1333,20 @@
               "dart_expr": "const IntListConverter()",
               "dart_type_name": "List<int>"
             }
+          },
+          {
+            "name": "optional",
+            "getter_name": "optional",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'[]\\'')",
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const IntListConverter()",
+              "dart_type_name": "List<int>"
+            }
           }
         ],
         "is_virtual": false,
@@ -1267,7 +1360,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "references": [],
       "type": "table",
       "data": {
@@ -1356,13 +1449,13 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "references": [
-        3
+        4
       ],
       "type": "index",
       "data": {
-        "on": 3,
+        "on": 4,
         "name": "idx_games_account_status",
         "sql": null,
         "unique": false,
@@ -1386,6 +1479,15 @@
         {
           "dialect": "sqlite",
           "sql": "CREATE TABLE IF NOT EXISTS \"accounts\" (\"id\" TEXT NOT NULL, \"email\" TEXT NULL, \"created_at\" INTEGER NOT NULL, \"finished_cursor\" INTEGER NULL, \"history_floor\" TEXT NULL, \"last_synced_at\" INTEGER NULL, PRIMARY KEY (\"id\"));"
+        }
+      ]
+    },
+    {
+      "name": "account_preferences",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"account_preferences\" (\"account_id\" TEXT NOT NULL, \"snapshot\" TEXT NOT NULL, \"pending\" TEXT NOT NULL, PRIMARY KEY (\"account_id\"));"
         }
       ]
     },
@@ -1457,7 +1559,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"frames\" (\"account_id\" TEXT NOT NULL, \"game_id\" TEXT NOT NULL, \"version\" INTEGER NOT NULL, \"data\" TEXT NOT NULL, \"pending_players\" TEXT NOT NULL, \"deadline\" INTEGER NULL, \"player_times\" TEXT NULL, \"outcomes\" TEXT NULL, \"ratings\" TEXT NULL, PRIMARY KEY (\"account_id\", \"game_id\", \"version\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"frames\" (\"account_id\" TEXT NOT NULL, \"game_id\" TEXT NOT NULL, \"version\" INTEGER NOT NULL, \"data\" TEXT NOT NULL, \"pending_players\" TEXT NOT NULL, \"can_react\" INTEGER NOT NULL DEFAULT 0 CHECK (\"can_react\" IN (0, 1)), \"turn_started_at\" INTEGER NULL, \"deadline\" INTEGER NULL, \"player_times\" TEXT NULL, \"outcomes\" TEXT NULL, \"ratings\" TEXT NULL, PRIMARY KEY (\"account_id\", \"game_id\", \"version\"));"
         }
       ]
     },
@@ -1475,7 +1577,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"transitions\" (\"account_id\" TEXT NOT NULL, \"game_id\" TEXT NOT NULL, \"version\" INTEGER NOT NULL, \"state\" TEXT NOT NULL, \"action\" TEXT NULL, \"pending\" TEXT NOT NULL, PRIMARY KEY (\"account_id\", \"game_id\", \"version\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"transitions\" (\"account_id\" TEXT NOT NULL, \"game_id\" TEXT NOT NULL, \"version\" INTEGER NOT NULL, \"state\" TEXT NOT NULL, \"action\" TEXT NULL, \"pending\" TEXT NOT NULL, \"optional\" TEXT NOT NULL DEFAULT '[]', PRIMARY KEY (\"account_id\", \"game_id\", \"version\"));"
         }
       ]
     },
