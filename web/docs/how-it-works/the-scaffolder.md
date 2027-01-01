@@ -15,12 +15,12 @@ Use the [quickstart](../getting-started/quickstart.md) for the first run.
 `pnpm create eigen-game my-game` derives the display name `My Game`, Dart
 package `my_game` and type prefix `MyGame` from the lowercase kebab-case slug.
 
-| Choice                                                   | Flag                            | Interactive default                 |
-| -------------------------------------------------------- | ------------------------------- | ----------------------------------- |
-| Android organization                                     | `--org <reverse-domain>`        | `com.example`                       |
-| Initialize Git and commit                                | `--git`, `--no-git`             | Yes, outside an existing repository |
-| [Android release workflows](../ship-it/store-release.md) | `--workflows`, `--no-workflows` | No                                  |
-| Package manager                                          | `--package-manager npm\|pnpm`   | Inferred from npm or pnpm           |
+| Choice                                             | Flag                            | Interactive default                 |
+| -------------------------------------------------- | ------------------------------- | ----------------------------------- |
+| Android organization                               | `--org <reverse-domain>`        | `com.example`                       |
+| Initialize Git and commit                          | `--git`, `--no-git`             | Yes, outside an existing repository |
+| [Pull request checks](../ship-it/store-release.md) | `--workflows`, `--no-workflows` | No                                  |
+| Package manager                                    | `--package-manager npm\|pnpm`   | Inferred from npm or pnpm           |
 
 The organization is the prefix. With `--org dev.studio`, the Android
 `applicationId` is `dev.studio.my_game`. Choose carefully before the first Play upload.

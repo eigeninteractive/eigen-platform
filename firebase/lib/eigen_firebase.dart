@@ -9,8 +9,4 @@ library;
 export 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 export 'package:firebase_messaging/firebase_messaging.dart' show RemoteMessage;
 
-export 'src/firebase_adapter.dart'
-    show
-        FirebaseAdapterConfig,
-        FirebaseTelemetryPolicy,
-        initializeEigenFirebase;
+export 'src/firebase_adapter.dart' show FirebasePush, initializeEigenFirebase;

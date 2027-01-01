@@ -17,8 +17,13 @@ if (app.EMAIL_OTP_ENABLED !== Boolean(sender)) throw new Error("EMAIL_OTP_ENABLE
 if (sender && (!["resend", "ses"].includes(sender) || !from?.trim())) throw new Error("Configure Resend or SES and EMAIL_FROM.");
 if (sender === "ses" && !/^[a-z0-9-]+$/.test(region ?? "")) throw new Error("Configure AWS_REGION for SES.");
 
+if (app.FIREBASE_PUSH_ENABLED && (!worker.vars.FIREBASE_PROJECT_ID?.trim() || !app.FIREBASE_VAPID_KEY?.trim() || app.FIREBASE_VAPID_KEY.includes("REPLACE_ME"))) {
+  throw new Error("Configure FIREBASE_PROJECT_ID and FIREBASE_VAPID_KEY for web push.");
+}
+
 const secrets = JSON.parse(execFileSync("node_modules/.bin/wrangler", ["secret", "list", "--format", "json"], { cwd: "server", encoding: "utf8" }));
 const required = ["BETTER_AUTH_SECRET", "SOCKET_TICKET_SECRET"];
+if (app.FIREBASE_PUSH_ENABLED) required.push("FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY");
 if (google) required.push("GOOGLE_CLIENT_SECRET");
 if (sender === "resend") required.push("RESEND_API_KEY");
 if (sender === "ses") required.push("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY");

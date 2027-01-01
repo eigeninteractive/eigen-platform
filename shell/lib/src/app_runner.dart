@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/foundation.dart';
 import 'package:eigen_shell/features/auth/data/better_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +22,23 @@ SemanticsHandle? _webSemanticsHandle;
 /// An adapter initializes its SDK and returns only the provider overrides that
 /// connect it to the provider-neutral Flutter package.
 typedef EigenAdapterInitializer = Future<List<Override>> Function();
+
+/// Optional services must not prevent gameplay or session restoration.
+Future<List<Override>> initializeOptionalServices(
+  EigenAdapterInitializer initialize,
+) async {
+  try {
+    return await initialize();
+  } catch (error, stack) {
+    developer.log(
+      'Optional services unavailable',
+      name: 'eigen_shell',
+      error: error,
+      stackTrace: stack,
+    );
+    return const [];
+  }
+}
 
 /// Boots a whitelabel game app on the engine.
 ///
@@ -50,7 +69,8 @@ Future<void> runEigenShell({
     adapterOverrides = [
       authServiceProvider.overrideWithValue(auth),
       engineAccessTokenProvider.overrideWithValue(auth.accessToken),
-      ...?await initializeAdapter?.call(),
+      if (initializeAdapter != null)
+        ...await initializeOptionalServices(initializeAdapter),
     ];
   } catch (_) {
     // Do not leave a preserved native splash pinned over an initialization

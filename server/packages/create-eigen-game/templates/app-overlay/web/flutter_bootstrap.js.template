@@ -10,7 +10,6 @@ if ("serviceWorker" in navigator) {
       console.warn("App service worker registration failed", error);
     });
   }
-  // Optional push registration
 }
 
 // CanvasKit and the optional Firebase JS SDK load from Google's CDN, which the app's

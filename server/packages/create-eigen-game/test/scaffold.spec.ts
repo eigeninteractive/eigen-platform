@@ -879,6 +879,10 @@ describe("continuous integration", () => {
     // references no secrets at all.
     expect(checks).not.toContain("secrets.");
     expect(checks).toContain("npm install");
+    expect(existsSync(resolve(root, workflows[1]))).toBe(false);
+    expect(addContinuousIntegration({ directory: root, playRelease: true }).files).toEqual([workflows[1]]);
+    expect(readFileSync(resolve(root, workflows[0]), "utf8")).toBe(checks);
+    expect(() => addContinuousIntegration({ directory: root, playRelease: true })).toThrow(/refusing to overwrite/);
     const release = readFileSync(resolve(root, workflows[1]), "utf8");
     expect(release).toContain("uses: ./.github/workflows/checks.yml");
     expect(release).toContain("environment: play-store");
@@ -890,9 +894,10 @@ describe("continuous integration", () => {
     scaffoldGame({ directory: root, bootstrap: false, packageManager: "pnpm" });
     expect(existsSync(resolve(root, ".github"))).toBe(false);
 
+    expect(() => addContinuousIntegration({ directory: root, playRelease: true })).toThrow(/add workflows first/);
     const result = addContinuousIntegration({ directory: root });
 
-    expect(result.files).toEqual(workflows);
+    expect(result.files).toEqual([workflows[0]]);
     // Read back from the project rather than passed in: a project scaffolded
     // with pnpm must not silently gain npm workflows.
     expect(readFileSync(resolve(root, workflows[0]), "utf8")).toContain("pnpm install");

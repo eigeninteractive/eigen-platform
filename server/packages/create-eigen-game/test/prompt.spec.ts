@@ -108,11 +108,8 @@ describe("the yes/no questions", () => {
   it("defaults to no workflows, and says why", async () => {
     const { answer, drawn } = await drive(askForWorkflows, accept);
 
-    // Not an arbitrary default: `release.yml` needs an upload keystore and a
-    // Play service account, so taking it early means a red `main` from the
-    // first push.
     expect(answer).toBe(false);
-    expect(drawn).toContain("keystore");
+    expect(drawn).toContain("pull requests");
     expect(drawn).toContain("add workflows");
   });
 

@@ -12,7 +12,7 @@ import { summarise } from "./summary.js";
 const version = (JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")) as { version: string }).version;
 
 const help = `Usage: create-eigen-game <game-slug> [options]
-       create-eigen-game add workflows [directory] [options]
+       create-eigen-game add <workflows|play-release> [directory] [options]
 
 Creates one repository containing an EigenInteractive Cloudflare Worker and
 Flutter app, and commits it. The destination basename is the lowercase
@@ -29,12 +29,10 @@ Options:
                          plus the game name, as in com.example.my_game, and
                          Google Play makes it permanent at first upload
   --firebase-project <id>
-                         Enable optional Firebase push and telemetry
+                         Configure Firebase with services disabled
   --git, --no-git        Initialise a repository and commit the scaffold
   --workflows, --no-workflows
-                         Emit the GitHub Actions workflows. release.yml needs
-                         an upload keystore and a Play service account, so it
-                         fails on every push until both exist
+                         Add pull request checks without signing or uploads
   --package-manager <pm> npm or pnpm. Taken from the invoking package manager
                          when there is one, so this is for global installs
   -h, --help             Show this help
@@ -42,9 +40,10 @@ Options:
 
 Commands:
   add workflows [directory]
-                         Add the workflows to an existing project, for when
-                         you are ready to ship rather than at scaffold time.
-                         Defaults to the current directory.`;
+                         Add checks to an existing game.
+  add play-release [directory]
+                         Upload to Play internal testing on every main push.
+                         Requires checks, signing and Play credentials.`;
 
 normaliseTerminalWidth(process.stdout);
 
@@ -220,11 +219,7 @@ async function main(args: string[]): Promise<void> {
   const requestedManager = resolveManager(values["package-manager"]);
 
   if (positionals[0] === "add") {
-    // `ci` is the name this shipped under, and it is written into the README
-    // of every project already scaffolded. Those READMEs are on disk and are
-    // not going to be edited, so the old spelling keeps working; only the new
-    // one is documented.
-    if (positionals[1] !== "workflows" && positionals[1] !== "ci") {
+    if (positionals[1] !== "workflows" && positionals[1] !== "play-release") {
       throw new Error(`unknown subcommand: add ${positionals[1] ?? ""}\n\n${help}`.trim());
     }
     if (positionals.length > 3) {
@@ -232,6 +227,7 @@ async function main(args: string[]): Promise<void> {
     }
     const result = addContinuousIntegration({
       directory: positionals[2] ?? process.cwd(),
+      playRelease: positionals[1] === "play-release",
       packageManager: requestedManager,
     });
     console.log(`Added ${result.files.join(" and ")} in ${result.root}`);

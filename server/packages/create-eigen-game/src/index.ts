@@ -96,11 +96,7 @@ export interface ScaffoldOptions {
    * halves of the combined project.
    */
   bootstrap?: boolean;
-  /**
-   * Emit the GitHub Actions workflows. Off by default; see the call site for
-   * why, and `addContinuousIntegration` for adding them to an existing
-   * project later.
-   */
+  /** Include pull request checks. */
   ci?: boolean;
   /**
    * Initialise a repository and commit the scaffold. Defaults to `bootstrap`,
@@ -501,15 +497,18 @@ export interface AddContinuousIntegrationOptions {
   directory: string;
   /** Overrides the manager recorded in the project's own package.json. */
   packageManager?: PackageManager;
+  playRelease?: boolean;
 }
 
-/**
- * Adds the GitHub Actions workflows to an existing generated project.
- *
- * The companion to `ci: false`: a game can be built and played locally for as
- * long as its author likes, then gain the same PR gate and signed release
- * pipeline a `--ci` scaffold would have produced.
- */
+function writeWorkflow(root: string, file: string, manager: PackageManager) {
+  const directory = ".github/workflows";
+  const template = readFileSync(resolve(templatesRoot, "ci", directory, `${file}.template`), "utf8");
+  mkdirSync(resolve(root, directory), { recursive: true });
+  const path = `${directory}/${file}`;
+  writeFileSync(resolve(root, path), template.replaceAll("{{PACKAGE_MANAGER}}", manager), { flag: "wx" });
+  return path;
+}
+
 export function addContinuousIntegration(options: AddContinuousIntegrationOptions): { root: string; files: string[] } {
   const root = resolve(options.directory);
   const manifestPath = resolve(root, "package.json");
@@ -518,10 +517,8 @@ export function addContinuousIntegration(options: AddContinuousIntegrationOption
   }
 
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-    name?: string;
     scripts?: Record<string, string>;
   };
-  const name = gameSlug(manifest.name ?? basename(root));
 
   // The generated `contract` script embeds the manager the project was
   // scaffolded with (`cd server && pnpm run contract && …`), which is a more
@@ -530,20 +527,13 @@ export function addContinuousIntegration(options: AddContinuousIntegrationOption
   const recorded = manifest.scripts?.contract?.includes("pnpm ") ? "pnpm" : manifest.scripts?.contract?.includes("npm ") ? "npm" : undefined;
   const manager = options.packageManager ?? recorded ?? detectPackageManager() ?? "pnpm";
 
-  // Only `{{PACKAGE_MANAGER}}` appears in these templates, but the real
-  // package id is read back rather than reconstructed, so a project scaffolded
-  // under a different `--org` cannot be silently rewritten to `com.example`.
-  const appfile = resolve(root, "app/fastlane/Appfile");
-  const packageId = existsSync(appfile) ? (/package_name\("([^"]+)"\)/.exec(readFileSync(appfile, "utf8"))?.[1] ?? `com.example.${dartName(name)}`) : `com.example.${dartName(name)}`;
-
+  const file = options.playRelease ? "release.yml" : "checks.yml";
   const workflows = resolve(root, ".github/workflows");
-  const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => f === "checks.yml" || f === "release.yml") : [];
-  if (existing.length > 0) {
-    throw new Error(`refusing to overwrite existing workflows: ${existing.join(", ")}`);
+  if (existsSync(resolve(workflows, file))) throw new Error(`refusing to overwrite existing workflow: ${file}`);
+  if (options.playRelease && !existsSync(resolve(workflows, "checks.yml"))) {
+    throw new Error("Run add workflows first. Play uploads call .github/workflows/checks.yml.");
   }
-
-  renderTree(resolve(templatesRoot, "ci"), root, name, manager, packageId);
-  return { root, files: [".github/workflows/checks.yml", ".github/workflows/release.yml"] };
+  return { root, files: [writeWorkflow(root, file, manager)] };
 }
 
 /** Asks a command a question. `ok` is "ran and succeeded"; a tool that is not installed and one that fails are both `false`, because neither can be used. */
@@ -708,11 +698,7 @@ export function scaffoldGame(options: ScaffoldOptions): ScaffoldResult {
 
     renderTree(resolve(templatesRoot, "worker"), serverRoot, name, manager, packageId);
     renderTree(resolve(templatesRoot, "project"), stagingRoot, name, manager, packageId);
-    // Opt-in. release.yml wants an upload keystore and a Play service account
-    // that a brand-new project does not have, so generating it by default
-    // means a red X on main from the first push until someone sets both up.
-    // `create-eigen-game add ci` writes the same files whenever it is wanted.
-    if (options.ci) renderTree(resolve(templatesRoot, "ci"), stagingRoot, name, manager, packageId);
+    if (options.ci) writeWorkflow(stagingRoot, "checks.yml", manager);
 
     if (bootstrap) {
       reporter.step("Creating the Flutter app", () => {

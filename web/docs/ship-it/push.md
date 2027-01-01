@@ -10,7 +10,21 @@ description: Native notification channels, FID registration, safe category fallb
 Push and telemetry are optional. Install the Firebase and FlutterFire CLIs,
 sign in with `firebase login` and run `npm run firebase:configure` at the
 game root. The command installs the adapter and writes the optional
-initializer. Review the release telemetry policy before enabling collection.
+initializer. All three services start disabled. Set only the options you
+need in `app/app-config.json` and rebuild.
+
+| Option                         | Effect                                                      |
+| ------------------------------ | ----------------------------------------------------------- |
+| `FIREBASE_PUSH_ENABLED`        | Enables permission and delivery handling on Android and web |
+| `FIREBASE_ANALYTICS_ENABLED`   | Enables account and game events and route observations      |
+| `FIREBASE_CRASHLYTICS_ENABLED` | Enables native crash reports and fatal error hooks          |
+
+Build flags describe the app's choices. If players must consent, resolve
+that choice in `app/lib/optional_services.dart` before enabling collection.
+Android SDK overrides can persist across launches. Apply withdrawals through
+the SDK when consent changes. Check fresh installs and restarts on a device.
+A failed optional initializer leaves the default services in place. Check
+the `eigen_shell` and `eigen_firebase` logs if a service is unavailable.
 
 For browser push, put the public Web Push certificate key from Firebase
 Cloud Messaging settings in `app/app-config.json` as `FIREBASE_VAPID_KEY`.
@@ -67,7 +81,7 @@ the device rows server-side.
 
 The **background handler** must be a top-level `@pragma('vm:entry-point')`
 function that re-initialises Firebase and does nothing else; the OS renders the
-notification from the payload. It is passed into `initializeEigenFirebase` by the app,
+notification from the payload. It is supplied through `FirebasePush` by the app,
 because it needs the app's own `DefaultFirebaseOptions`. Web background delivery
 instead runs in `web/firebase-messaging-sw.js`; the Dart handler is not
 registered in a browser.

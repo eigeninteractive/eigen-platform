@@ -92,10 +92,6 @@ jobs:
           path: app/build/debug-info/android/
           retention-days: 30
 
-  # `environment: play-store` is not decoration: it is where a required
-  # reviewer would be attached if this ever wants one, matching how
-  # eigen-flutter's own release.yml gates its real pub.dev publish job with
-  # `environment: npm`.
   deploy:
     name: Deploy to Google Play
     needs: build

@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:eigen_firebase/src/analytics/firebase_analytics_service.dart';
 import 'package:eigen_firebase/src/notifications/firebase_notification_service.dart';
 import 'package:eigen_flutter/adapters.dart';
@@ -11,110 +13,114 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Public Firebase deployment values for one app.
+/// Push is opt-in. Web uses the public VAPID key and a service worker.
+/// Native delivery uses a top-level handler annotated with
+/// `@pragma('vm:entry-point')`.
 @immutable
-final class FirebaseAdapterConfig {
-  const FirebaseAdapterConfig({required this.vapidKey});
+final class FirebasePush {
+  const FirebasePush({required this.onBackgroundMessage, this.vapidKey = ''});
 
-  /// Public Web Push certificate key from Firebase Cloud Messaging.
+  final Future<void> Function(RemoteMessage) onBackgroundMessage;
   final String vapidKey;
 
-  /// Validates provider values for the current platform before startup.
   void validate({required bool isWeb}) {
-    final errors = <String>[];
-
-    if (isWeb && _isUnset(vapidKey)) {
-      errors.add('FIREBASE_VAPID_KEY is required for web');
+    if (isWeb && (vapidKey.trim().isEmpty || vapidKey.contains('REPLACE_ME'))) {
+      throw StateError('FIREBASE_VAPID_KEY is required for web push');
     }
-    if (errors.isEmpty) return;
-    throw StateError(
-      'Invalid Firebase adapter configuration:\n'
-      '${errors.map((error) => '- $error').join('\n')}',
-    );
   }
 }
 
-/// Explicit collection policy for Firebase telemetry.
-///
-/// Collection defaults to off. Choose [releaseOnly] at the app composition
-/// root when production telemetry is intended and covered by the app's privacy
-/// disclosures and consent model.
-@immutable
-final class FirebaseTelemetryPolicy {
-  const FirebaseTelemetryPolicy({
-    this.analyticsEnabled = false,
-    this.crashlyticsEnabled = false,
-  });
-
-  /// Enables both services only in a release build.
-  factory FirebaseTelemetryPolicy.releaseOnly() => FirebaseTelemetryPolicy(
-    analyticsEnabled: kReleaseMode,
-    crashlyticsEnabled: kReleaseMode,
-  );
-
-  /// Whether Firebase Analytics collection is enabled for this run.
-  final bool analyticsEnabled;
-
-  /// Whether Firebase Crashlytics collection and error hooks are enabled.
-  final bool crashlyticsEnabled;
-}
-
-/// Initializes Firebase and returns the Eigen provider overrides it supplies.
-///
-/// [onBackgroundMessage] must be a top-level or static function annotated with
-/// `@pragma('vm:entry-point')`; Firebase invokes it in a background isolate on
-/// native platforms. Web background delivery remains service-worker owned.
-///
-/// Call this after [WidgetsFlutterBinding.ensureInitialized], normally through
-/// `runEigenShell(initializeAdapter: ...)`. Embedding applications install the
-/// returned overrides on `EigenFlutterScope` themselves.
+/// Call from `runEigenShell(initializeAdapter: ...)` or after binding
+/// initialization when embedding. Choose each service independently after
+/// resolving consent. Disabled services leave Eigen's defaults in place.
 Future<List<Override>> initializeEigenFirebase({
   required FirebaseOptions firebaseOptions,
-  required FirebaseAdapterConfig firebase,
-  required Future<void> Function(RemoteMessage) onBackgroundMessage,
-  FirebaseTelemetryPolicy telemetry = const FirebaseTelemetryPolicy(),
+  FirebasePush? push,
+  bool analyticsEnabled = false,
+  bool crashlyticsEnabled = false,
 }) async {
-  firebase.validate(isWeb: kIsWeb);
+  if (kIsWeb && !analyticsEnabled && push == null) return const [];
   await Firebase.initializeApp(options: firebaseOptions);
-  await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(
-    telemetry.analyticsEnabled,
-  );
-  if (!kIsWeb) {
-    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-      telemetry.crashlyticsEnabled,
-    );
-    if (telemetry.crashlyticsEnabled) {
-      FlutterError.onError =
-          FirebaseCrashlytics.instance.recordFlutterFatalError;
-      PlatformDispatcher.instance.onError = (error, stack) {
-        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-        return true;
-      };
-    }
-    FirebaseMessaging.onBackgroundMessage(onBackgroundMessage);
-  }
+  final overrides = <Override>[];
 
-  final analytics = FirebaseAnalyticsService(FirebaseAnalytics.instance);
-  return [
-    analyticsServiceProvider.overrideWithValue(analytics),
-    navigationObserversProvider.overrideWithValue([
-      FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
-    ]),
-    notificationServiceProvider.overrideWith((ref) {
-      final activeGameId = ref.watch(activeGameIdResolverProvider);
-      return FirebaseNotificationService(
-        messaging: FirebaseMessaging.instance,
-        installations: FirebaseInstallations.instance,
-        installationRepository: ref.watch(deviceInstallationRepositoryProvider),
-        localNotifications: FlutterLocalNotificationsPlugin(),
-        preferences: SharedPreferencesAsync(),
-        currentUserId: () => ref.read(authServiceProvider).currentUser?.id,
-        activeGameId: activeGameId,
-        vapidKey: firebase.vapidKey,
+  // On Android the SDK remembers collection overrides across launches.
+  // On web, creating the Analytics instance can itself begin collection.
+  if (!kIsWeb || analyticsEnabled) {
+    try {
+      final analytics = FirebaseAnalytics.instance;
+      await analytics.setAnalyticsCollectionEnabled(analyticsEnabled);
+      if (analyticsEnabled) {
+        overrides.add(
+          analyticsServiceProvider.overrideWithValue(
+            FirebaseAnalyticsService(analytics),
+          ),
+        );
+        overrides.add(
+          navigationObserversProvider.overrideWithValue([
+            FirebaseAnalyticsObserver(analytics: analytics),
+          ]),
+        );
+      }
+    } catch (error, stack) {
+      developer.log(
+        'Analytics unavailable',
+        name: 'eigen_firebase',
+        error: error,
+        stackTrace: stack,
       );
-    }),
-  ];
+    }
+  }
+  if (!kIsWeb) {
+    try {
+      final crashes = FirebaseCrashlytics.instance;
+      await crashes.setCrashlyticsCollectionEnabled(crashlyticsEnabled);
+      if (crashlyticsEnabled) {
+        FlutterError.onError = crashes.recordFlutterFatalError;
+        PlatformDispatcher.instance.onError = (error, stack) {
+          crashes.recordError(error, stack, fatal: true);
+          return true;
+        };
+      }
+    } catch (error, stack) {
+      developer.log(
+        'Crashlytics unavailable',
+        name: 'eigen_firebase',
+        error: error,
+        stackTrace: stack,
+      );
+    }
+  }
+  if (push != null) {
+    try {
+      push.validate(isWeb: kIsWeb);
+      if (!kIsWeb) {
+        FirebaseMessaging.onBackgroundMessage(push.onBackgroundMessage);
+      }
+      overrides.add(
+        notificationServiceProvider.overrideWith((ref) {
+          final activeGameId = ref.watch(activeGameIdResolverProvider);
+          return FirebaseNotificationService(
+            messaging: FirebaseMessaging.instance,
+            installations: FirebaseInstallations.instance,
+            installationRepository: ref.watch(
+              deviceInstallationRepositoryProvider,
+            ),
+            localNotifications: FlutterLocalNotificationsPlugin(),
+            preferences: SharedPreferencesAsync(),
+            currentUserId: () => ref.read(authServiceProvider).currentUser?.id,
+            activeGameId: activeGameId,
+            vapidKey: push.vapidKey,
+          );
+        }),
+      );
+    } catch (error, stack) {
+      developer.log(
+        'Messaging unavailable',
+        name: 'eigen_firebase',
+        error: error,
+        stackTrace: stack,
+      );
+    }
+  }
+  return overrides;
 }
-
-bool _isUnset(String value) =>
-    value.trim().isEmpty || value.contains('REPLACE_ME');

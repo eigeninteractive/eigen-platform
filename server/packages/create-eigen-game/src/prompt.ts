@@ -153,14 +153,8 @@ export function askForGit(io: Io = {}): Promise<boolean | null> {
   return ask("Initialise a git repository and commit the scaffold?", true, "Commits once, so your first diff is your first game change.", io);
 }
 
-/**
- * Defaulted to no, and the hint says why rather than leaving it as an
- * arbitrary-looking choice: `release.yml` needs an upload keystore and a Play
- * service account, so a project that takes the workflows before it has either
- * gets a red `main` from its first push.
- */
 export function askForWorkflows(io: Io = {}): Promise<boolean | null> {
-  return ask("Add the GitHub Actions workflows?", false, "Release needs a signing keystore and a Play service account, so this fails until you have both. `add workflows` writes them later.", io);
+  return ask("Add GitHub Actions checks for pull requests?", false, "No signing credentials needed. Use `add workflows` to enable later.", io);
 }
 
 /**

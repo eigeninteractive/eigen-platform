@@ -15,18 +15,18 @@ await runEigenShell(
   config: appConfig,
   initializeAdapter: () => initializeEigenFirebase(
     firebaseOptions: DefaultFirebaseOptions.currentPlatform,
-    firebase: const FirebaseAdapterConfig(
+    push: const FirebasePush(
       vapidKey: firebaseVapidKey,
+      onBackgroundMessage: backgroundMessageHandler,
     ),
-    onBackgroundMessage: backgroundMessageHandler,
-    telemetry: FirebaseTelemetryPolicy.releaseOnly(),
   ),
 );
 ```
 
-Telemetry defaults to disabled in the adapter. The generated game opts into
-release builds with `FirebaseTelemetryPolicy.releaseOnly()`. Review this choice
-against your app’s privacy policy.
+Omit `push` to skip messaging. Pass `analyticsEnabled` and
+`crashlyticsEnabled` separately when collection is permitted. Both default
+to false. The generated app uses [independent build settings](https://eigeninteractive.com/docs/ship-it/push).
+Crashlytics is native only. Firebase SDK dependencies are bundled together.
 
 Configure a Flutter app and its optional sibling Worker from the app directory:
 

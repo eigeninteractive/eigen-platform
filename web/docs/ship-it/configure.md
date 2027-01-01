@@ -71,6 +71,9 @@ Here is a guest-only deployment.
 	"APP_HOST": "game.example.com",
 	"GOOGLE_CLIENT_ID": "",
 	"EMAIL_OTP_ENABLED": false,
+	"FIREBASE_ANALYTICS_ENABLED": false,
+	"FIREBASE_CRASHLYTICS_ENABLED": false,
+	"FIREBASE_PUSH_ENABLED": false,
 	"FIREBASE_VAPID_KEY": ""
 }
 ```
