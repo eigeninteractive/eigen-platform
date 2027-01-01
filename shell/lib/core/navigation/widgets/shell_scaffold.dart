@@ -75,11 +75,7 @@ class ShellScaffold extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: compact,
-            title: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           drawer: compact
               ? NavigationDrawer(
