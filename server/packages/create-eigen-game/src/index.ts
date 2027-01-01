@@ -172,12 +172,12 @@ const engineVersion = engineRange(manifest.devDependencies?.[ENGINE_PACKAGE], ()
 
 // scripts/set-pins.mjs raises these floors with the tested Dart packages.
 // The wire version alone cannot tell us which Dart APIs the templates use.
-const flutterClientVersion = "^0.22.0";
+const flutterClientVersion = "^0.23.0";
 
-const flutterShellVersion = "^0.11.5";
+const flutterShellVersion = "^0.12.0";
 
 /** Optional adapter installed by firebase:configure. */
-const firebaseAdapterVersion = "^0.9.4";
+const firebaseAdapterVersion = "^0.9.5";
 
 /** Development-only contract compiler installed into the generated app. */
 const dartCodegenVersion = "^0.4.1";

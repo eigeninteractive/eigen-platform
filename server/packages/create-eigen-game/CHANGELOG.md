@@ -1,5 +1,13 @@
 # create-eigen-game
 
+## 0.20.3
+
+### Patch Changes
+
+- [#215](https://github.com/eigeninteractive/eigen-platform/pull/215) [`7fed862`](https://github.com/eigeninteractive/eigen-platform/commit/7fed862817e9b3c5bbefa2e344bb501a596a7203) Thanks [@seenu-k](https://github.com/seenu-k)! - Wrap the starter board in MatchScaffold for navigation, clocks and replay.
+
+- Use eigen_flutter ^0.23.0, eigen_shell ^0.12.0, eigen_firebase ^0.9.5 in new games.
+
 ## 0.20.2
 
 ### Patch Changes
