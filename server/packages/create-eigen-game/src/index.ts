@@ -174,7 +174,7 @@ const engineVersion = engineRange(manifest.devDependencies?.[ENGINE_PACKAGE], ()
 // The wire version alone cannot tell us which Dart APIs the templates use.
 const flutterClientVersion = "^0.23.0";
 
-const flutterShellVersion = "^0.12.0";
+const flutterShellVersion = "^0.12.1";
 
 /** Optional adapter installed by firebase:configure. */
 const firebaseAdapterVersion = "^0.9.5";
