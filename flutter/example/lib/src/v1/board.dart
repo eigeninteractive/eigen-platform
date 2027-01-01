@@ -1,11 +1,8 @@
 /// The in-game screen for RPS v1: everything [RpsRulesV1.buildContent]
 /// renders.
 ///
-/// The framework has already done the work that is not game-specific by the
-/// time this builds: auth, the socket, gap recovery, the countdown, the
-/// pending/finished chrome, and the JSON parsing. What is left is this file,
-/// and it is the shape most games end up with: read the observation, draw it,
-/// submit an action, reconcile.
+/// MatchScaffold supplies navigation, clocks and replay controls. The board
+/// renders each observation, submits actions and displays the result.
 library;
 
 import 'package:eigen_flutter/eigen_flutter.dart';

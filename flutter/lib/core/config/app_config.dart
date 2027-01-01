@@ -1,4 +1,5 @@
 import 'package:eigen_client/runtime.dart' show defaultKeptReplays;
+import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
 import 'package:eigen_flutter/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -162,6 +163,7 @@ class Branding {
     required this.appName,
     this.seedColor = Colors.teal,
     this.displayFontFamily = AppTheme.spaceGrotesk,
+    this.themeBuilder,
     this.madeByCredit = 'Built with EigenInteractive',
   });
 
@@ -184,6 +186,31 @@ class Branding {
   /// this package. Pass [AppTheme.inter] for a single-face app, or the
   /// package-qualified family of a font your own app bundles.
   final String displayFontFamily;
+
+  /// Customize the same Material theme for every screen, dialog and sheet.
+  /// Use the supplied theme's brightness and preserve high-contrast colors.
+  final ThemeData Function(ThemeData base, {required bool highContrast})?
+  themeBuilder;
+
+  /// Resolve one of the four MaterialApp themes, retaining the shell's
+  /// semantic palette even when the builder replaces all theme extensions.
+  ThemeData themeFor(Brightness brightness, {bool highContrast = false}) {
+    final build = switch ((brightness, highContrast)) {
+      (Brightness.light, false) => AppTheme.light,
+      (Brightness.dark, false) => AppTheme.dark,
+      (Brightness.light, true) => AppTheme.highContrastLight,
+      (Brightness.dark, true) => AppTheme.highContrastDark,
+    };
+    final base = build(seedColor, display: displayFontFamily);
+    final theme = themeBuilder?.call(base, highContrast: highContrast) ?? base;
+    if (theme.extension<AppSemanticColors>() != null) return theme;
+    return theme.copyWith(
+      extensions: [
+        ...theme.extensions.values,
+        base.extension<AppSemanticColors>()!,
+      ],
+    );
+  }
 
   /// Credit line shown in the settings and about footers. Defaults to the
   /// EigenInteractive umbrella credit, the same line the game's own website

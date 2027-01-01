@@ -21,9 +21,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final engine = ref.watch(appConfigProvider).engine;
     final appHost = engine.appHost;
-    final gameplay = ref
-        .watch(currentGameModuleProvider)
-        .buildSettings(context);
+    final gameplay = ref.watch(currentGameModuleProvider).settingsBuilder;
 
     return ConstrainedContentPane(
       maxWidth: 720,
@@ -64,7 +62,7 @@ class SettingsScreen extends ConsumerWidget {
             const _SectionHeader(title: 'Gameplay'),
             Card(
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: gameplay,
+              child: Builder(builder: gameplay),
             ),
             const SizedBox(height: 16),
           ],

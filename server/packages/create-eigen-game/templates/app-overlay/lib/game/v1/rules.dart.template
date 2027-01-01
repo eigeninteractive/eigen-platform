@@ -27,7 +27,7 @@ class ExampleGameRulesV1 extends ExampleGameV1RulesBase {
 
   @override
   Widget buildContent(ExampleGameV1Context context) =>
-      _CounterBoard(context: context, rules: this);
+      MatchScaffold(child: _CounterBoard(context: context, rules: this));
 
   @override
   PlayerLimits playerLimits(ExampleGameV1Config config) =>

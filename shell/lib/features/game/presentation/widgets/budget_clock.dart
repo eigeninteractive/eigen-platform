@@ -1,41 +1,17 @@
+import 'package:eigen_client/eigen_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_flutter/shell_support.dart';
 
-/// Shows all players' remaining time banks side by side for budget
-/// (accumulated clock) games.
-///
-/// Each cell is independently computed via [PlayerTimerBuilder], so only
-/// the cell whose value changed triggers a rebuild. Inactive players'
-/// banks are static until the next observation arrives.
-/// Any bank below 60 seconds turns [ColorScheme.error].
-///
-/// The clock stays truthful (unlike the per-action countdown, it is not pulled
-/// earlier by a soft margin; that would make a chess-style clock snap back up
-/// on submit). Instead, the local player's own cell shows a "Submit!" cue once
-/// their remaining bank drops into the final-headroom zone
-/// ([softDeadlineMarginFor]), nudging them to commit before latency carries the
-/// move past the deadline. The server grace window does the actual protecting.
-///
-/// When offline all cells freeze at their last known values and the active
-/// cell renders as inactive so it doesn't falsely suggest time is draining.
+/// Independently ticking player banks with a warning near the deadline.
 class BudgetClock extends ConsumerWidget {
   const BudgetClock({
     super.key,
-    required this.playerTimes,
-    required this.turnStartedAt,
-    required this.pendingPlayers,
+    required this.frame,
     required this.myPlayerIndex,
   });
 
-  /// Remaining time in milliseconds per player, 0-indexed.
-  final List<int> playerTimes;
-
-  /// Epoch milliseconds when all responding seats started thinking.
-  final int turnStartedAt;
-
-  /// Indices of currently active (draining) players.
-  final List<int> pendingPlayers;
+  final GameFrame<Object?> frame;
 
   /// This client's player index; their cell is labelled "You".
   final int myPlayerIndex;
@@ -45,43 +21,38 @@ class BudgetClock extends ConsumerWidget {
     final isOffline = ref.watch(isOfflineProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
-    final clock = ref.watch(serverClockProvider);
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (int i = 0; i < playerTimes.length; i++)
-          PlayerTimerBuilder(
-            playerTimes: playerTimes,
-            deadline: clock.deviceTimeFor(turnStartedAt + playerTimes[i]),
-            pendingPlayers: pendingPlayers,
-            playerIndex: i,
-            isPaused: isOffline,
-            builder: (context, remainingMs, isActive) {
-              final isMine = i == myPlayerIndex;
-              // Final-headroom zone for my own active cell: capped to a
-              // fraction of the bank so a tiny bank doesn't sit permanently
-              // in the cue.
-              final softMarginMs = softDeadlineMarginFor(
-                Duration(milliseconds: playerTimes[i]),
-              ).inMilliseconds;
-              return _ClockCell(
-                remainingMs: remainingMs,
-                label: isMine ? 'You' : 'P${i + 1}',
-                // Treat active cell as inactive when offline so the pulsing
-                // border and drain colour don't suggest time is running.
-                isActive: isActive && !isOffline,
-                isSubmitZone:
-                    isMine &&
-                    isActive &&
-                    !isOffline &&
-                    remainingMs <= softMarginMs,
-                colorScheme: colorScheme,
-              );
-            },
-          ),
-      ],
+    final playerTimes = frame.timing.playerTimes!;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: 8,
+        children: [
+          for (int i = 0; i < playerTimes.length; i++)
+            PlayerTimerBuilder(
+              frame: frame,
+              playerIndex: i,
+              isPaused: isOffline,
+              builder: (context, remaining, isActive) {
+                final remainingMs = remaining.inMilliseconds;
+                final isMine = i == myPlayerIndex;
+                // Final-headroom zone for my own active cell: capped to a
+                // fraction of the bank so a tiny bank doesn't sit permanently
+                // in the cue.
+                final softMarginMs = softDeadlineMarginFor(
+                  Duration(milliseconds: playerTimes[i]),
+                ).inMilliseconds;
+                return _ClockCell(
+                  remainingMs: remainingMs,
+                  label: isMine ? 'You' : 'P${i + 1}',
+                  isActive: isActive,
+                  isSubmitZone:
+                      isMine && isActive && remainingMs <= softMarginMs,
+                  colorScheme: colorScheme,
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 }

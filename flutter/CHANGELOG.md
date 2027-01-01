@@ -15,8 +15,12 @@ Pre-1.0, breaking changes land in a **MINOR** bump: `^0.1.0` resolves to
 for how this package, the engine and the generated `eigen_api` client pair up.
 
 ## [Unreleased]
+### Added
+- Customize light, dark and high contrast themes throughout the app with Branding.themeBuilder.
+
 ### Changed
 - BREAKING: Remove gameId from GameContentContext and GameRules.render. The shell manages match identity for navigation and widget state.
+- BREAKING: Wrap boards in MatchScaffold or compose MatchControls. Replace buildSettings with settingsBuilder and pass a frame to PlayerTimerBuilder, which reports a Duration.
 
 ## [0.22.0] - 2027-01-01
 ### Added

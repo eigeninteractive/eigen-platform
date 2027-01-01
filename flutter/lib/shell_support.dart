@@ -35,6 +35,7 @@ export 'features/commerce/data/stripe_storefront.dart';
 export 'features/commerce/domain/platform_storefronts.dart';
 export 'features/commerce/domain/purchase_gateway.dart';
 export 'features/commerce/providers/commerce_providers.dart';
+export 'features/game/presentation/widgets/match_controls.dart';
 export 'features/game/presentation/widgets/timer_builders.dart';
 export 'features/game/providers/game_frame_provider.dart';
 export 'features/game/providers/game_providers.dart';

@@ -7,20 +7,42 @@ description: buildContent and everything it receives, the frame model that makes
 
 # Rendering the game
 
-`buildContent` is the one widget a game must supply. Everything around it
-(sign-in, home, lobby, the countdown, the finished banner, replay controls) is
-the shell's. This page covers what it receives, how frames become animation, and
-how to hide a round trip honestly.
+Return the match screen from `buildContent`. The shell owns navigation, the
+lobby, synchronization and confirmations. Your widget gets the safe area
+in live play and replay. It owns scrolling, gestures and the result display.
+
+For the standard layout, wrap the board in `MatchScaffold`. It supplies Back,
+the live clock, a match menu and the appropriate replay controls.
 
 ```dart
 @override
 Widget buildContent(RpsV1Context context) =>
-    RpsBoard(context: context, rules: this);
+    MatchScaffold(child: RpsBoard(context: context, rules: this));
 ```
 
-The engine hands widgets no rules access of their own. Pass `this` (or just the
-members a widget needs) into the content widget you build, so the dependency
-stays explicit.
+Pass the rules to the board if it needs to check move legality.
+
+## Custom match layout
+
+For a custom screen, omit `MatchScaffold`. Place `MatchBackButton`,
+`MatchMenuButton` and `ReplayControls` where they fit. The menu includes
+How to play, gameplay settings and available actions. The timeline hides
+itself outside replay.
+
+Inside a widget's `build`, read `MatchControls.of(context)` with the Flutter
+`BuildContext`. Place its optional `clock` or [build your own](./timing.md#rendering-a-clock).
+Use `onWatchReplay` for the finished game's replay button. For a fully custom
+toolbar, use the nullable callbacks and `replay` position directly. An absent
+callback means the action is unavailable. For example, a custom forfeit
+button still gets Eigen's confirmation and submission checks.
+
+```dart
+final controls = MatchControls.of(context);
+return TextButton(
+  onPressed: controls.onForfeit,
+  child: const Text('Forfeit…'),
+);
+```
 
 ## `GameContentContext`
 
@@ -72,11 +94,12 @@ export default {
 ```
 
 Regenerate the contract and Dart payloads. In your Flutter module, supply the
-controls for **Settings → Gameplay**. Omit the override to hide the section.
+same controls for **Settings → Gameplay** and the match menu. Omit the
+override to hide both entries.
 
 ```dart
 @override
-Widget buildSettings(BuildContext context) => RpsPreferences.store.build(
+WidgetBuilder get settingsBuilder => (context) => RpsPreferences.store.build(
   (context, prefs, save) => SwitchListTile(
     title: const Text('Show the opening hint'),
     value: prefs.showHint,

@@ -34,9 +34,7 @@ part 'game_screen_states.dart';
 /// - aborted → [_AbortedContent] (no observation needed)
 /// - active/finished → [_ActiveGameContent] (session required)
 ///
-/// A single [RefreshIndicator] wraps all branches. Every branch returns a
-/// [CustomScrollView] with [AlwaysScrollableScrollPhysics] so pull-to-refresh
-/// is detectable even when content is shorter than the viewport.
+/// Waiting rooms support pull to refresh. Playing surfaces own their gestures.
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key, required this.gameId});
 
@@ -265,11 +263,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       gameWireCompatibilityProvider(gameId: widget.gameId),
     );
     return Scaffold(
-      body: Column(
-        children: [
-          _ReconnectingBannerSlot(gameId: widget.gameId),
-          Expanded(
-            child: SafeArea(
+      body: SafeArea(
+        child: Column(
+          children: [
+            _ReconnectingBannerSlot(gameId: widget.gameId),
+            Expanded(
               child: switch (sessionAsync) {
                 _ when _showSessionError(sessionAsync) => _ErrorState(
                   error: humanize(sessionAsync.error!),
@@ -278,9 +276,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 // value is non-null for AsyncData and for AsyncError with
                 // stale data: keep showing the game while the banner
                 // communicates the reconnecting state.
-                _ when sessionAsync.value != null => RefreshIndicator(
-                  onRefresh: _onRefresh,
-                  child: compatibility.requiresUpdate
+                _ when sessionAsync.value != null =>
+                  compatibility.requiresUpdate
                       ? const _UpdateRequiredScroll()
                       : _GameBody(
                           session: sessionAsync.value!,
@@ -289,14 +286,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                           onCancelGame: _cancelGame,
                           onLeaveGame: _leaveGame,
                           onAction: _submitAction,
-                          onForfeit: _forfeitGame,
+                          onForfeit: _confirmForfeit,
+                          onRefresh: _onRefresh,
                         ),
-                ),
-                _ => const Center(child: BusyIndicator()),
+                _ => const _LoadingGame(),
               },
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -324,7 +321,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Future<void> _onRefresh() async {
     _invalidateStreams();
-    await ref.read(gameSessionProvider(gameId: widget.gameId).future);
+    try {
+      await ref.read(gameSessionProvider(gameId: widget.gameId).future);
+    } on Object {
+      // The session listener already surfaces the error and offers retry.
+    }
   }
 
   /// The caller's own seat, or null when they are only watching.
@@ -435,8 +436,37 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
-  Future<void> _forfeitGame() async {
+  Future<void> _confirmForfeit() async {
     if (_pendingAction != null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Forfeit game?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep playing'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Forfeit'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _pendingAction != null) return;
+    final session = ref.read(gameSessionProvider(gameId: widget.gameId)).value;
+    if (session?.status != GameStatus.active ||
+        (ref.read(isOfflineProvider) &&
+            ref.read(isLocalGameProvider(gameId: widget.gameId)).value !=
+                true)) {
+      return;
+    }
     setState(() => _pendingAction = _PendingAction.forfeiting);
     try {
       final seat = _mySeat();
@@ -461,14 +491,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 }
 
-/// Routes game status to the correct scroll branch.
-///
-/// All branches return a [CustomScrollView] with [AlwaysScrollableScrollPhysics]
-/// so the parent [RefreshIndicator] can detect a pull in every game state.
-///
-/// A pure routing widget; provider subscriptions are owned by the leaf
-/// widgets ([_PreGameContent], [_ActiveGameContent]) so observation updates
-/// only rebuild the subtree that needs them.
+/// Keep board state mounted through the final observation.
 class _GameBody extends StatelessWidget {
   const _GameBody({
     required this.session,
@@ -478,6 +501,7 @@ class _GameBody extends StatelessWidget {
     required this.onLeaveGame,
     required this.onAction,
     required this.onForfeit,
+    required this.onRefresh,
   });
 
   /// The live session. Its status is what routes below, so the board and the
@@ -491,37 +515,41 @@ class _GameBody extends StatelessWidget {
   final VoidCallback onCancelGame;
   final VoidCallback onLeaveGame;
   final Future<ActionSubmitResult> Function(Map<String, dynamic>, int) onAction;
-  final Future<void> Function() onForfeit;
+  final VoidCallback onForfeit;
+  final RefreshCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
     switch (session.status) {
       case GameStatus.waiting:
       case GameStatus.ready:
-        return CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: BackButton(
-                  onPressed: () => GoRouter.of(context).closeGame(),
+        return RefreshIndicator(
+          onRefresh: onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: BackButton(
+                    onPressed: () => GoRouter.of(context).closeGame(),
+                  ),
                 ),
               ),
-            ),
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: _PreGameContent(
-                session: session,
-                isStartingGame: pendingAction == _PendingAction.starting,
-                isCancelling: pendingAction == _PendingAction.cancelling,
-                isLeaving: pendingAction == _PendingAction.leaving,
-                onStartGame: onStartGame,
-                onCancelGame: onCancelGame,
-                onLeaveGame: onLeaveGame,
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _PreGameContent(
+                  session: session,
+                  isStartingGame: pendingAction == _PendingAction.starting,
+                  isCancelling: pendingAction == _PendingAction.cancelling,
+                  isLeaving: pendingAction == _PendingAction.leaving,
+                  onStartGame: onStartGame,
+                  onCancelGame: onCancelGame,
+                  onLeaveGame: onLeaveGame,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
 
       case GameStatus.aborted:
@@ -537,21 +565,13 @@ class _GameBody extends StatelessWidget {
 
       case GameStatus.active:
       case GameStatus.finished:
-        return CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: _ActiveGameContent(
-                session: session,
-                isSubmittingAction:
-                    pendingAction == _PendingAction.submittingAction,
-                isForfeiting: pendingAction == _PendingAction.forfeiting,
-                onAction: onAction,
-                onForfeit: onForfeit,
-              ),
-            ),
-          ],
+        return _ActiveGameContent(
+          session: session,
+          isSubmittingAction: pendingAction == _PendingAction.submittingAction,
+          isForfeiting: pendingAction == _PendingAction.forfeiting,
+          onAction: onAction,
+          onForfeit: onForfeit,
+          onRefresh: onRefresh,
         );
     }
   }

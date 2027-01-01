@@ -14,6 +14,7 @@ class _ActiveGameContent extends ConsumerWidget {
     required this.isSubmittingAction,
     required this.isForfeiting,
     required this.onAction,
+    required this.onRefresh,
     required this.onForfeit,
   });
 
@@ -21,7 +22,8 @@ class _ActiveGameContent extends ConsumerWidget {
   final bool isSubmittingAction;
   final bool isForfeiting;
   final Future<ActionSubmitResult> Function(Map<String, dynamic>, int) onAction;
-  final Future<void> Function() onForfeit;
+  final VoidCallback onRefresh;
+  final VoidCallback onForfeit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +51,7 @@ class _ActiveGameContent extends ConsumerWidget {
     // so a non-participant (who has no frame stream) can be handled before we
     // touch the frame.
     if (config == null || rules == null || !gamePlayersAsync.hasValue) {
-      return const Center(child: BusyIndicator());
+      return const _LoadingGame();
     }
 
     final gamePlayers = gamePlayersAsync.value!;
@@ -65,7 +67,7 @@ class _ActiveGameContent extends ConsumerWidget {
 
     final frame = ref.watch(gameFrameProvider(gameId: session.snapshot.gameId));
     if (frame == null) {
-      return const Center(child: BusyIndicator());
+      return const _LoadingGame();
     }
 
     // A projection of the session, so it needs no fetch and no invalidation:
@@ -75,115 +77,62 @@ class _ActiveGameContent extends ConsumerWidget {
     );
 
     // The offline copy of a server game remains inspectable.
-    final readOnly =
-        ref.watch(isOfflineProvider) &&
-        ref.watch(isLocalGameProvider(gameId: session.snapshot.gameId)).value !=
-            true;
+    final local = ref
+        .watch(isLocalGameProvider(gameId: session.snapshot.gameId))
+        .value;
+    final readOnly = local != true && ref.watch(isOfflineProvider);
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          if (session.status == GameStatus.active)
-            _TimingHeader(
-              timing: frame.timing,
-              pendingPlayers: frame.pendingPlayers,
-              myPlayerIndex: mySeatIndex,
+    final active = session.status == GameStatus.active;
+    final game = session.snapshot;
+    final busy = isSubmittingAction || isForfeiting;
+    final link = !active && game.access == GameAccess.public
+        ? gameReplayLink(
+            game.gameId,
+            appHost: ref.watch(appConfigProvider).engine.appHost,
+          )
+        : null;
+    final module = ref.watch(currentGameModuleProvider);
+    return MatchControls(
+      rulesBuilder: module.buildRules,
+      settingsBuilder: module.settingsBuilder,
+      onBack: () => GoRouter.of(context).closeGame(),
+      onRefresh: active && local == false && !busy ? onRefresh : null,
+      onForfeit: active && !readOnly && !busy ? onForfeit : null,
+      onWatchReplay: active
+          ? null
+          : () => GoRouter.of(context).openGame(game.gameId, replay: true),
+      onShareReplay: link == null
+          ? null
+          : () => SharePlus.instance.share(
+              ShareParams(text: 'Replay this game: $link'),
             ),
-          Expanded(
-            child: rules.render(
-              config: config,
-              frame: frame,
-              previous: ref.watch(
-                gameFrameProvider(
-                  gameId: session.snapshot.gameId,
-                  previous: true,
-                ),
-              ),
-              gameStatus: session.status,
-              outcomes: outcomes,
-              actionPending: isSubmittingAction || isForfeiting,
-              readOnly: readOnly,
-              submit: (actionJson) => onAction(actionJson, frame.version),
-              onInvalidAction: () => unawaited(HapticFeedback.selectionClick()),
-              playersContext: gamePlayers,
-            ),
-          ),
-          if (session.status == GameStatus.active)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Wrap(
-                spacing: 24,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => GoRouter.of(context).closeGame(),
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text('Back'),
-                  ),
-                  _ForfeitButton(
-                    isForfeiting: isForfeiting,
-                    enabled: !readOnly && !isSubmittingAction,
-                    onForfeit: onForfeit,
-                  ),
-                ],
-              ),
-            ),
-          if (session.status == GameStatus.finished)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Column(
-                children: [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      FilledButton.tonalIcon(
-                        onPressed: () => GoRouter.of(context)
-                            .openGame(session.snapshot.gameId, replay: true),
-                        icon: const Icon(Icons.play_circle_outline),
-                        label: const Text('Watch replay'),
-                      ),
-                      _ShareReplayButton(game: session.snapshot),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => GoRouter.of(context).closeGame(),
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text('Back'),
-                  ),
-                ],
-              ),
-            ),
-        ],
+      clock: active ? _clock(frame, mySeatIndex) : null,
+      child: rules.render(
+        config: config,
+        frame: frame,
+        previous: ref.watch(
+          gameFrameProvider(gameId: session.snapshot.gameId, previous: true),
+        ),
+        gameStatus: session.status,
+        outcomes: outcomes,
+        actionPending: busy,
+        readOnly: readOnly,
+        submit: (actionJson) => onAction(actionJson, frame.version),
+        onInvalidAction: () => unawaited(HapticFeedback.selectionClick()),
+        playersContext: gamePlayers,
       ),
     );
   }
-}
 
-/// Shares a public finished game's replay link. Renders nothing for a private
-/// game (a non-participant cannot replay it) or when no app host is configured.
-class _ShareReplayButton extends ConsumerWidget {
-  const _ShareReplayButton({required this.game});
-
-  final Session game;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (game.access != GameAccess.public) return const SizedBox.shrink();
-    final appHost = ref.watch(appConfigProvider).engine.appHost;
-    final link = gameReplayLink(game.gameId, appHost: appHost);
-    if (link == null) return const SizedBox.shrink();
-
-    return OutlinedButton.icon(
-      onPressed: () => SharePlus.instance.share(
-        ShareParams(text: 'Replay this game: $link'),
-      ),
-      icon: const Icon(Icons.share),
-      label: const Text('Share replay'),
-    );
+  Widget? _clock(GameFrame<Object?> frame, int seat) {
+    final timing = frame.timing;
+    if (timing.playerTimes != null) {
+      return BudgetClock(frame: frame, myPlayerIndex: seat);
+    }
+    if (timing.deadline case final deadline?) {
+      return TurnCountdown(deadline: deadline);
+    }
+    return null;
   }
 }
 
@@ -237,127 +186,6 @@ class _NonParticipantContent extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Selects the right timing widget based on the game's timing mode.
-///
-/// Budget mode → [BudgetClock] (all players' banks, live drain on active).
-/// Per-action or hook-override deadline → [TurnCountdown] (single shared timer).
-/// Untimed → empty.
-class _TimingHeader extends StatelessWidget {
-  const _TimingHeader({
-    required this.timing,
-    required this.pendingPlayers,
-    required this.myPlayerIndex,
-  });
-
-  final TimingContext timing;
-  final List<int> pendingPlayers;
-  final int myPlayerIndex;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    if ((timing.playerTimes, timing.turnStartedAt) case (
-      final playerTimes?,
-      final started?,
-    )) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: BudgetClock(
-          playerTimes: playerTimes,
-          turnStartedAt: started,
-          pendingPlayers: pendingPlayers,
-          myPlayerIndex: myPlayerIndex,
-        ),
-      );
-    }
-
-    if (timing.deadline case final deadline?) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.timer_outlined,
-              size: 16,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            TurnCountdown(
-              deadline: deadline,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-}
-
-/// Forfeit button that shows a confirmation dialog before calling [onForfeit].
-class _ForfeitButton extends StatelessWidget {
-  const _ForfeitButton({
-    required this.isForfeiting,
-    required this.enabled,
-    required this.onForfeit,
-  });
-
-  final bool isForfeiting;
-
-  /// False while the forfeit could not reach the server.
-  final bool enabled;
-  final VoidCallback onForfeit;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return TextButton.icon(
-      style: TextButton.styleFrom(foregroundColor: colorScheme.error),
-      onPressed: isForfeiting || !enabled ? null : () => _confirm(context),
-      icon: isForfeiting
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.flag_outlined),
-      label: const Text('Forfeit'),
-    );
-  }
-
-  Future<void> _confirm(BuildContext context) async {
-    final colorScheme = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Forfeit game?'),
-        content: const Text(
-          'Are you sure you want to forfeit this game? This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep playing'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: colorScheme.error,
-              foregroundColor: colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Forfeit'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) onForfeit();
   }
 }
 

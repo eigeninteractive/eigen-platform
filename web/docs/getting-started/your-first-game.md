@@ -109,7 +109,7 @@ class RpsRulesV1 extends RpsV1RulesBase {
 
   @override
   Widget buildContent(RpsV1Context context) =>
-      RpsBoard(context: context, rules: this);
+      MatchScaffold(child: RpsBoard(context: context, rules: this));
 
   @override
   PlayerLimits playerLimits(RpsV1Config config) =>
@@ -129,9 +129,9 @@ class RpsRulesV1 extends RpsV1RulesBase {
 ```
 
 The board itself is a `StatefulWidget` reading `context.frame.observation`,
-drawing three buttons, and calling `context.onAction(...)`. Everything around it
-(sign-in, home, the lobby, the countdown, the finished banner, replay) is the
-shell's.
+drawing three buttons, and calling `context.onAction(...)`. The board also shows
+the result. `MatchScaffold` supplies navigation, clocks and replay controls.
+The shell handles sign-in, home and the lobby.
 
 ## Three things worth taking away
 

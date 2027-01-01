@@ -1,5 +1,6 @@
+import 'package:eigen_shell/core/navigation/game_navigation.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/core/updates/required_update_button.dart';
@@ -28,13 +29,12 @@ class ReplayScreen extends ConsumerWidget {
     final framesAsync = ref.watch(replayFramesProvider(gameId: gameId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Replay')),
       body: SafeArea(
         child: framesAsync.when(
           data: (frames) => frames.isEmpty
               ? const _ReplayMessage('This game has no frames to replay.')
               : _ReplayBody(gameId: gameId, frames: frames),
-          loading: () => const Center(child: BusyIndicator()),
+          loading: () => const _ReplayMessage('Loading replay…'),
           error: (e, _) => _ReplayMessage(humanize(e)),
         ),
       ),
@@ -82,7 +82,7 @@ class _ReplayBody extends ConsumerWidget {
         rules == null ||
         frame == null ||
         !playersAsync.hasValue) {
-      return const Center(child: BusyIndicator());
+      return const _ReplayMessage('Loading replay…');
     }
 
     // The outcome (and any win chrome the game derives from it) belongs to the
@@ -92,90 +92,36 @@ class _ReplayBody extends ConsumerWidget {
         ? ref.watch(gameOutcomesProvider(gameId: gameId))
         : const <Outcome>[];
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Expanded(
-            child: rules.render(
-              config: config,
-              frame: frame,
-              previous: previous == null
-                  ? null
-                  : ref.watch(
-                      replayFrameAtProvider(gameId: gameId, index: previous),
-                    ),
-              // Finished for every frame so the game keeps input inert; a
-              // live status would re-enable the board on the actor's turn.
-              gameStatus: GameStatus.finished,
-              outcomes: outcomes,
-              actionPending: false,
-              readOnly: true,
-              submit: (_) async => ActionSubmitResult.rejected,
-              onInvalidAction: () {},
-              playersContext: playersAsync.value!,
-              isReplay: true,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _ReplayControls(gameId: gameId, index: index, frameCount: frameCount),
-        ],
+    final controller = ref.read(cursor.notifier);
+    final module = ref.watch(currentGameModuleProvider);
+    return MatchControls(
+      rulesBuilder: module.buildRules,
+      settingsBuilder: module.settingsBuilder,
+      onBack: () => GoRouter.of(context).closeGame(),
+      replay: (
+        index: index,
+        count: frameCount,
+        previous: index > 0 ? controller.previous : null,
+        next: isLastFrame ? null : controller.next,
+        seek: controller.jumpTo,
       ),
-    );
-  }
-}
-
-/// Prev/next stepping, a scrubber, and the current move label.
-class _ReplayControls extends ConsumerWidget {
-  const _ReplayControls({
-    required this.gameId,
-    required this.index,
-    required this.frameCount,
-  });
-
-  final String gameId;
-  final int index;
-  final int frameCount;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final textTheme = Theme.of(context).textTheme;
-    final cursor = ref.read(
-      replayCursorProvider(gameId: gameId, frameCount: frameCount).notifier,
-    );
-    final lastMove = frameCount - 1;
-    final label = index == 0 ? 'Start' : 'Step $index of $lastMove';
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label, style: textTheme.labelLarge),
-        Row(
-          children: [
-            IconButton(
-              onPressed: index > 0 ? cursor.previous : null,
-              icon: const Icon(Icons.skip_previous),
-              tooltip: 'Previous step',
-            ),
-            Expanded(
-              child: frameCount > 1
-                  ? Slider(
-                      value: index.toDouble(),
-                      max: lastMove.toDouble(),
-                      divisions: lastMove,
-                      label: label,
-                      onChanged: (v) => cursor.jumpTo(v.round()),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            IconButton(
-              onPressed: index < lastMove ? cursor.next : null,
-              icon: const Icon(Icons.skip_next),
-              tooltip: 'Next step',
-            ),
-          ],
-        ),
-      ],
+      child: rules.render(
+        config: config,
+        frame: frame,
+        previous: previous == null
+            ? null
+            : ref.watch(replayFrameAtProvider(gameId: gameId, index: previous)),
+        // Finished for every frame so the game keeps input inert; a
+        // live status would re-enable the board on the actor's turn.
+        gameStatus: GameStatus.finished,
+        outcomes: outcomes,
+        actionPending: false,
+        readOnly: true,
+        submit: (_) async => ActionSubmitResult.rejected,
+        onInvalidAction: () {},
+        playersContext: playersAsync.value!,
+        isReplay: true,
+      ),
     );
   }
 }
@@ -196,6 +142,7 @@ class _ReplayMessage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(text, textAlign: TextAlign.center),
+            BackButton(onPressed: () => GoRouter.of(context).closeGame()),
             if (showUpdate) ...[
               const SizedBox(height: 24),
               const RequiredUpdateButton(),

@@ -117,7 +117,7 @@ class _Board extends SampleRules {
   @override
   Widget buildContent(GameContentContext context) {
     current = context;
-    return const SizedBox.shrink();
+    return const MatchScaffold(child: SizedBox.expand());
   }
 }
 
@@ -137,6 +137,35 @@ class _Commands implements GameCommands {
 }
 
 void main() {
+  testWidgets(
+    'the match menu confirms resignation and keeps board gestures local',
+    (tester) async {
+      final session = _session(origin: 'online');
+      await _pump(
+        tester,
+        decidedHere: false,
+        offline: false,
+        sessions: Stream.value(
+          GameSession(snapshot: session, frame: session.frame),
+        ),
+        board: _Board(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RefreshIndicator), findsNothing);
+      expect(find.text('Forfeit…'), findsNothing);
+      await tester.tap(find.byTooltip('Match menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gameplay settings'), findsNothing);
+      await tester.tap(find.text('Forfeit…'));
+      await tester.pumpAndSettle();
+      expect(find.text('Forfeit game?'), findsOneWidget);
+      await tester.tap(find.text('Keep playing'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(MatchScaffold), findsOneWidget);
+    },
+  );
+
   testWidgets('a concurrent answer cannot release the submit lock', (
     tester,
   ) async {

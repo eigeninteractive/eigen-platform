@@ -342,7 +342,9 @@ abstract class GameRules<TObs, TAction, TConfig> {
     ),
   );
 
-  /// Build the board using the version's typed context.
+  /// Build the live and replay screen using the version's typed context.
+  /// Wrap the board in `MatchScaffold` for the standard controls or use
+  /// `MatchControls.of(context)` inside a widget for a custom layout.
   Widget buildContent(GameContentContext<TObs, TAction, TConfig> context);
 
   /// The seats a game with this config may be played with: the twin of the TS
@@ -484,7 +486,7 @@ abstract class GameModule {
 
   /// Optional account settings content. The shell supplies the section,
   /// card and scrolling. Reuse this widget for in-game shortcuts.
-  Widget? buildSettings(BuildContext context) => null;
+  WidgetBuilder? get settingsBuilder => null;
 
   /// Game-supplied rules / how-to-play content for the About page.
   ///

@@ -224,8 +224,21 @@ class _ErrorState extends StatelessWidget {
           Text(error, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           FilledButton(onPressed: onRetry, child: const Text('Retry')),
+          BackButton(onPressed: () => GoRouter.of(context).closeGame()),
         ],
       ),
     );
   }
+}
+
+class _LoadingGame extends StatelessWidget {
+  const _LoadingGame();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      const Center(child: BusyIndicator()),
+      BackButton(onPressed: () => GoRouter.of(context).closeGame()),
+    ],
+  );
 }

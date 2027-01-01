@@ -7,13 +7,28 @@ description: One set of source images becomes the app icon, the splash, the web 
 
 # Branding & the website
 
-Branding is app-owned: the engine ships none, because it has no app to ship. What
-it does do is make **one set of source images** serve everything: the app icon,
-the splash, the web assets, and the game's public website. Nothing is authored
-twice.
+One set of source images supplies the app icon, splash, web assets and public
+website. Start with the Eigen look and replace the artwork and theme together.
 
-Author the marks in any vector tool and export the PNG sources below; every
-platform-specific size is generated from them.
+## App theme
+
+`Branding` defaults to Eigen teal, Space Grotesk headings and Inter body text.
+Use `seedColor` and `displayFontFamily` for simple changes. For more control,
+supply a standard Flutter theme transformation. The shell calls it for light
+and dark themes at normal and high contrast, including on the match screen.
+
+```dart
+Branding(
+  appName: 'My Game',
+  seedColor: Colors.indigo,
+  themeBuilder: (base, {required highContrast}) => base.copyWith(
+    scaffoldBackgroundColor: base.colorScheme.surfaceContainerLowest,
+  ),
+)
+```
+
+Start from `base.copyWith` to keep the Material 3 Expressive component styles
+and semantic colors. Read `Theme.of(context)` in your board.
 
 ## Replacing the placeholder artwork
 
