@@ -37,7 +37,7 @@ build_server() {
   pnpm -r build
 }
 
-run_server() {
+run_server() (
   cd "$platform_root/server"
   pnpm exec biome ci .
   build_server
@@ -69,8 +69,8 @@ run_server() {
   # tree and resolves there.
 
   cd "$platform_root/server"
-  local pack_dir
   pack_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$pack_dir"' EXIT
   pnpm --filter @eigeninteractive/rules pack --pack-destination "$pack_dir"
   pnpm --filter @eigeninteractive/kernel pack --pack-destination "$pack_dir"
   pnpm --filter @eigeninteractive/server pack --pack-destination "$pack_dir"
@@ -81,7 +81,7 @@ run_server() {
   pnpm --filter @eigeninteractive/server publish --dry-run --no-git-checks
   pnpm --filter @eigeninteractive/testkit publish --dry-run --no-git-checks
   pnpm --filter create-eigen-game publish --dry-run --no-git-checks
-}
+)
 
 # The Flutter and Dart subtree, as four independent shards.
 #

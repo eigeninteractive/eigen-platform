@@ -1,17 +1,16 @@
 # Upstream blockers
 
 Limitations that still require a compatibility choice in the platform.
-Last general review: **2026-11-02**; dependency PRs checked **2026-12-29**;
-SWC native cache checked **2026-11-19**.
+Reviewed registry versions and lockfile audits on **2027-01-01**.
 See [the dependency review](dependency-review-2026-11-02.md).
 
 ## Android built-in Kotlin and new DSL
 
 Flutter 3.50.0 still generates `android.builtInKotlin=false` and
 `android.newDsl=false`. Leave those choices to the Flutter template.
-A fresh generated app built a release APK with its default AGP 9.3.1,
-compile SDK 37 and core-library desugaring for local notifications.
-Recheck both flags when updating the SDK or Android plugins.
+The generated release APK builds, but Flutter still warns that
+`in_app_review` 2.0.12 applies the Kotlin Gradle plugin. Recheck when
+the plugin or Flutter template changes.
 
 References: [Flutter app migration](https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers),
 [in_app_review changelog](https://pub.dev/packages/in_app_review/changelog).
@@ -20,14 +19,12 @@ References: [Flutter app migration](https://docs.flutter.dev/release/breaking-ch
 
 **Status:** Keep TypeScript 6.0.3 in `web/`. The server hold is removed.
 
-tsdown 0.23.3 repaired stable TypeScript 7 support by selecting the compatible
-declaration generator. The platform uses tsdown 0.23.7 and TypeScript 7.0.2 for
-the server and generated Workers. The native compiler works without adding a
-second compiler or opting into experimental TypeScript 7.1 APIs.
+The server and generated Workers use TypeScript 7.1. The server build uses
+tsdown's compatible declaration generator.
 
 Web documentation has a separate npm graph: stable TypeDoc 0.28.20 accepts
-TypeScript only through 6.0.x, and typedoc-plugin-markdown 4.14.1 requires
-TypeDoc 0.28.x. There is no newer stable supported pair. Keep only the web
+TypeScript only through 6.0.x, and typedoc-plugin-markdown 4.14.2 still requires
+TypeDoc 0.28.x. Keep only the web
 Dependabot TypeScript-major hold. Its TypeScript 6 compiler also checks the
 server source while generating the cross-package documentation.
 
@@ -51,19 +48,16 @@ its only parent is `/`. No cache root on that image can pass, so
 with `ERR_SWC_NATIVE_CACHE` while loading `@swc/html`. The first failing build
 was the merge of #157.
 
-The flag skips only the ownership, permission and symlink checks on the cache
-root and its ancestors. Integrity verification, the private 0700 namespace,
-locking, atomic publication and the `noexec` rejection stay enforced. The check
-defends against another local user swapping the verified addon before it is
-loaded. That threat does not exist in a single-tenant, ephemeral build
-container, and the project has one developer. It is a real risk on shared CI
-hosts or multi-user machines: remove the flag before that changes.
+The flag skips ownership, permission and symlink checks on the cache root
+and its ancestors. Newer SWC releases also relax checks on
+[directory modes](https://github.com/swc-project/swc/pull/12906) and
+[file permissions](https://github.com/swc-project/swc/pull/12912) when the
+flag is set. Only use this build on isolated runners where another user
+cannot replace the cached addon.
 
 The flag is on the `build` script, not a Workers Builds dashboard variable, so
 it stays reviewable. `pnpm install` still logs a harmless `@swc/core`
 postinstall failure on Workers Builds, because install runs before the script.
-SWC 1.16.22 contains no cache-check change, and pinning SWC 1.15 would only
-undo the upgrade.
 
 Recheck by removing the flag on a branch and running a Workers Build. Remove it
 once Cloudflare restores safe ownership or SWC changes the check. Do not pin
@@ -76,7 +70,7 @@ References: [SWC native addon carriers](https://github.com/swc-project/swc/blob/
 
 ## Development-tool audit findings
 
-On 2026-12-31, separate `pnpm audit --json` runs reported the following
+On 2027-01-01, separate `pnpm audit --json` runs reported the following
 advisories. Multiple advisories can refer to one package.
 
 | Lockfile | Critical | High | Moderate | Low |
