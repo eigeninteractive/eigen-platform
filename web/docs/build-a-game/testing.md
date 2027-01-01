@@ -238,7 +238,10 @@ writeTwinFixture("src/module/fixtures/v1/hidden.json", [match]);
 ```
 
 The authoring helper calls the TypeScript bot with a seeded random stream
-and records its move. Both runners replay the concrete moves and compare
+and records its move. It can choose for any seat, including seat zero, so
+you can record a whole deal with bots. Seat zero still replays as the human.
+The fixture checks the effect of the moves. Test the native bot separately
+if its choice must match the server. Both runners replay the concrete moves and compare
 state, required and optional responders, each seat's view and the replay
 view from the opening onward. Review the recorded JSON before committing it.
 Use synthetic data because these fixtures include private state.

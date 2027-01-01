@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { deriveRng } from "@eigeninteractive/kernel";
 import type { ApplyActionArgs, ApplyLifecycleArgs, ComputeObservationArgs, GameRules, InitialStateArgs, JsonObject, OutcomeEntry } from "@eigeninteractive/rules";
 import { describe, expect, it } from "vitest";
-import { evaluateTwinCase, parseTwinFixtureFile, rngFixtureCase, type TwinFixtureCase, writeTwinFixture } from "../src/twin-fixtures.js";
+import { evaluateTwinCase, parseTwinFixtureFile, rngFixtureCase, type TwinFixtureCase, transcriptFixtureCase, writeTwinFixture } from "../src/twin-fixtures.js";
 
 /** A permissive Standard Schema: these tests are about the runner, not about
  * any validation library. One exception below carries a real predicate, so a
@@ -209,6 +209,21 @@ describe("transcript cases", () => {
   });
 
   const add = (playerIndex: number, amount: number) => ({ kind: "game", playerIndex, data: { amount } });
+
+  it("can record every seat with bots and replay the concrete human move", () => {
+    const recorded = transcriptFixtureCase(
+      { ...rules, botActions: { count: () => ({ amount: 1 }) } },
+      {
+        name: "autoplay",
+        config: { target: 2 },
+        playerCount: 2,
+        seed: "deal",
+        transitions: [0, 1].map((playerIndex) => ({ kind: "bot", username: "count", playerIndex })),
+      },
+    );
+    expect(recorded.transitions).toEqual([add(0, 1), add(1, 1)]);
+    expect(evaluateTwinCase(rules, recorded, 1)).toEqual([]);
+  });
 
   it("replays a match to its finish through the real kernel", () => {
     const failures = evaluate(

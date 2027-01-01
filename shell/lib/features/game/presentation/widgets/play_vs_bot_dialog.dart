@@ -9,10 +9,10 @@ import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.d
 import 'package:eigen_shell/features/store/providers/store_providers.dart';
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
 
-/// Solo-game picker. Choose an opponent for each bot
+/// Solo-game picker. Choose a bot for each additional
 /// seat and start a solo game (you + bots) immediately, with no waiting room.
 ///
-/// Fully generic: nothing branches on the game's identity. The opponent-seat
+/// Fully generic: nothing branches on the game's identity. The bot seat
 /// count is `playersForConfig(config) - 1`: the game's own `buildCreationConfig`
 /// carries the player count for variable-count games, and a generic count
 /// selector appears only when the game exposes a true range (`min < max`).
@@ -233,7 +233,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                         _OpponentRow(
                           label: opponents == 1
                               ? 'Opponent'
-                              : 'Opponent ${i + 1}',
+                              : 'Seat ${i + 2}',
                           value: _seatBot(i, usable),
                           bots: usable,
                           locked: locked,

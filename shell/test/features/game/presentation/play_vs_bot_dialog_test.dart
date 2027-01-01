@@ -26,6 +26,13 @@ class _LocalModule extends SampleModule {
       };
 }
 
+class _FourSeats extends _SchemaTwoModule {
+  const _FourSeats();
+
+  @override
+  (int, int) playersForConfig(Map<String, dynamic> config) => (4, 4);
+}
+
 class _SchemaTwoModule extends SampleModule {
   const _SchemaTwoModule();
 
@@ -127,6 +134,28 @@ void main() {
       });
     }
   });
+
+  testWidgets(
+    'the solo picker numbers seats after the human, including partners',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...replicaTestOverrides(),
+            currentGameModuleProvider.overrideWithValue(const _FourSeats()),
+            availableBotsProvider.overrideWith(
+              (ref) => Stream.value([_bot('candidate', 2)]),
+            ),
+          ],
+          child: const MaterialApp(home: Scaffold(body: PlayVsBotDialog())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final seat in [2, 3, 4]) {
+        expect(find.text('Seat $seat'), findsWidgets);
+      }
+    },
+  );
 
   testWidgets('dialog offers only bots whose capability covers the game', (
     tester,

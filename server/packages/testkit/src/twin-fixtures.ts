@@ -942,7 +942,8 @@ function evaluateTranscript(rules: GameRules, kase: TranscriptCase, schemaVersio
 }
 
 /** Author short reproducible matches in TypeScript. A bot instruction calls
- * its brain once during recording. Replay always commits the concrete move. */
+ * its brain once during recording, including for the human seat (0).
+ * Replay always commits the concrete move with the original seat identity. */
 export interface TranscriptOptions {
   name: string;
   seed: string;
@@ -985,7 +986,8 @@ function playTranscript(rules: GameRules, kase: TranscriptOptions, schemaVersion
       const seat = input.playerIndex;
       const observation = plan.frames[seat];
       const brain = rules.botActions?.[input.username];
-      if (seat === 0 || !brain || !observation) return `transitions[${index}]: unknown bot or seat`;
+      if (!observation) return `transitions[${index}]: unknown seat ${seat}`;
+      if (!brain) return `transitions[${index}]: unknown bot ${input.username}`;
       const data = brain({ config: kase.config, playerIndex: seat, observation: { data: observation.data, pendingPlayers: observation.pendingPlayers }, botConfig: input.botConfig ?? {}, rng: deriveRng(`${kase.seed}:bot${seat}`, plan.nextState.version) });
       if (!data) return `transitions[${index}]: bot declined to move`;
       transition = { kind: "game", playerIndex: seat, data };
