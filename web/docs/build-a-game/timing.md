@@ -63,18 +63,28 @@ banked players are pending because the index only knows the earliest expiry.
 
 ### Rendering a clock
 
-Two shells handle the common cases, and the game screen picks by timing mode:
-`TurnCountdown` (per-action) and `BudgetClock` (a row of per-seat cells). Both
-pause automatically when the device goes offline.
+`MatchScaffold` displays the current decision's countdown or player banks.
+For custom placement, use `MatchControls.of(context).clock`. The default clock
+freezes when the live connection goes offline.
 
-Two headless builders sit underneath, for a game that needs custom placement:
-chess clocks beside captured pieces, or an N-player game showing only the active
-seat:
+For custom visuals, use a builder. Only its subtree ticks. For a shared
+deadline, pass `game.frame.timing.deviceDeadline` when present to
+`TurnTimerBuilder` as `deadline`. Its builder receives the remaining `Duration`.
 
-| Builder              | What it owns                                                                                                                                                                  |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TurnTimerBuilder`   | A 1 s ticker toward a deadline, self-cancelling at zero. Hands `Duration remaining` to a `builder`. Pass `isPaused` to freeze the display without losing wall-clock position. |
-| `PlayerTimerBuilder` | One seat's bank: use the deadline for that seat. Hands `(int remainingMs, bool isActive)` to a `builder`.                                                                     |
+Use `PlayerTimerBuilder` beside each player. It accounts for server time and
+pending seats, holds inactive balances and renders nothing without banks.
+
+```dart
+PlayerTimerBuilder(
+  frame: game.frame,
+  playerIndex: seat,
+  isPaused: game.readOnly,
+  builder: (context, remaining, running) => Text(
+    '${(remaining.inMilliseconds / 1000).ceil()}s',
+    style: running ? Theme.of(context).textTheme.titleMedium : null,
+  ),
+)
+```
 
 :::note[Bot timing]
 

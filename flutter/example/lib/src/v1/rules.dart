@@ -41,8 +41,9 @@ class RpsRulesV1 extends RpsV1RulesBase {
   // Keep the default null preview. A throw might reveal the round or
   // just record our move, depending on a hidden opponent commitment.
   @override
-  Widget buildContent(RpsV1Context context) =>
-      RpsBoard(context: context, rules: this);
+  Widget buildContent(RpsV1Context context) => MatchScaffold(
+    child: RpsBoard(context: context, rules: this),
+  );
 
   @override
   PlayerLimits playerLimits(RpsV1Config config) =>

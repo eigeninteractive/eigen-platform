@@ -31,15 +31,16 @@ class RpsModule extends GameModule {
   }) => _TargetWinsPicker(onChanged: onChanged);
 
   @override
-  Widget buildSettings(BuildContext context) => RpsPreferences.store.build(
-    (context, prefs, save) => SwitchListTile(
-      title: const Text('Show the opening hint'),
-      value: prefs.showHint,
-      onChanged: save == null
-          ? null
-          : (enabled) => save(prefs.copyWith(showHint: enabled)),
-    ),
-  );
+  WidgetBuilder get settingsBuilder =>
+      (context) => RpsPreferences.store.build(
+        (context, prefs, save) => SwitchListTile(
+          title: const Text('Show the opening hint'),
+          value: prefs.showHint,
+          onChanged: save == null
+              ? null
+              : (enabled) => save(prefs.copyWith(showHint: enabled)),
+        ),
+      );
 
   @override
   Widget buildRules(BuildContext context) {

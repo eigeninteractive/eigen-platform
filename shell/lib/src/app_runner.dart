@@ -100,21 +100,15 @@ class MyApp extends ConsumerWidget {
 
     return MaterialApp.router(
       title: branding.appName,
-      theme: AppTheme.light(
-        branding.seedColor,
-        display: branding.displayFontFamily,
+      theme: branding.themeFor(Brightness.light),
+      darkTheme: branding.themeFor(Brightness.dark),
+      highContrastTheme: branding.themeFor(
+        Brightness.light,
+        highContrast: true,
       ),
-      darkTheme: AppTheme.dark(
-        branding.seedColor,
-        display: branding.displayFontFamily,
-      ),
-      highContrastTheme: AppTheme.highContrastLight(
-        branding.seedColor,
-        display: branding.displayFontFamily,
-      ),
-      highContrastDarkTheme: AppTheme.highContrastDark(
-        branding.seedColor,
-        display: branding.displayFontFamily,
+      highContrastDarkTheme: branding.themeFor(
+        Brightness.dark,
+        highContrast: true,
       ),
       themeMode: themeMode,
       routerConfig: router,

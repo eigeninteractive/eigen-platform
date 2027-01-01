@@ -1,10 +1,30 @@
 import 'package:checks/checks.dart';
+import 'package:eigen_flutter/core/config/app_config.dart';
 import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
 import 'package:eigen_flutter/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('app styling can replace extensions without losing shell colors', () {
+    final branding = Branding(
+      appName: 'Example',
+      themeBuilder: (base, {required highContrast}) => base.copyWith(
+        extensions: const [],
+        scaffoldBackgroundColor: highContrast
+            ? base.colorScheme.surface
+            : Colors.orange,
+      ),
+    );
+    for (final brightness in Brightness.values) {
+      final theme = branding.themeFor(brightness);
+      expect(theme.scaffoldBackgroundColor, Colors.orange);
+      final high = branding.themeFor(brightness, highContrast: true);
+      expect(high.scaffoldBackgroundColor, high.colorScheme.surface);
+      expect(high.extension<AppSemanticColors>(), isNotNull);
+      expect(high.brightness, brightness);
+    }
+  });
   test('puts the display face on the roles that are glanced at, not read', () {
     final theme = AppTheme.light(Colors.teal);
     final text = theme.textTheme;
@@ -25,11 +45,11 @@ void main() {
   });
 
   test('all four schemes opt into Expressive controls and type', () {
+    const branding = Branding(appName: 'Example');
     for (final theme in [
-      AppTheme.light(Colors.teal),
-      AppTheme.dark(Colors.teal),
-      AppTheme.highContrastLight(Colors.teal),
-      AppTheme.highContrastDark(Colors.teal),
+      for (final brightness in Brightness.values)
+        for (final high in [false, true])
+          branding.themeFor(brightness, highContrast: high),
     ]) {
       for (final variant in [
         theme.filledButtonTheme.variant,

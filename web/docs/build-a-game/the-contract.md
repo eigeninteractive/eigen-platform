@@ -116,7 +116,7 @@ class RpsRulesV1 extends RpsV1RulesBase {
 
   @override
   Widget buildContent(RpsV1Context context) =>
-      RpsBoard(context: context, rules: this);
+      MatchScaffold(child: RpsBoard(context: context, rules: this));
 
   @override
   PlayerLimits playerLimits(RpsV1Config config) =>

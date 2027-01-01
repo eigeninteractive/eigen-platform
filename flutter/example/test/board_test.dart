@@ -5,9 +5,8 @@
 /// receives a plain value object. [_context] below is the whole harness, and
 /// it is the piece worth copying into your own game.
 ///
-/// The one piece of framework wiring a test does need is a [ProviderScope] with
-/// an [AppConfig]: shared widgets like [PlayerAvatar] resolve avatar URLs
-/// against the API host, so they read the config the app injected.
+/// Supply [MatchControls] for the standard layout and [AppConfig] for
+/// [PlayerAvatar] to resolve relative URLs against the API host.
 library;
 
 import 'package:eigen_flutter/eigen_flutter.dart';
@@ -15,9 +14,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rps_example/rps.dart';
+import 'package:rps_example/src/v1/board.dart';
 
 void main() {
-  const rules = RpsRulesV1();
+  Widget board(RpsV1Context game) => MatchControls(
+    onBack: () {},
+    rulesBuilder: const RpsModule().buildRules,
+    child: const RpsRulesV1().buildContent(game),
+  );
 
   test('preferences tolerate missing, obsolete and invalid values', () {
     expect(RpsPreferences.fromJson({}).showHint, isTrue);
@@ -58,11 +62,7 @@ void main() {
 
   testWidgets('offers a throw when the seat is pending', (tester) async {
     await tester.pumpWidget(
-      _harness(
-        rules.buildContent(
-          _context(observation: _fresh, pendingPlayers: const [0]),
-        ),
-      ),
+      _harness(board(_context(observation: _fresh, pendingPlayers: const [0]))),
     );
 
     expect(find.text('Your throw.'), findsOneWidget);
@@ -73,7 +73,7 @@ void main() {
     RpsV1Action? submitted;
     await tester.pumpWidget(
       _harness(
-        rules.buildContent(
+        board(
           _context(
             observation: _fresh,
             pendingPlayers: const [0],
@@ -101,7 +101,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _harness(
-        rules.buildContent(
+        board(
           _context(
             observation: _fresh,
             pendingPlayers: const [0],
@@ -124,7 +124,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _harness(
-        rules.buildContent(
+        board(
           _context(
             observation: RpsV1Observation.fromJson(const {
               'round': 1,
@@ -143,9 +143,11 @@ void main() {
   });
 
   testWidgets('renders the reveal and the score after a round', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(640, 320));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       _harness(
-        rules.buildContent(
+        board(
           _context(
             observation: RpsV1Observation.fromJson(const {
               'round': 2,
@@ -163,13 +165,14 @@ void main() {
     );
 
     expect(find.text('Round 2 · first to 3'), findsOneWidget);
+    await tester.ensureVisible(find.text('You won the round'));
     expect(find.text('You won the round'), findsOneWidget);
   });
 
   testWidgets('reports the match result once it is finished', (tester) async {
     await tester.pumpWidget(
       _harness(
-        rules.buildContent(
+        board(
           _context(
             observation: _fresh,
             pendingPlayers: const [],
@@ -214,7 +217,6 @@ RpsV1Context _context({
   Future<ActionSubmitResult> Function(RpsV1Action)? onAction,
 }) {
   return RpsV1Context(
-    gameId: "example",
     config: RpsV1Config(targetWins: 3),
     frame: GameFrame(
       observation: observation,
@@ -264,6 +266,11 @@ Widget _harness(Widget content) => ProviderScope(
 
 /// How many of the three move buttons are currently tappable.
 int _enabledMoves(WidgetTester tester) => tester
-    .widgetList<IconButton>(find.byType(IconButton))
+    .widgetList<IconButton>(
+      find.descendant(
+        of: find.byType(RpsBoard),
+        matching: find.byType(IconButton),
+      ),
+    )
     .where((button) => button.onPressed != null)
     .length;

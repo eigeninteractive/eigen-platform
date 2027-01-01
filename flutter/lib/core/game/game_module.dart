@@ -38,7 +38,6 @@ enum ActionSubmitResult {
 /// generated context alias for the board and any child widgets.
 class GameContentContext<TObs, TAction, TConfig> {
   const GameContentContext({
-    required this.gameId,
     required this.config,
     required this.frame,
     required this.transition,
@@ -53,9 +52,6 @@ class GameContentContext<TObs, TAction, TConfig> {
   });
 
   final Future<ActionSubmitResult> Function(TAction) _onAction;
-
-  /// Identifies the same match in live play and replay.
-  final String gameId;
 
   /// The game's parsed config ([GameRules.parseConfig] of `games.config`),
   /// immutable for the whole game.
@@ -317,7 +313,6 @@ abstract class GameRules<TObs, TAction, TConfig> {
   /// The current and previous frames must have been decoded by this unit.
   @nonVirtual
   Widget render({
-    required String gameId,
     required TConfig config,
     required GameFrame<TObs> frame,
     required GameFrame<TObs>? previous,
@@ -339,7 +334,6 @@ abstract class GameRules<TObs, TAction, TConfig> {
       gameStatus: gameStatus,
       outcomes: outcomes,
       playersContext: playersContext,
-      gameId: gameId,
       actionPending: actionPending,
       readOnly: readOnly,
       onAction: (action) => submit(serializeAction(action)),
@@ -348,7 +342,9 @@ abstract class GameRules<TObs, TAction, TConfig> {
     ),
   );
 
-  /// Build the board using the version's typed context.
+  /// Build the live and replay screen using the version's typed context.
+  /// Wrap the board in `MatchScaffold` for the standard controls or use
+  /// `MatchControls.of(context)` inside a widget for a custom layout.
   Widget buildContent(GameContentContext<TObs, TAction, TConfig> context);
 
   /// The seats a game with this config may be played with: the twin of the TS
@@ -490,7 +486,7 @@ abstract class GameModule {
 
   /// Optional account settings content. The shell supplies the section,
   /// card and scrolling. Reuse this widget for in-game shortcuts.
-  Widget? buildSettings(BuildContext context) => null;
+  WidgetBuilder? get settingsBuilder => null;
 
   /// Game-supplied rules / how-to-play content for the About page.
   ///

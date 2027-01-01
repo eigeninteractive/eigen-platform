@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:eigen_client/eigen_client.dart';
+import 'package:flutter/widgets.dart';
 
 /// Headless widget that ticks toward a [deadline], exposing the remaining
 /// [Duration] to a [builder] callback every second.
@@ -43,7 +44,7 @@ class _TurnTimerBuilderState extends State<TurnTimerBuilder> {
     super.didUpdateWidget(oldWidget);
     if (widget.isPaused != oldWidget.isPaused ||
         widget.deadline != oldWidget.deadline) {
-      if (widget.isPaused) {
+      if (widget.isPaused && widget.deadline == oldWidget.deadline) {
         _timer?.cancel();
       } else {
         _sync();
@@ -74,59 +75,47 @@ class _TurnTimerBuilderState extends State<TurnTimerBuilder> {
   Widget build(BuildContext context) => widget.builder(context, _remaining);
 }
 
-/// Headless widget that computes a single player's remaining budget time,
-/// exposing it to a [builder] callback every second.
-///
-/// The active player's bank drains live toward [deadline]; inactive players
-/// receive their static [playerTimes] value. Use this as the computation layer
-/// beneath any styled clock cell.
-///
-/// Pass the deadline for this seat, computed from its bank and start time.
-///
-/// Set [isPaused] to freeze the displayed value while offline.
+/// Ticks one visible seat's time bank, using the frame's synchronized clock.
+/// Inactive banks stay fixed. Untimed and replay frames show nothing.
 class PlayerTimerBuilder extends StatelessWidget {
   const PlayerTimerBuilder({
     super.key,
-    required this.playerTimes,
-    required this.deadline,
-    required this.pendingPlayers,
+    required this.frame,
     required this.playerIndex,
     required this.builder,
     this.isPaused = false,
   });
 
-  /// Remaining time in milliseconds per player, 0-indexed.
-  final List<int> playerTimes;
-
-  /// When the acting seat's bank runs out, on the device clock. Null in an
-  /// untimed phase.
-  final DateTime? deadline;
-
-  /// Indices of currently active (draining) players.
-  final List<int> pendingPlayers;
-
-  /// The player whose time this widget tracks.
+  final GameFrame<Object?> frame;
   final int playerIndex;
 
+  /// Freeze the display when inspecting an offline copy of a live match.
   final bool isPaused;
 
-  /// Called every second with the computed remaining milliseconds and whether
-  /// this player is currently active.
-  final Widget Function(BuildContext context, int remainingMs, bool isActive)
+  /// Only the clock cell rebuilds as this seat's time changes.
+  final Widget Function(BuildContext context, Duration remaining, bool running)
   builder;
 
   @override
   Widget build(BuildContext context) {
-    final base = playerTimes[playerIndex];
-    final end = deadline;
-    if (end == null || !pendingPlayers.contains(playerIndex)) {
-      return builder(context, base, false);
+    final timing = frame.timing;
+    final times = timing.playerTimes;
+    if (times == null || playerIndex < 0 || playerIndex >= times.length) {
+      return const SizedBox.shrink();
+    }
+    final bank = times[playerIndex];
+    final start = timing.turnStartedAt;
+    if (start == null || !frame.pendingPlayers.contains(playerIndex)) {
+      return builder(context, Duration(milliseconds: bank), false);
     }
     return TurnTimerBuilder(
-      deadline: end,
+      deadline: timing.clock.deviceTimeFor(start + bank),
       isPaused: isPaused,
-      builder: (context, remaining) =>
-          builder(context, min(base, remaining.inMilliseconds), true),
+      builder: (context, remaining) => builder(
+        context,
+        Duration(milliseconds: min(bank, remaining.inMilliseconds)),
+        !isPaused && remaining > Duration.zero,
+      ),
     );
   }
 }
