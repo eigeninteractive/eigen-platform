@@ -1,5 +1,11 @@
 # create-eigen-game
 
+## 0.20.1
+
+### Patch Changes
+
+- Use eigen_shell ^0.11.4 in new games.
+
 ## 0.20.0
 
 ### Minor Changes
