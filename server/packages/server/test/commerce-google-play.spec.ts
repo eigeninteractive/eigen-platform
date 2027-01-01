@@ -395,6 +395,8 @@ describe("google play notifications", () => {
   it("keeps a partly refunded purchase while some of it is left, and revokes it when none is", async () => {
     await testPrivateKey();
     const partial = { voidedPurchaseNotification: { purchaseToken: "tok_1", productType: 2, refundType: 2 } };
+    scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
+    expect((await (await makeProvider()).verifyWebhook?.(null, notify(partial)))?.transaction.state).toBe("active");
     scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_once", productOfferDetails: { quantity: 3, refundableQuantity: 2 } }] }) });
     expect((await (await makeProvider()).verifyWebhook?.(null, notify(partial)))?.transaction.state).toBe("active");
     scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_once", productOfferDetails: { quantity: 3, refundableQuantity: 0 } }] }) });

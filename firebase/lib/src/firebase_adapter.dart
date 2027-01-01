@@ -96,12 +96,14 @@ Future<List<Override>> initializeEigenFirebase({
       if (!kIsWeb) {
         FirebaseMessaging.onBackgroundMessage(push.onBackgroundMessage);
       }
+      final messaging = FirebaseMessaging.instance;
+      final installations = FirebaseInstallations.instance;
       overrides.add(
         notificationServiceProvider.overrideWith((ref) {
           final activeGameId = ref.watch(activeGameIdResolverProvider);
           return FirebaseNotificationService(
-            messaging: FirebaseMessaging.instance,
-            installations: FirebaseInstallations.instance,
+            messaging: messaging,
+            installations: installations,
             installationRepository: ref.watch(
               deviceInstallationRepositoryProvider,
             ),

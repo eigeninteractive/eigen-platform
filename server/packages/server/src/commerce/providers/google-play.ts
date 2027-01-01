@@ -309,11 +309,10 @@ export function googlePlayCommerceProvider<TEnv>(config: GooglePlayCommerceConfi
   /** A one-time purchase a voided notification names. A full refund ends it
    * whatever the read says; a partial one only once nothing is left. */
   const readVoidedProduct = async (env: TEnv, token: string, refundType: number | undefined): Promise<VerifiedCommerceTransaction> => {
-    const purchase = await fetchProduct(env, token);
-    const transaction = await productTransaction(env, purchase, token);
-    const remaining = purchase.productLineItem?.[0]?.productOfferDetails?.refundableQuantity;
-    if (refundType === 2 && remaining !== undefined && remaining > 0) return transaction;
-    return { ...transaction, state: "revoked", requiresAcknowledgement: false };
+    const transaction = await readProduct(env, token);
+    // Only a full void overrides the provider read. A missing quantity on a
+    // partial refund cannot establish permanent revocation.
+    return refundType === 1 ? { ...transaction, state: "revoked", requiresAcknowledgement: false } : transaction;
   };
 
   const readSubscription = async (env: TEnv, token: string): Promise<VerifiedCommerceTransaction> => {

@@ -885,6 +885,8 @@ describe("continuous integration", () => {
     expect(() => addContinuousIntegration({ directory: root, playRelease: true })).toThrow(/refusing to overwrite/);
     const release = readFileSync(resolve(root, workflows[1]), "utf8");
     expect(release).toContain("uses: ./.github/workflows/checks.yml");
+    expect(release).toContain("branches: [main]");
+    expect(release).toContain("queue: max");
     expect(release).toContain("environment: play-store");
     expect(release).toMatch(/--build-number=\$\{\{ github\.run_number \}\}/);
   });
