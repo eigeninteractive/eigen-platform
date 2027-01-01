@@ -1,5 +1,15 @@
 # create-eigen-game
 
+## 0.20.2
+
+### Patch Changes
+
+- [#213](https://github.com/eigeninteractive/eigen-platform/pull/213) [`dcd720a`](https://github.com/eigeninteractive/eigen-platform/commit/dcd720aa094b715af76a26ed46a2e91f6bf34b13) Thanks [@seenu-k](https://github.com/seenu-k)! - Declare optional account preferences on the game module and sync per-field edits across devices. Apply the new D1 migration before deploying the Worker.
+  
+  Record private views and seeded bot replies with `transcriptFixtureCase`. Use `writeTwinFixture` in place of `writeRngFixture` for all fixture kinds. The starter board now demonstrates results and replay.
+
+- Use eigen_codegen ^0.4.1, eigen_flutter ^0.22.0, eigen_shell ^0.11.5, eigen_firebase ^0.9.4 in new games.
+
 ## 0.20.1
 
 ### Patch Changes

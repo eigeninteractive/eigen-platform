@@ -1,4 +1,8 @@
 # Changelog
+## [0.9.4] - 2027-01-01
+### Changed
+- Require the matching release of the platform dependencies.
+
 ## [0.9.3] - 2026-12-31
 ### Changed
 - Require the matching release of the platform dependencies.
@@ -89,6 +93,7 @@ permanent Android notification-permission denials.
 - Firebase Auth, bearer tokens, Analytics, Crashlytics, Cloud Messaging, and
 Android notification resources compose above `eigen_flutter` ports.
 
+[0.9.4]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.3...eigen_firebase-v0.9.4
 [0.9.3]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.2...eigen_firebase-v0.9.3
 [0.9.2]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.1...eigen_firebase-v0.9.2
 [0.9.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.0...eigen_firebase-v0.9.1
