@@ -27,6 +27,7 @@ export {
   assertHookState,
   assertPendingIdentified,
   canonicalJson,
+  latestSchemaVersion,
   type SeatView,
   sameView,
 } from "./guards.js";

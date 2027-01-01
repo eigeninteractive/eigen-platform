@@ -6,7 +6,7 @@
  */
 
 import { parseClientPayload, type Seat } from "@eigeninteractive/kernel";
-import type { GameRules, Json, JsonObject, PlayerLimits, TimingOption } from "@eigeninteractive/rules";
+import type { GameRules, JsonObject, PlayerLimits, TimingOption } from "@eigeninteractive/rules";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { AuthClaims } from "../auth/identity.js";
 import { requireRegistered } from "../auth/registration.js";
@@ -94,25 +94,6 @@ function rulesFor(ctx: RouteContext, schemaVersion: number): GameRules {
 }
 
 /**
- * The creation gate: what a NEW game runs is the deployment's choice, not the
- * caller's.
- *
- * The body's `schemaVersion` says which rules shaped its `config`, so it must be
- * exactly the deployment's latest. Refusing a mismatch rather than coercing
- * it is what makes a staged rollout safe in both directions: a client ahead of
- * the server cannot create a version the server has not enabled, and a client
- * behind it is told to update. Coercing would
- * silently pair a config built for one version with another version's rules.
- */
-function assertCreatable(ctx: RouteContext, asserted: number): void {
-  if (asserted === ctx.latestSchemaVersion) return;
-  if (asserted < ctx.latestSchemaVersion) {
-    throw new HttpError(409, `This app supports game schema ${asserted}, but new games require schema ${ctx.latestSchemaVersion}`, "clientUpdateRequired");
-  }
-  throw new HttpError(409, `This app supports game schema ${asserted}, but this server only has schema ${ctx.latestSchemaVersion}`, "serverUpdateRequired");
-}
-
-/**
  * Resolve the seat range a create actually gets.
  *
  * The rules own what is playable: `playerLimits` reads the parsed config and
@@ -133,7 +114,7 @@ function resolveSeats(rules: GameRules, config: JsonObject, asserted: { minPlaye
   }
   const minPlayers = asserted.minPlayers ?? limits.minPlayers;
   const maxPlayers = asserted.maxPlayers ?? limits.maxPlayers;
-  if (minPlayers < limits.minPlayers || maxPlayers > limits.maxPlayers) {
+  if (minPlayers < limits.minPlayers || minPlayers > maxPlayers || maxPlayers > limits.maxPlayers) {
     throw new HttpError(422, `seat mismatch: this game supports ${limits.minPlayers}-${limits.maxPlayers} players; asked for ${minPlayers}-${maxPlayers}`);
   }
   return { minPlayers, maxPlayers };
@@ -376,9 +357,7 @@ interface CreatedGame {
   replayed: boolean;
 }
 
-async function existingCreation(d1: D1Database, creatorId: string, creationId: string, fingerprint: string): Promise<CreatedGame | null> {
-  const prior = await readCreationOperation(d1, creatorId, creationId);
-  if (prior === undefined) return null;
+function matchCreation(prior: { gameId: string; shortCode: string; fingerprint: string }, fingerprint: string): CreatedGame {
   if (prior.fingerprint !== fingerprint) throw new HttpError(409, "creationId was already used for a different game", "creationConflict");
   return { gameId: prior.gameId, shortCode: prior.shortCode, replayed: true };
 }
@@ -390,21 +369,17 @@ async function existingCreation(d1: D1Database, creatorId: string, creationId: s
  */
 async function createOnce(d1: D1Database, input: Omit<CreateGameInput, "shortCode">): Promise<CreatedGame> {
   const creation = input.creation;
-  if (creation !== undefined) {
-    const prior = await existingCreation(d1, creation.creatorId, creation.creationId, creation.fingerprint);
-    if (prior !== null) return prior;
-  }
   for (let attempt = 1; ; attempt++) {
     const shortCode = generateShortCode();
     try {
       await createGame(d1, { ...input, shortCode });
       return { gameId: input.gameId, shortCode, replayed: false };
     } catch (error) {
-      if (error instanceof CommercialLimitWriteError) throw new HttpError(403, "Commercial limit reached", "commercialLimitReached");
       if (creation !== undefined) {
-        const raced = await existingCreation(d1, creation.creatorId, creation.creationId, creation.fingerprint);
-        if (raced !== null) return raced;
+        const raced = await readCreationOperation(d1, creation.creatorId, creation.creationId);
+        if (raced) return matchCreation(raced, creation.fingerprint);
       }
+      if (error instanceof CommercialLimitWriteError) throw new HttpError(403, "Commercial limit reached", "commercialLimitReached");
       // A short code clashed, or two of this account's creations wanted the
       // same allowance slot. Both are resolved by trying again: a new code, and
       // a count that now includes whoever won.
@@ -460,6 +435,77 @@ async function authorizeCreate(ctx: RouteContext, env: unknown, userId: string, 
   return { usage };
 }
 
+/** Both online routes use the same normalized inputs for a retry. A matching
+ * creation already exists, even if a deployment has since changed the latest
+ * schema, bot availability or commercial limits. */
+async function createOnlineGame(ctx: RouteContext, env: unknown, auth: Authed, body: z.infer<typeof createGameBody> | z.infer<typeof createSoloBody>): Promise<CreatedGame> {
+  const { schemaVersion, creationId, turnSeconds, budgetSeconds, incrementSeconds } = body;
+  const access = "access" in body ? body.access : "private";
+  if (access === "friends") requireRegistered(auth.claims, FRIENDS_NEED_AN_ACCOUNT);
+  if (schemaVersion > ctx.latestSchemaVersion) {
+    throw new HttpError(409, `This app supports game schema ${schemaVersion}, but this server only has schema ${ctx.latestSchemaVersion}`, "serverUpdateRequired");
+  }
+  const d1 = ctx.d1(env);
+  const creatorId = auth.user.id;
+  const prior = await readCreationOperation(d1, creatorId, creationId);
+  if (!prior && schemaVersion < ctx.latestSchemaVersion) {
+    throw new HttpError(409, `This app supports game schema ${schemaVersion}, but new games require schema ${ctx.latestSchemaVersion}`, "clientUpdateRequired");
+  }
+
+  const rules = rulesFor(ctx, schemaVersion);
+  const parsed = parseClientPayload(rules.schemas.config, body.config, "config");
+  if (!parsed.ok) throw new HttpError(400, parsed.message);
+  const config = parsed.value as JsonObject;
+  const { minPlayers, maxPlayers } = resolveSeats(rules, config, body);
+  assertTimingAllowed(rules, config, body);
+  const settings = { config, minPlayers, maxPlayers, turnSeconds, budgetSeconds, incrementSeconds };
+  const ratingPool = rules.ratingPool({ access, ...settings });
+  const rated = resolveRated(ratingPool, auth.claims, body.rated);
+  const fingerprint = await creationFingerprint({
+    ...settings,
+    schemaVersion,
+    rated,
+    ...("botIds" in body ? { kind: "solo", botIds: body.botIds } : { kind: "game", access }),
+  });
+  if (prior) return matchCreation(prior, fingerprint);
+
+  const seats: Seat[] = [{ playerIndex: 0, userId: creatorId, botId: null, type: "human" }];
+  const botTiers: string[] = [];
+  if ("botIds" in body) {
+    const bots = await readBots(d1, body.botIds);
+    const spec: BotSeatingGame = { schemaVersion, turnSeconds, budgetSeconds, rated, config };
+    for (const botId of body.botIds) {
+      const bot = bots.find((b) => b.id === botId);
+      if (!bot) throw new HttpError(404, `Bot not found: ${botId}`);
+      assertBotSeatable(ctx, spec, bot);
+      seats.push({ playerIndex: seats.length, userId: null, botId: bot.id, type: "bot" });
+      botTiers.push(botTier(ctx.commerce?.catalog, bot));
+    }
+    if (seats.length < minPlayers) throw new HttpError(400, "Not enough seats to start the game");
+    if (seats.length > maxPlayers) throw new HttpError(400, "More bots than maxPlayers allows");
+  }
+  const content = selectedContent(ctx, rules, config);
+  const commercial = await authorizeCreate(ctx, env, creatorId, access, rated, content, botTiers, creationId);
+  const now = ctx.commerce?.now() ?? Date.now();
+  return createOnce(d1, {
+    gameId: crypto.randomUUID(),
+    createdBy: creatorId,
+    status: seats.length >= minPlayers ? "ready" : "waiting",
+    access,
+    origin: "online",
+    schemaVersion,
+    ...settings,
+    rated,
+    ratingPool,
+    seats,
+    createdAt: now,
+    now,
+    creation: { creatorId, creationId, fingerprint },
+    content,
+    ...commercial,
+  });
+}
+
 async function authorizeJoin(ctx: RouteContext, env: unknown, userId: string, accessMode: "public" | "private" | "friends", gameId: string): Promise<void> {
   if (ctx.commerce === null) return;
   const access = await readEffectiveAccess(ctx.d1(env), ctx.commerce.catalog, userId, ctx.commerce.now());
@@ -491,66 +537,7 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
       const auth = c.var.auth;
       await enforceRateLimit(c.env, "game_create", auth.user.id);
       const body = c.req.valid("json");
-      if (body.access === "friends") requireRegistered(auth.claims, FRIENDS_NEED_AN_ACCOUNT);
-      assertCreatable(ctx, body.schemaVersion);
-      const rules = rulesFor(ctx, body.schemaVersion);
-      const parsed = parseClientPayload(rules.schemas.config, body.config, "config");
-      if (!parsed.ok) throw new HttpError(400, parsed.message);
-      const config = parsed.value as JsonObject;
-      const { minPlayers, maxPlayers } = resolveSeats(rules, config, body);
-      assertTimingAllowed(rules, config, body);
-
-      const pool = rules.ratingPool({
-        access: body.access,
-        turnSeconds: body.turnSeconds,
-        budgetSeconds: body.budgetSeconds,
-        incrementSeconds: body.incrementSeconds,
-        minPlayers,
-        maxPlayers,
-        config,
-      });
-      const rated = resolveRated(pool, auth.claims, body.rated);
-
-      const seats: Seat[] = [{ playerIndex: 0, userId: auth.user.id, botId: null, type: "human" }];
-      const content = selectedContent(ctx, rules, config);
-      const fingerprint = await creationFingerprint({
-        kind: "game",
-        access: body.access,
-        schemaVersion: body.schemaVersion,
-        config,
-        minPlayers,
-        maxPlayers,
-        rated,
-        turnSeconds: body.turnSeconds,
-        budgetSeconds: body.budgetSeconds,
-        incrementSeconds: body.incrementSeconds,
-      } as Json);
-      const replay = await existingCreation(ctx.d1(c.env), auth.user.id, body.creationId, fingerprint);
-      if (replay !== null) return c.json({ gameId: replay.gameId, shortCode: replay.shortCode }, 201);
-      const commercial = await authorizeCreate(ctx, c.env, auth.user.id, body.access, rated, content, [], body.creationId);
-      const now = ctx.commerce?.now() ?? Date.now();
-      const created = await createOnce(ctx.d1(c.env), {
-        gameId: crypto.randomUUID(),
-        createdBy: auth.user.id,
-        status: seats.length >= minPlayers ? "ready" : "waiting",
-        access: body.access,
-        origin: "online",
-        schemaVersion: body.schemaVersion,
-        config,
-        turnSeconds: body.turnSeconds,
-        budgetSeconds: body.budgetSeconds,
-        incrementSeconds: body.incrementSeconds,
-        rated,
-        ratingPool: pool,
-        minPlayers,
-        maxPlayers,
-        seats,
-        createdAt: now,
-        now,
-        creation: { creatorId: auth.user.id, creationId: body.creationId, fingerprint },
-        content,
-        ...commercial,
-      });
+      const created = await createOnlineGame(ctx, c.env, auth, body);
       // Friends-access game: fan out an invite push to the creator's
       // accepted friends. Best-effort and off the response path: a friend
       // with notifications off (or none at all) costs nothing, and a push
@@ -582,99 +569,17 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
       const auth = c.var.auth;
       await enforceRateLimit(c.env, "game_create", auth.user.id);
       const body = c.req.valid("json");
-      assertCreatable(ctx, body.schemaVersion);
-      const rules = rulesFor(ctx, body.schemaVersion);
-      const parsedConfig = parseClientPayload(rules.schemas.config, body.config, "config");
-      if (!parsedConfig.ok) throw new HttpError(400, parsedConfig.message);
-      const config = parsedConfig.value as JsonObject;
-      const { minPlayers, maxPlayers } = resolveSeats(rules, config, body);
-      assertTimingAllowed(rules, config, body);
+      const created = await createOnlineGame(ctx, c.env, auth, body);
 
-      // Solo games are always private: no lobby, no invites.
-      const pool = rules.ratingPool({
-        access: "private",
-        turnSeconds: body.turnSeconds,
-        budgetSeconds: body.budgetSeconds,
-        incrementSeconds: body.incrementSeconds,
-        minPlayers,
-        maxPlayers,
-        config,
-      });
-      const rated = resolveRated(pool, auth.claims, body.rated);
-
-      // Resolve and gate every bot before writing anything: a bad bot id or a
-      // failed seating gate must abort with nothing created.
-      const bots = await readBots(ctx.d1(c.env), body.botIds);
-      const spec: BotSeatingGame = { schemaVersion: body.schemaVersion, turnSeconds: body.turnSeconds, budgetSeconds: body.budgetSeconds, rated, config };
-      const seats: Seat[] = [{ playerIndex: 0, userId: auth.user.id, botId: null, type: "human" }];
-      const botTiers: string[] = [];
-      for (const botId of body.botIds) {
-        const bot = bots.find((b) => b.id === botId);
-        if (bot === undefined) throw new HttpError(404, `Bot not found: ${botId}`);
-        assertBotSeatable(ctx, spec, bot);
-        seats.push({ playerIndex: seats.length, userId: null, botId: bot.id, type: "bot" });
-        botTiers.push(botTier(ctx.commerce?.catalog, bot));
+      // A retry can arrive before start, during play or after the game ends.
+      // Reissue start to finish the D1-only case, then recover only the
+      // creator's actual started session if the object already advanced.
+      const started = await ctx.stub(c.env, created.gameId).handle(mint(auth, "start", created.gameId));
+      if (created.replayed && !started.ok && (started.code === "abstain" || started.code === "notReady")) {
+        const session = await sessionOf(ctx, c.env, created.gameId, auth.user.id);
+        if (session.status === "active" || session.status === "finished") return c.json({ session }, 201);
       }
-      if (seats.length < minPlayers) throw new HttpError(400, "Not enough seats to start the game");
-      if (seats.length > maxPlayers) throw new HttpError(400, "More bots than maxPlayers allows");
-
-      const content = selectedContent(ctx, rules, config);
-      const fingerprint = await creationFingerprint({
-        kind: "solo",
-        schemaVersion: body.schemaVersion,
-        config,
-        minPlayers,
-        maxPlayers,
-        rated,
-        botIds: body.botIds,
-        turnSeconds: body.turnSeconds,
-        budgetSeconds: body.budgetSeconds,
-        incrementSeconds: body.incrementSeconds,
-      } as Json);
-      const replay = await existingCreation(ctx.d1(c.env), auth.user.id, body.creationId, fingerprint);
-      const commercial = replay === null ? await authorizeCreate(ctx, c.env, auth.user.id, "private", rated, content, botTiers, body.creationId) : {};
-      const now = ctx.commerce?.now() ?? Date.now();
-      const created = await createOnce(ctx.d1(c.env), {
-        gameId: crypto.randomUUID(),
-        createdBy: auth.user.id,
-        status: "ready",
-        access: "private",
-        origin: "online",
-        schemaVersion: body.schemaVersion,
-        config,
-        turnSeconds: body.turnSeconds,
-        budgetSeconds: body.budgetSeconds,
-        incrementSeconds: body.incrementSeconds,
-        rated,
-        ratingPool: pool,
-        minPlayers,
-        maxPlayers,
-        seats,
-        createdAt: now,
-        now,
-        creation: { creatorId: auth.user.id, creationId: body.creationId, fingerprint },
-        content,
-        ...commercial,
-      });
-
-      // Start immediately: the DO lazy-inits from D1 (bots included) and
-      // commits v0; a bot due to open plays via its in-DO brain post-commit
-      // (arriving over the socket). The response carries the creator's complete
-      // session, including the opening frame, before any socket exists.
-      const stub = ctx.stub(c.env, created.gameId);
-      // Starting is an idempotent lifecycle transition, so this compound route
-      // needs no generic command identity or receipt -- and that idempotence is
-      // exactly what lets a retry converge. Solo creation is two writes in
-      // different stores, and an attempt that died between them leaves a game
-      // that exists and may already be running. Re-poking start then abstains,
-      // and on a REPLAYED creation that abstain is the convergence. On a game
-      // this request just created it would be the engine bug `unwrap` calls it,
-      // so the tolerance is scoped to the replay rather than granted to both.
-      const started = await stub.handle(mint(auth, "start", created.gameId));
-      if (!(created.replayed && !started.ok && started.code === "abstain")) unwrap(started);
-      const session = started.ok ? started.session : await stub.session(created.gameId, auth.user.id);
-      if (session === null) throw new HttpError(500, "engine bug: started game has no session");
-      return c.json({ session }, 201);
+      return c.json({ session: unwrap(started).session }, 201);
     },
   );
 

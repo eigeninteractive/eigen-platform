@@ -5,7 +5,7 @@
  * acceptance policy.
  */
 
-import type { Envelope, GameSchemas, Json, JsonObject } from "@eigeninteractive/rules";
+import type { Envelope, GameModule, GameSchemas, Json, JsonObject } from "@eigeninteractive/rules";
 import { GameBugError } from "./errors.js";
 import { parseStoredPayload } from "./schema.js";
 
@@ -89,4 +89,25 @@ export interface SeatView {
  * belongs to the current collection. Timing metadata does not affect legality. */
 export function sameView(a: SeatView, b: SeatView): boolean {
   return canonicalJson(a.data) === canonicalJson(b.data) && canonicalJson(a.pendingPlayers) === canonicalJson(b.pendingPlayers);
+}
+
+/** Validate the installed registry and return its newest version.
+ *
+ * A deployment retains every published version while games may reference it,
+ * so support is exactly the integer prefix `1...latest`. Gaps usually mean an
+ * old rules unit was removed and would orphan a retained game; fail at startup
+ * instead of discovering that through a player request. An empty registry is
+ * allowed for a site- or notification-only Worker and reports latest version 0.
+ */
+export function latestSchemaVersion(gameModule: GameModule): number {
+  // Object.keys enumerates integer indices in ascending order. Compare the
+  // keys directly so aliases such as "01" cannot stand in for version 1.
+  const versions = Object.keys(gameModule.versions);
+  for (let index = 0; index < versions.length; index += 1) {
+    const expected = index + 1;
+    if (versions[index] !== String(expected)) {
+      throw new Error(`gameModule.versions must be contiguous from 1; expected ${expected}, found ${versions[index]}`);
+    }
+  }
+  return versions.length;
 }

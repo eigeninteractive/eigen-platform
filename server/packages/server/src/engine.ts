@@ -27,6 +27,7 @@
  * HttpError throw rendered by the app-level error handler as `{ error, code? }`.
  */
 
+import { latestSchemaVersion } from "@eigeninteractive/kernel";
 import type { GameModule } from "@eigeninteractive/rules";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { ErrorHandler, MiddlewareHandler } from "hono";
@@ -572,27 +573,6 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
  * on the first release: nothing reads it back, and the CI drift check only
  * compares this file against itself, so the lie survives every check. The Dart
  * client's pubspec is stamped from the same source for the same reason. */
-/** Validate the installed registry and return its newest version.
- *
- * A deployment retains every published version while games may reference it,
- * so support is exactly the integer prefix `1...latest`. Gaps usually mean an
- * old rules unit was removed and would orphan a retained game; fail at startup
- * instead of discovering that through a player request. An empty registry is
- * allowed for a site- or notification-only Worker and reports latest version 0.
- */
-export function latestSchemaVersion(gameModule: GameModule): number {
-  const versions = Object.keys(gameModule.versions)
-    .map(Number)
-    .sort((a, b) => a - b);
-  for (let index = 0; index < versions.length; index += 1) {
-    const expected = index + 1;
-    if (versions[index] !== expected) {
-      throw new Error(`createEngine: gameModule.versions must be contiguous from 1; expected ${expected}, found ${versions[index]}`);
-    }
-  }
-  return versions.length;
-}
-
 export function openApiDocument(version: string): OpenAPIObject {
   const inert = (): never => {
     throw new Error("openApiDocument(): routes are not executable");

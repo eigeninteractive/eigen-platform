@@ -111,7 +111,7 @@ Defined in: [server/packages/kernel/src/commit.ts:110](https://github.com/eigeni
 ##### rules
 
 ```ts
-rules: GameRules;
+rules: AnyGameRules;
 ```
 
 Defined in: [server/packages/kernel/src/commit.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/commit.ts#L117)
@@ -1467,6 +1467,34 @@ Type guard: did `commit()` refuse the intent?
 #### Returns
 
 `result is Rejected`
+
+***
+
+### latestSchemaVersion()
+
+```ts
+function latestSchemaVersion(gameModule): number;
+```
+
+Defined in: [server/packages/kernel/src/guards.ts:102](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/guards.ts#L102)
+
+Validate the installed registry and return its newest version.
+
+A deployment retains every published version while games may reference it,
+so support is exactly the integer prefix `1...latest`. Gaps usually mean an
+old rules unit was removed and would orphan a retained game; fail at startup
+instead of discovering that through a player request. An empty registry is
+allowed for a site- or notification-only Worker and reports latest version 0.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `gameModule` | `GameModule` |
+
+#### Returns
+
+`number`
 
 ***
 

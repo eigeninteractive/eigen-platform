@@ -15,7 +15,7 @@
  * in arrival order.
  */
 
-import { type ActionType, type Envelope, type GameRules, IllegalMoveError, type JsonObject, type LifecycleAction, type OutcomeEntry, type TransitionCause } from "@eigeninteractive/rules";
+import { type ActionType, type AnyGameRules, type Envelope, IllegalMoveError, type JsonObject, type LifecycleAction, type OutcomeEntry, type TransitionCause } from "@eigeninteractive/rules";
 import { GameBugError, type Rejected, reject } from "./errors.js";
 import { assertForfeitPending, assertHookState, assertPendingIdentified, type SeatView, sameView } from "./guards.js";
 import { fanOutObservations, type ObservationFrame } from "./observe.js";
@@ -114,7 +114,7 @@ export interface CommitInput {
   now: number;
   /** The version unit for the game's `schemaVersion`, already resolved by
    * the host from the `GameModule.versions` map. */
-  rules: GameRules;
+  rules: AnyGameRules;
   /**
    * Same-view material for a stale game action: the acting seat's stored
    * frames at `expectedVersion` and at the current version. Only consulted

@@ -183,7 +183,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:222](https://github.co
 
 ### BuildGameContractOptions
 
-Defined in: [server/packages/testkit/src/game-contract.ts:45](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L45)
+Defined in: [server/packages/testkit/src/game-contract.ts:46](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L46)
 
 Inputs for building a [GameContract](#gamecontract) without writing it.
 
@@ -199,7 +199,7 @@ Inputs for building a [GameContract](#gamecontract) without writing it.
 fixturesRoot?: string | URL;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L51)
+Defined in: [server/packages/testkit/src/game-contract.ts:52](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L52)
 
 Root containing `v<N>/*.json` twin fixtures.
 
@@ -209,7 +209,7 @@ Root containing `v<N>/*.json` twin fixtures.
 game: string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:47](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L47)
+Defined in: [server/packages/testkit/src/game-contract.ts:48](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L48)
 
 Stable display name used as the generated Dart type prefix.
 
@@ -219,7 +219,7 @@ Stable display name used as the generated Dart type prefix.
 gameModule: GameModule;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L49)
+Defined in: [server/packages/testkit/src/game-contract.ts:50](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L50)
 
 Authoritative TypeScript rules registry.
 
@@ -227,7 +227,7 @@ Authoritative TypeScript rules registry.
 
 ### CommitInput
 
-Defined in: server/packages/kernel/dist/index.d.ts:240
+Defined in: server/packages/kernel/dist/index.d.ts:249
 
 #### Properties
 
@@ -237,7 +237,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:240
 game: GameRow;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:241
+Defined in: server/packages/kernel/dist/index.d.ts:250
 
 ##### intent
 
@@ -245,7 +245,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:241
 intent: Intent;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:246
+Defined in: server/packages/kernel/dist/index.d.ts:255
 
 ##### now
 
@@ -253,7 +253,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:246
 now: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:249
+Defined in: server/packages/kernel/dist/index.d.ts:258
 
 The commit instant (epoch ms), sampled once by the host and never read
 here.
@@ -264,15 +264,15 @@ here.
 roster: Seat[];
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:245
+Defined in: server/packages/kernel/dist/index.d.ts:254
 
 ##### rules
 
 ```ts
-rules: GameRules;
+rules: AnyGameRules;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:252
+Defined in: server/packages/kernel/dist/index.d.ts:261
 
 The version unit for the game's `schemaVersion`, already resolved by
 the host from the `GameModule.versions` map.
@@ -286,7 +286,7 @@ staleViews?: {
 };
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:260
+Defined in: server/packages/kernel/dist/index.d.ts:269
 
 Same-view material for a stale game action: the acting seat's stored
 frames at `expectedVersion` and at the current version. Only consulted
@@ -312,7 +312,7 @@ expected: SeatView | null;
 state: StateRow | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:244
+Defined in: server/packages/kernel/dist/index.d.ts:253
 
 The latest transition, or null before v0 (only a `start` intent is
 meaningful then).
@@ -321,7 +321,7 @@ meaningful then).
 
 ### CommitPlan
 
-Defined in: server/packages/kernel/dist/index.d.ts:306
+Defined in: server/packages/kernel/dist/index.d.ts:315
 
 #### Properties
 
@@ -331,7 +331,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:306
 action: TransitionAction | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:309
+Defined in: server/packages/kernel/dist/index.d.ts:318
 
 ##### effects
 
@@ -339,7 +339,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:309
 effects: Effect[];
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:320
+Defined in: server/packages/kernel/dist/index.d.ts:329
 
 ##### frames
 
@@ -347,7 +347,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:320
 frames: ObservationFrame[];
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:312
+Defined in: server/packages/kernel/dist/index.d.ts:321
 
 Per-seat projected frames (identified seats only), persisted with the
 transition, fanned out over sockets. No raw state escapes the kernel.
@@ -358,7 +358,7 @@ transition, fanned out over sockets. No raw state escapes the kernel.
 nextState: StateRow;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:308
+Defined in: server/packages/kernel/dist/index.d.ts:317
 
 The next transition row, already versioned (`v+1`, or 0 for start).
 
@@ -368,7 +368,7 @@ The next transition row, already versioned (`v+1`, or 0 for start).
 outcomes: OutcomeEntry[] | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:319
+Defined in: server/packages/kernel/dist/index.d.ts:328
 
 Per-seat results when this transition ends the game, else null.
 
@@ -381,7 +381,7 @@ the host delivers them as a follow-up versioned ratings transition.
 
 ### EmitGameContractOptions
 
-Defined in: [server/packages/testkit/src/game-contract.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L55)
+Defined in: [server/packages/testkit/src/game-contract.ts:56](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L56)
 
 Inputs for emitting or checking a [GameContract](#gamecontract) file.
 
@@ -397,7 +397,7 @@ Inputs for emitting or checking a [GameContract](#gamecontract) file.
 fixturesRoot?: string | URL;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L51)
+Defined in: [server/packages/testkit/src/game-contract.ts:52](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L52)
 
 Root containing `v<N>/*.json` twin fixtures.
 
@@ -411,7 +411,7 @@ Root containing `v<N>/*.json` twin fixtures.
 game: string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:47](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L47)
+Defined in: [server/packages/testkit/src/game-contract.ts:48](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L48)
 
 Stable display name used as the generated Dart type prefix.
 
@@ -425,7 +425,7 @@ Stable display name used as the generated Dart type prefix.
 gameModule: GameModule;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L49)
+Defined in: [server/packages/testkit/src/game-contract.ts:50](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L50)
 
 Authoritative TypeScript rules registry.
 
@@ -439,7 +439,7 @@ Authoritative TypeScript rules registry.
 output: string | URL;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L57)
+Defined in: [server/packages/testkit/src/game-contract.ts:58](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L58)
 
 Destination `game-contract.json` path.
 
@@ -492,7 +492,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:170](https://github.co
 
 ### GameContract
 
-Defined in: [server/packages/testkit/src/game-contract.ts:37](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L37)
+Defined in: [server/packages/testkit/src/game-contract.ts:38](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L38)
 
 Language-neutral schemas and fixtures shared by a game's Worker and app.
 
@@ -504,7 +504,7 @@ Language-neutral schemas and fixtures shared by a game's Worker and app.
 fixtures: GameContractFixture[];
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:41](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L41)
+Defined in: [server/packages/testkit/src/game-contract.ts:42](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L42)
 
 ##### formatVersion
 
@@ -512,7 +512,7 @@ Defined in: [server/packages/testkit/src/game-contract.ts:41](https://github.com
 formatVersion: 1;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:38](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L38)
+Defined in: [server/packages/testkit/src/game-contract.ts:39](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L39)
 
 ##### game
 
@@ -520,7 +520,7 @@ Defined in: [server/packages/testkit/src/game-contract.ts:38](https://github.com
 game: string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:39](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L39)
+Defined in: [server/packages/testkit/src/game-contract.ts:40](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L40)
 
 ##### versions
 
@@ -528,13 +528,13 @@ Defined in: [server/packages/testkit/src/game-contract.ts:39](https://github.com
 versions: Record<string, GameContractVersion>;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:40](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L40)
+Defined in: [server/packages/testkit/src/game-contract.ts:41](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L41)
 
 ***
 
 ### GameContractFixture
 
-Defined in: [server/packages/testkit/src/game-contract.ts:19](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L19)
+Defined in: [server/packages/testkit/src/game-contract.ts:20](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L20)
 
 One validated twin-fixture document embedded in a [GameContract](#gamecontract).
 
@@ -546,7 +546,7 @@ One validated twin-fixture document embedded in a [GameContract](#gamecontract).
 document: unknown;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:23](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L23)
+Defined in: [server/packages/testkit/src/game-contract.ts:24](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L24)
 
 Validated fixture document, retained in its original JSON shape.
 
@@ -556,7 +556,7 @@ Validated fixture document, retained in its original JSON shape.
 path: string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:21](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L21)
+Defined in: [server/packages/testkit/src/game-contract.ts:22](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L22)
 
 POSIX-style path relative to the supplied fixtures root.
 
@@ -564,7 +564,7 @@ POSIX-style path relative to the supplied fixtures root.
 
 ### GameContractVersion
 
-Defined in: [server/packages/testkit/src/game-contract.ts:27](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L27)
+Defined in: [server/packages/testkit/src/game-contract.ts:28](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L28)
 
 The four JSON Schemas emitted for one game `schemaVersion`.
 
@@ -581,7 +581,7 @@ schemas: {
 };
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:28](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L28)
+Defined in: [server/packages/testkit/src/game-contract.ts:29](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L29)
 
 ###### action
 
@@ -611,7 +611,7 @@ state: Record<string, unknown>;
 
 ### GameRow
 
-Defined in: server/packages/kernel/dist/index.d.ts:169
+Defined in: server/packages/kernel/dist/index.d.ts:178
 
 The game's standing configuration: the DO `meta` snapshot.
 
@@ -623,7 +623,7 @@ The game's standing configuration: the DO `meta` snapshot.
 budgetSeconds: number | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:178
+Defined in: server/packages/kernel/dist/index.d.ts:187
 
 ##### config
 
@@ -631,7 +631,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:178
 config: JsonObject;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:176
+Defined in: server/packages/kernel/dist/index.d.ts:185
 
 Stored creation config; parsed against the version unit's config schema
 before any hook sees it.
@@ -642,7 +642,7 @@ before any hook sees it.
 incrementSeconds: number | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:179
+Defined in: server/packages/kernel/dist/index.d.ts:188
 
 ##### origin
 
@@ -650,7 +650,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:179
 origin: "online" | "local";
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:171
+Defined in: server/packages/kernel/dist/index.d.ts:180
 
 Local games replay device actions without wall-clock deadlines.
 
@@ -660,7 +660,7 @@ Local games replay device actions without wall-clock deadlines.
 rated: boolean;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:180
+Defined in: server/packages/kernel/dist/index.d.ts:189
 
 ##### ratingPool
 
@@ -668,7 +668,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:180
 ratingPool: string | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:181
+Defined in: server/packages/kernel/dist/index.d.ts:190
 
 ##### schemaVersion
 
@@ -676,7 +676,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:181
 schemaVersion: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:173
+Defined in: server/packages/kernel/dist/index.d.ts:182
 
 ##### status
 
@@ -684,7 +684,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:173
 status: GameStatus;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:172
+Defined in: server/packages/kernel/dist/index.d.ts:181
 
 ##### turnSeconds
 
@@ -692,7 +692,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:172
 turnSeconds: number | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:177
+Defined in: server/packages/kernel/dist/index.d.ts:186
 
 ***
 
@@ -860,7 +860,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:247](https://github.co
 
 ### ObservationFrame
 
-Defined in: server/packages/kernel/dist/index.d.ts:93
+Defined in: server/packages/kernel/dist/index.d.ts:102
 
 One seat's projected frame, tagged with its seat. The host stamps
 version/timing when it persists and fans these out.
@@ -873,7 +873,7 @@ version/timing when it persists and fans these out.
 data: JsonObject;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:95
+Defined in: server/packages/kernel/dist/index.d.ts:104
 
 ##### pendingPlayers
 
@@ -881,7 +881,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:95
 pendingPlayers: number[];
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:96
+Defined in: server/packages/kernel/dist/index.d.ts:105
 
 ##### playerIndex
 
@@ -889,7 +889,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:96
 playerIndex: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:94
+Defined in: server/packages/kernel/dist/index.d.ts:103
 
 ***
 
@@ -1201,7 +1201,7 @@ The state version whose stream to record.
 
 ### Seat
 
-Defined in: server/packages/kernel/dist/index.d.ts:185
+Defined in: server/packages/kernel/dist/index.d.ts:194
 
 One seat of the roster. Both ids null ⇒ the account was purged mid-game
 (the seat plays on as "Deleted User" for display, but can never act).
@@ -1214,7 +1214,7 @@ One seat of the roster. Both ids null ⇒ the account was purged mid-game
 botId: string | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:188
+Defined in: server/packages/kernel/dist/index.d.ts:197
 
 ##### playerIndex
 
@@ -1222,7 +1222,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:188
 playerIndex: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:186
+Defined in: server/packages/kernel/dist/index.d.ts:195
 
 ##### type
 
@@ -1230,7 +1230,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:186
 type: "bot" | "human";
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:189
+Defined in: server/packages/kernel/dist/index.d.ts:198
 
 ##### userId
 
@@ -1238,7 +1238,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:189
 userId: string | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:187
+Defined in: server/packages/kernel/dist/index.d.ts:196
 
 ***
 
@@ -1271,7 +1271,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:86
 
 ### StateRow
 
-Defined in: server/packages/kernel/dist/index.d.ts:193
+Defined in: server/packages/kernel/dist/index.d.ts:202
 
 The latest committed transition: state plus the engine-owned clocks. All
 instants are epoch milliseconds.
@@ -1284,7 +1284,7 @@ instants are epoch milliseconds.
 deadline: number | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:204
+Defined in: server/packages/kernel/dist/index.d.ts:213
 
 Earliest expiry. The alarm arms one millisecond
 after `deadline + grace`.
@@ -1295,7 +1295,7 @@ after `deadline + grace`.
 decisionVersion: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:200
+Defined in: server/packages/kernel/dist/index.d.ts:209
 
 Earliest version eligible for same-view submission.
 
@@ -1305,7 +1305,7 @@ Earliest version eligible for same-view submission.
 optional: number[];
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:198
+Defined in: server/packages/kernel/dist/index.d.ts:207
 
 Other eligible actors who owe no response.
 
@@ -1315,7 +1315,7 @@ Other eligible actors who owe no response.
 pending: number[];
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:196
+Defined in: server/packages/kernel/dist/index.d.ts:205
 
 ##### playerTimes
 
@@ -1323,7 +1323,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:196
 playerTimes: number[] | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:206
+Defined in: server/packages/kernel/dist/index.d.ts:215
 
 Per-seat budget banks (ms), budget mode only.
 
@@ -1333,7 +1333,7 @@ Per-seat budget banks (ms), budget mode only.
 rngSeed: string;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:201
+Defined in: server/packages/kernel/dist/index.d.ts:210
 
 ##### state
 
@@ -1341,7 +1341,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:201
 state: JsonObject;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:195
+Defined in: server/packages/kernel/dist/index.d.ts:204
 
 ##### turnStartedAt
 
@@ -1349,7 +1349,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:195
 turnStartedAt: number | null;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:210
+Defined in: server/packages/kernel/dist/index.d.ts:219
 
 When the current turn is consuming a budget bank. Null for untimed,
 per-action, and hook-override turns. This is persisted so charging the
@@ -1361,7 +1361,7 @@ turn that ends never depends on the next envelope.
 version: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:194
+Defined in: server/packages/kernel/dist/index.d.ts:203
 
 ***
 
@@ -1538,7 +1538,7 @@ type Effect =
 };
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:294
+Defined in: server/packages/kernel/dist/index.d.ts:303
 
 A push/wake the host should attempt post-commit (single attempt + error
 log, with no retry machinery in v1). The kernel names seats; the host resolves
@@ -1572,7 +1572,7 @@ type Intent =
 };
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:214
+Defined in: server/packages/kernel/dist/index.d.ts:223
 
 What the host asks the kernel to do: the kernel-facing half of a
 `Command` (authorization already happened at the edge; dedupe at the DO).
@@ -1750,7 +1750,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:298](https://github.co
 const GAME_CONTRACT_FORMAT_VERSION: 1 = 1;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:16](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L16)
+Defined in: [server/packages/testkit/src/game-contract.ts:17](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L17)
 
 Current format of the language-neutral contract consumed by EigenInteractive's Dart generator.
 
@@ -1762,7 +1762,7 @@ Current format of the language-neutral contract consumed by EigenInteractive's D
 function buildGameContract(options): GameContract;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:150](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L150)
+Defined in: [server/packages/testkit/src/game-contract.ts:151](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L151)
 
 Build a deterministic in-memory contract without touching the filesystem.
 
@@ -1808,7 +1808,7 @@ Use this in CI through `eigen-contract --check`.
 function checkGameContract(options): void;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:194](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L194)
+Defined in: [server/packages/testkit/src/game-contract.ts:190](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L190)
 
 Fail when an emitted contract is missing or differs from its inputs.
 
@@ -1830,7 +1830,7 @@ Fail when an emitted contract is missing or differs from its inputs.
 function commit(input): CommitPlan | Rejected;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:324
+Defined in: server/packages/kernel/dist/index.d.ts:333
 
 #### Parameters
 
@@ -1875,7 +1875,7 @@ matters.
 function deriveRng(seed, version): Rng;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:335
+Defined in: server/packages/kernel/dist/index.d.ts:344
 
 The deterministic RNG for one transition: rand-seed's sfc32 keyed by the
 game's base seed and the state version the envelope will commit as. The
@@ -1928,7 +1928,7 @@ games should invoke the executable through their package script.
 function emitGameContract(options): void;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L188)
+Defined in: [server/packages/testkit/src/game-contract.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L184)
 
 Emit one deterministic, newline-terminated `game-contract.json`.
 
@@ -1969,7 +1969,7 @@ the engine guard messages a `lifecycle` or `transcript` case can provoke;
 
 | Parameter | Type | Default value |
 | ------ | ------ | ------ |
-| `rules` | `GameRules` | `undefined` |
+| `rules` | `AnyGameRules` | `undefined` |
 | `kase` | [`TwinFixtureCase`](#twinfixturecase) | `undefined` |
 | `schemaVersion?` | `number` | `1` |
 
@@ -1985,7 +1985,7 @@ the engine guard messages a `lifecycle` or `transcript` case can provoke;
 function gameContractFilename(game): string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:202](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L202)
+Defined in: [server/packages/testkit/src/game-contract.ts:198](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L198)
 
 A useful default filename for scripts that accept an output directory.
 
@@ -2007,7 +2007,7 @@ A useful default filename for scripts that accept an output directory.
 function gameContractJson(options): string;
 ```
 
-Defined in: [server/packages/testkit/src/game-contract.ts:183](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L183)
+Defined in: [server/packages/testkit/src/game-contract.ts:179](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/game-contract.ts#L179)
 
 Render one deterministic, newline-terminated contract document.
 
@@ -2029,7 +2029,7 @@ Render one deterministic, newline-terminated contract document.
 function isRejected(result): result is Rejected;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:323
+Defined in: server/packages/kernel/dist/index.d.ts:332
 
 Type guard: did `commit()` refuse the intent?
 
@@ -2086,7 +2086,7 @@ tests that replay a simultaneous-move race.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `rules` | `GameRules` | - |
+| `rules` | `AnyGameRules` | - |
 | `args` | \{ `cause?`: `TransitionCause`; `config`: `JsonObject`; `isReplay?`: `boolean`; `participantCount?`: `number`; `pending`: `number`[]; `seat`: `number` \| `null`; `state`: `JsonObject`; \} | - |
 | `args.cause?` | `TransitionCause` | - |
 | `args.config` | `JsonObject` | - |
@@ -2108,7 +2108,7 @@ tests that replay a simultaneous-move race.
 function randomSeed(): string;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:328
+Defined in: server/packages/kernel/dist/index.d.ts:337
 
 A fresh base seed for a new game: 128 random bits, hex-encoded. Stored on
 the game's v0 state row and copied onto every later row (server-only,

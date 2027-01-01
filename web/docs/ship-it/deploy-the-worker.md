@@ -127,6 +127,26 @@ The root command checks public settings and deployed secret names, builds
 the web app, applies D1 migrations and deploys the Worker and assets.
 Only games using [push](./push.md) need Firebase credentials.
 
+### Upgrading a deployed game
+
+1. Review the [package versions](../reference/compatibility.md) and release
+   notes. Update the game dependencies and lockfiles. Regenerate the contract
+   and run `pnpm run contract:check`.
+2. Test against a copy of retained data. Apply pending D1 migrations before
+   deploying the Worker. Durable Objects migrate on initialization and Drift
+   migrates the local replica on open. Preserve unsynced moves on the device.
+3. For a [new rules version](../build-a-game/versions.md), prepare the app
+   release before switching the Worker. Deploy the Worker with all retained
+   versions, then release the matching app. Allow a window in which older
+   builds cannot create online games. Players need access to the update to
+   resume creation.
+4. Verify creation on the current build, resumption and replay of older games,
+   and upload of a previously offline game.
+
+If a rollout fails, keep support for every version already used by a match.
+Only roll back to code that can read the migrated data and all retained games.
+Otherwise ship a corrective release.
+
 ### Games in progress during a deploy
 
 A deploy does not end anyone's game. Each game's state lives in its Durable

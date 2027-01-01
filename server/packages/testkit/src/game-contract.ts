@@ -9,6 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
+import { latestSchemaVersion } from "@eigeninteractive/kernel";
 import { assertPortableSchema, type GameModule, type StandardJSONSchemaV1 } from "@eigeninteractive/rules";
 import { parseTwinFixtureFile } from "./twin-fixtures.js";
 
@@ -151,25 +152,20 @@ export function buildGameContract(options: BuildGameContractOptions): GameContra
   const game = options.game.trim();
   if (game.length === 0) throw new Error("game contract name must not be empty");
 
+  if (latestSchemaVersion(options.gameModule) === 0) throw new Error("game contract must contain at least one schema version");
   const versions = Object.fromEntries(
-    Object.entries(options.gameModule.versions)
-      .sort(([a], [b]) => Number(a) - Number(b))
-      .map(([version, rules]) => [
-        version,
-        {
-          schemas: {
-            state: jsonSchema(rules.schemas.state, `v${version} state`),
-            observation: jsonSchema(rules.schemas.observation, `v${version} observation`),
-            action: jsonSchema(rules.schemas.action, `v${version} action`),
-            config: jsonSchema(rules.schemas.config, `v${version} config`),
-          },
+    Object.entries(options.gameModule.versions).map(([version, rules]) => [
+      version,
+      {
+        schemas: {
+          state: jsonSchema(rules.schemas.state, `v${version} state`),
+          observation: jsonSchema(rules.schemas.observation, `v${version} observation`),
+          action: jsonSchema(rules.schemas.action, `v${version} action`),
+          config: jsonSchema(rules.schemas.config, `v${version} config`),
         },
-      ]),
+      },
+    ]),
   );
-
-  if (Object.keys(versions).length === 0) {
-    throw new Error("game contract must contain at least one schema version");
-  }
 
   return {
     formatVersion: GAME_CONTRACT_FORMAT_VERSION,

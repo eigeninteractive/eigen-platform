@@ -43,6 +43,10 @@ const fixture = (schemaVersion: number) => ({
 });
 
 describe("buildGameContract", () => {
+  it("rejects a missing retained version before emitting Dart input", () => {
+    expect(() => buildGameContract({ game: "Example", gameModule: { versions: { 1: rules, 3: rules } } as unknown as GameModule })).toThrow("expected 2, found 3");
+  });
+
   it("emits four portable output schemas in stable version order", () => {
     const contract = buildGameContract({
       game: " Example ",

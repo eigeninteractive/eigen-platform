@@ -1321,7 +1321,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:9](https://github.com/
 
 ### EngineConfig
 
-Defined in: [server/packages/server/src/engine.ts:107](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L107)
+Defined in: [server/packages/server/src/engine.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L108)
 
 The EngineConfig seam: the engine never assumes binding names, so the
 implementor picks bindings off their own Env. Annotate the accessors' `env`
@@ -1342,7 +1342,7 @@ parameter and both type arguments infer.
 appName: string;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:114](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L114)
+Defined in: [server/packages/server/src/engine.ts:115](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L115)
 
 The whitelabel app's display name, the single source of truth for the
 engine's own identity (share metadata and public-page titles today;
@@ -1356,7 +1356,7 @@ feature blocks are enabled.
 avatars?: AvatarsConfig<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:133](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L133)
+Defined in: [server/packages/server/src/engine.ts:134](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L134)
 
 Opt-in avatar uploads. Omit → not mounted.
 
@@ -1366,7 +1366,7 @@ Opt-in avatar uploads. Omit → not mounted.
 clientOrigins?: readonly string[] | ((env) => readonly string[]);
 ```
 
-Defined in: [server/packages/server/src/engine.ts:129](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L129)
+Defined in: [server/packages/server/src/engine.ts:130](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L130)
 
 Browser origins allowed to call the engine from a different origin.
 
@@ -1385,7 +1385,7 @@ Set an empty list to disable the `WEB_APP_ORIGIN` default.
 commerce?: CommerceConfig<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:136](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L136)
+Defined in: [server/packages/server/src/engine.ts:137](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L137)
 
 Opt-in commerce, entitlements, fixed capabilities, and commercial limits.
 Omit to mount no commerce routes and enforce no commercial policy.
@@ -1396,7 +1396,7 @@ Omit to mount no commerce routes and enforce no commercial policy.
 deepLink?: DeepLinkConfig;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:131](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L131)
+Defined in: [server/packages/server/src/engine.ts:132](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L132)
 
 Native deep-link verification and store links. Omit for web-only.
 
@@ -1406,7 +1406,7 @@ Native deep-link verification and store links. Omit for web-only.
 gameModule: GameModule;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L108)
+Defined in: [server/packages/server/src/engine.ts:109](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L109)
 
 ##### lifecycle?
 
@@ -1414,7 +1414,7 @@ Defined in: [server/packages/server/src/engine.ts:108](https://github.com/eigeni
 lifecycle?: LifecycleOptions;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:143](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L143)
+Defined in: [server/packages/server/src/engine.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L144)
 
 Cron-backstop tuning: guest-purge/reap windows and batch caps.
 Omit for the defaults (`LIFECYCLE_DEFAULTS`); set any subset to
@@ -1426,7 +1426,7 @@ override just those.
 site?: SiteConfig;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:139](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L139)
+Defined in: [server/packages/server/src/engine.ts:140](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L140)
 
 The public web surface: download page, legal documents, crawler files.
 Omit → not mounted (the worker is API-only).
@@ -1440,7 +1440,7 @@ testing?: {
 };
 ```
 
-Defined in: [server/packages/server/src/engine.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L148)
+Defined in: [server/packages/server/src/engine.ts:149](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L149)
 
 Explicit test-only replacements for session verification and Admin
 effects. Supplying them together prevents a fake verifier from
@@ -1477,7 +1477,7 @@ firebaseAdmin(env): FirebaseAdminEffects;
 d1(env): D1Database;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:116](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L116)
+Defined in: [server/packages/server/src/engine.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L117)
 
 The engine's D1 database (engine-private).
 
@@ -1497,7 +1497,7 @@ The engine's D1 database (engine-private).
 gameDO(env): DurableObjectNamespace<TDO>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:118](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L118)
+Defined in: [server/packages/server/src/engine.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L119)
 
 The GameDO namespace binding.
 
@@ -1704,7 +1704,7 @@ Legal entity name. Also the page footers' copyright holder.
 
 ### RatingDelta
 
-Defined in: server/packages/kernel/dist/index.d.ts:135
+Defined in: server/packages/kernel/dist/index.d.ts:144
 
 One rated identity's before → after, exactly the rating_history row minus
 store keys. Computed by the D1 applier inside the rating CAS and delivered
@@ -1718,7 +1718,7 @@ on the post-finish ratings transition (the `kind: "ratings"` action).
 displayAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:143
+Defined in: server/packages/kernel/dist/index.d.ts:152
 
 ##### displayBefore
 
@@ -1726,7 +1726,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:143
 displayBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:140
+Defined in: server/packages/kernel/dist/index.d.ts:149
 
 ##### displayChange
 
@@ -1734,7 +1734,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:140
 displayChange: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:144
+Defined in: server/packages/kernel/dist/index.d.ts:153
 
 ##### identity
 
@@ -1742,7 +1742,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:144
 identity: RatingIdentity;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:136
+Defined in: server/packages/kernel/dist/index.d.ts:145
 
 ##### muAfter
 
@@ -1750,7 +1750,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:136
 muAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:141
+Defined in: server/packages/kernel/dist/index.d.ts:150
 
 ##### muBefore
 
@@ -1758,7 +1758,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:141
 muBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:138
+Defined in: server/packages/kernel/dist/index.d.ts:147
 
 ##### pool
 
@@ -1766,7 +1766,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:138
 pool: string;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:137
+Defined in: server/packages/kernel/dist/index.d.ts:146
 
 ##### sigmaAfter
 
@@ -1774,7 +1774,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:137
 sigmaAfter: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:142
+Defined in: server/packages/kernel/dist/index.d.ts:151
 
 ##### sigmaBefore
 
@@ -1782,7 +1782,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:142
 sigmaBefore: number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:139
+Defined in: server/packages/kernel/dist/index.d.ts:148
 
 ***
 
@@ -2253,7 +2253,7 @@ The engine-owned commercial authorization vocabulary.
 const DEADLINE_GRACE_MS: 750 = 750;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:381
+Defined in: server/packages/kernel/dist/index.d.ts:390
 
 Grace window (ms) added to every deadline comparison so a player who
 submits on time is not rejected because network latency carried the request
@@ -2353,7 +2353,7 @@ Stable structural identity for set membership, logs, and error details.
 function createEngine<TEnv, TDO>(cfg): ExportedHandler<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:490](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L490)
+Defined in: [server/packages/server/src/engine.ts:491](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L491)
 
 Creates the complete Cloudflare Worker for one game deployment.
 
@@ -2438,7 +2438,7 @@ owners you would re-issue all of them for.
 function displayRating(mu, sigma): number;
 ```
 
-Defined in: server/packages/kernel/dist/index.d.ts:148
+Defined in: server/packages/kernel/dist/index.d.ts:157
 
 max(0, round((mu − 3σ) · 40)): the one server-side home of the display
 formula (the client mirrors it for optimistic display only).
@@ -2462,7 +2462,18 @@ formula (the client mirrors it for optimistic display only).
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:596](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L596)
+Defined in: [server/packages/server/src/engine.ts:576](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L576)
+
+Build the API document from an inert app: route handlers never run, so
+the context can refuse everything. `appName` is an unused placeholder here:
+with `deepLink: null` the landing route (its only reader) is never mounted.
+
+`version` is an argument rather than a constant in here because it has
+exactly one correct value, `@eigeninteractive/server`'s own, and changesets
+owns that value. Baked in as a literal it silently disagrees with the package
+on the first release: nothing reads it back, and the CI drift check only
+compares this file against itself, so the lie survives every check. The Dart
+client's pubspec is stamped from the same source for the same reason.
 
 #### Parameters
 

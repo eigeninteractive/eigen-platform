@@ -29,23 +29,7 @@
  * running against this unit until they drain.
  */
 
-import {
-  type AnyGameRules,
-  type ApplyActionArgs,
-  type ApplyLifecycleArgs,
-  type BotAction,
-  type ComputeObservationArgs,
-  collect,
-  continueWith,
-  type Envelope,
-  type GameRules,
-  IllegalMoveError,
-  type InitialStateArgs,
-  type ObservationSlice,
-  type OutcomeEntry,
-  type PlayerLimits,
-  type RatingPoolArgs,
-} from "@eigeninteractive/rules";
+import { type ApplyActionArgs, type ApplyLifecycleArgs, type BotAction, type ComputeObservationArgs, collect, continueWith, type Envelope, type GameRules, IllegalMoveError, type InitialStateArgs, type ObservationSlice, type OutcomeEntry, type PlayerLimits, type RatingPoolArgs } from "@eigeninteractive/rules";
 import { z } from "zod";
 
 const moveSchema = z.enum(["rock", "paper", "scissors"]).meta({ id: "Move" });
@@ -250,9 +234,4 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
   };
 }
 
-/** The v1 rules unit, registered under key `1` in `index.ts`. The class is
- * authored against its concrete payload types (`implements GameRules<State,
- * Observation, Action, Config>` above, fully type-checked); annotating the export as
- * {@link AnyGameRules} erases those types for the registry with no cast, since
- * the engine re-validates every payload against `schemas` before a hook runs. */
-export const rulesV1: AnyGameRules = new RpsRulesV1();
+export const rulesV1 = new RpsRulesV1();
