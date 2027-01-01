@@ -31,7 +31,6 @@ live play, offline play and replay.
 
 | Member                   | Meaning                                                                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `gameId`                 | Stable match identifier across live play and replay.                                                                                   |
 | `config`                 | The parsed config, immutable for the whole game.                                                                                       |
 | `frame`                  | The per-event snapshot: `observation`, `pendingPlayers`, `canReact`, `version`, `timing`.                                              |
 | `transition`             | The step into `frame` (`from`, `to`), or **null when there is nothing to animate**.                                                    |

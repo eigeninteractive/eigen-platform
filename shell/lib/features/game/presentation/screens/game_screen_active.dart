@@ -102,7 +102,6 @@ class _ActiveGameContent extends ConsumerWidget {
               ),
               gameStatus: session.status,
               outcomes: outcomes,
-              gameId: session.snapshot.gameId,
               actionPending: isSubmittingAction || isForfeiting,
               readOnly: readOnly,
               submit: (actionJson) => onAction(actionJson, frame.version),

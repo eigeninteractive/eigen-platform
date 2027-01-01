@@ -38,7 +38,6 @@ enum ActionSubmitResult {
 /// generated context alias for the board and any child widgets.
 class GameContentContext<TObs, TAction, TConfig> {
   const GameContentContext({
-    required this.gameId,
     required this.config,
     required this.frame,
     required this.transition,
@@ -53,9 +52,6 @@ class GameContentContext<TObs, TAction, TConfig> {
   });
 
   final Future<ActionSubmitResult> Function(TAction) _onAction;
-
-  /// Identifies the same match in live play and replay.
-  final String gameId;
 
   /// The game's parsed config ([GameRules.parseConfig] of `games.config`),
   /// immutable for the whole game.
@@ -317,7 +313,6 @@ abstract class GameRules<TObs, TAction, TConfig> {
   /// The current and previous frames must have been decoded by this unit.
   @nonVirtual
   Widget render({
-    required String gameId,
     required TConfig config,
     required GameFrame<TObs> frame,
     required GameFrame<TObs>? previous,
@@ -339,7 +334,6 @@ abstract class GameRules<TObs, TAction, TConfig> {
       gameStatus: gameStatus,
       outcomes: outcomes,
       playersContext: playersContext,
-      gameId: gameId,
       actionPending: actionPending,
       readOnly: readOnly,
       onAction: (action) => submit(serializeAction(action)),

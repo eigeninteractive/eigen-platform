@@ -214,7 +214,6 @@ RpsV1Context _context({
   Future<ActionSubmitResult> Function(RpsV1Action)? onAction,
 }) {
   return RpsV1Context(
-    gameId: "example",
     config: RpsV1Config(targetWins: 3),
     frame: GameFrame(
       observation: observation,

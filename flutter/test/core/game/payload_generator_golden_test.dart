@@ -173,7 +173,6 @@ void main() {
       gameStatus: GameStatus.active,
       outcomes: const [],
       playersContext: const PlayersContext(mySeat: Seated(0), players: {}),
-      gameId: 'test',
       actionPending: false,
       onInvalidAction: () {},
       submit: (action) async {

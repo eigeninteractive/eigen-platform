@@ -109,7 +109,6 @@ class _ReplayBody extends ConsumerWidget {
               // live status would re-enable the board on the actor's turn.
               gameStatus: GameStatus.finished,
               outcomes: outcomes,
-              gameId: gameId,
               actionPending: false,
               readOnly: true,
               submit: (_) async => ActionSubmitResult.rejected,
