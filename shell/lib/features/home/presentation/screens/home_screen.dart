@@ -5,7 +5,8 @@ import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_shell/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:eigen_shell/features/game/presentation/widgets/new_game_dialog.dart';
+import 'package:eigen_shell/features/game/presentation/widgets/play_vs_bot_dialog.dart';
 
 import 'package:eigen_shell/features/game/presentation/extensions/game_ui.dart';
 import 'package:eigen_flutter/shell_support.dart';
@@ -14,84 +15,213 @@ import 'package:eigen_shell/features/game/presentation/widgets/turn_countdown.da
 import 'package:eigen_shell/features/profile/providers/profile_providers.dart';
 import 'package:eigen_client/eigen_client.dart';
 
-/// Home screen showing active games dashboard.
-class HomeScreen extends ConsumerStatefulWidget {
+/// Home actions and games share a scroll view, including the browser's
+/// optional storage prompt. No overlay can obscure the last game or action.
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// Pull-to-refresh runs the account's sync pass; the list is the replica, so
-  /// it updates as the pass writes rather than being refetched here.
-  Future<void> _onRefresh() async {
-    await ref.read(syncCoordinatorProvider.notifier).run();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final activeGamesAsync = ref.watch(activeGamesProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final games = ref.watch(activeGamesProvider);
+    final entries = games.value ?? const <GameSummary>[];
+    final online = !ref.watch(isOfflineProvider);
+    Future<void> refresh() => ref.read(syncCoordinatorProvider.notifier).run();
 
     return ConstrainedContentPane(
       maxWidth: 1200,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _WelcomeHeader(),
-          const SizedBox(height: 16),
-          const KeepLocalGamesCard(),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _onRefresh,
-              child: activeGamesAsync.when(
-                skipLoadingOnReload: true,
-                data: (entries) => entries.isEmpty
-                    ? _EmptyState(
-                        onBrowseLobby: () => context.go('/lobby'),
-                        onJoinViaCode: () => _showJoinCodeDialog(context),
-                      )
-                    : _GamesList(
-                        entries: entries,
-                        onRefresh: _onRefresh,
-                        onBrowseLobby: () => context.go('/lobby'),
-                        onJoinViaCode: () => _showJoinCodeDialog(context),
+      child: AdaptiveLayoutBuilder(
+        builder: (context, constraints, windowClass) {
+          final grid = shouldUseCardGrid(
+            windowClass: windowClass,
+            textScaler: MediaQuery.textScalerOf(context),
+          );
+          return RefreshIndicator(
+            onRefresh: refresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                if (entries.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _StartGame(
+                      loading: games.isLoading,
+                      onRetry: games.hasError
+                          ? () => ref.invalidate(activeGamesProvider)
+                          : null,
+                    ),
+                  )
+                else ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _GameActions(stacked: false),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Active Games',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMediumEmphasized,
+                                    ),
+                                    const _SyncedAgoLabel(),
+                                  ],
+                                ),
+                              ),
+                              if (online)
+                                IconButton(
+                                  icon: const Icon(Icons.refresh),
+                                  onPressed: refresh,
+                                  tooltip: 'Refresh',
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
-                loading: () => const Center(child: BusyIndicator()),
-                error: (e, _) => Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 48,
-                        color: colorScheme.error,
-                      ),
-                      const SizedBox(height: 16),
-                      const Text('Error loading games'),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        onPressed: () => ref.invalidate(activeGamesProvider),
-                        child: const Text('Retry'),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    sliver: grid
+                        ? SliverGrid.builder(
+                            gridDelegate: responsiveCardGridDelegate(
+                              availableWidth: constraints.maxWidth - 32,
+                              maxCrossAxisExtent: 560,
+                              mainAxisExtent: 128,
+                            ),
+                            itemCount: entries.length,
+                            itemBuilder: (_, i) => _GameCard(entry: entries[i]),
+                          )
+                        : SliverList.separated(
+                            itemCount: entries.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (_, i) => _GameCard(entry: entries[i]),
+                          ),
+                  ),
+                ],
+                const SliverToBoxAdapter(child: KeepLocalGamesCard()),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
+}
 
-  void _showJoinCodeDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (_) => const _JoinCodeDialog(),
+class _StartGame extends ConsumerWidget {
+  const _StartGame({required this.loading, required this.onRetry});
+
+  final bool loading;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final username = ref.watch(currentUserProfileProvider).value?.username;
+    final theme = Theme.of(context);
+    return ConstrainedContentPane(
+      maxWidth: 400,
+      alignment: Alignment.center,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.sports_esports_outlined,
+              size: 64,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              username == null ? 'Start a game' : 'Welcome, @$username',
+              style: theme.textTheme.titleLargeEmphasized,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            const _GameActions(stacked: true),
+            if (onRetry != null)
+              TextButton(
+                onPressed: onRetry,
+                child: const Text('Retry loading games'),
+              )
+            else if (loading)
+              const BusyIndicator(),
+          ],
+        ),
+      ),
     );
+  }
+}
+
+class _GameActions extends ConsumerWidget {
+  const _GameActions({required this.stacked});
+
+  final bool stacked;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offline = ref.watch(isOfflineProvider);
+    final solo = offline
+        ? ref.watch(localPlayAvailableProvider)
+        : ref.watch(soloPlayAvailableProvider);
+    final actions = [
+      FilledButton.icon(
+        onPressed: offline
+            ? null
+            : () => showDialog<void>(
+                context: context,
+                builder: (_) => const NewGameDialog(),
+              ),
+        icon: const Icon(Icons.add),
+        label: const Text('New Game'),
+      ),
+      if (solo)
+        FilledButton.tonalIcon(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => const PlayVsBotDialog(),
+          ),
+          icon: const Icon(Icons.smart_toy_outlined),
+          label: stacked
+              ? const Text('New Solo Game')
+              : const Text('Solo', semanticsLabel: 'New Solo Game'),
+        ),
+      OutlinedButton.icon(
+        onPressed: offline ? null : () => context.go('/lobby'),
+        icon: const Icon(Icons.search),
+        label: stacked
+            ? const Text('Browse Lobby')
+            : const Text('Lobby', semanticsLabel: 'Browse Lobby'),
+      ),
+      OutlinedButton.icon(
+        onPressed: offline
+            ? null
+            : () => showDialog<void>(
+                context: context,
+                builder: (_) => const _JoinCodeDialog(),
+              ),
+        icon: const Icon(Icons.login),
+        label: stacked
+            ? const Text('Join via Code')
+            : const Text('Join', semanticsLabel: 'Join via Code'),
+      ),
+    ];
+    return stacked
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: actions,
+          )
+        : Wrap(spacing: 8, runSpacing: 4, children: actions);
   }
 }
 
@@ -128,6 +258,7 @@ class _JoinCodeDialogState extends State<_JoinCodeDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Join Private Game'),
       content: Form(
         key: _formKey,
@@ -136,7 +267,7 @@ class _JoinCodeDialogState extends State<_JoinCodeDialog> {
           autofocus: true,
           decoration: const InputDecoration(
             labelText: 'Invite code',
-            hintText: 'Enter 6-character code',
+            hintText: '6 characters',
             border: OutlineInputBorder(),
           ),
           textCapitalization: TextCapitalization.characters,
@@ -157,270 +288,6 @@ class _JoinCodeDialogState extends State<_JoinCodeDialog> {
         ),
         FilledButton(onPressed: _join, child: const Text('Join')),
       ],
-    );
-  }
-}
-
-/// Welcome header with user name greeting.
-class _WelcomeHeader extends ConsumerWidget {
-  const _WelcomeHeader();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final profileAsync = ref.watch(currentUserProfileProvider);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          profileAsync.when(
-            data: (profile) => Text(
-              'Welcome, @${profile.username}',
-              style: textTheme.titleLarge?.copyWith(
-                color: colorScheme.onSurface,
-              ),
-            ),
-            loading: () => _UsernameShimmer(
-              baseColor: colorScheme.surfaceContainerHighest,
-              highlightColor: colorScheme.surfaceContainerHigh,
-              height:
-                  (textTheme.titleLarge?.fontSize ?? 22) *
-                  (textTheme.titleLarge?.height ?? 1.3),
-            ),
-            error: (_, _) => Text(
-              'Welcome, Stranger',
-              style: textTheme.titleLarge?.copyWith(
-                color: colorScheme.onSurface,
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Ready to conquer?',
-            style: textTheme.titleMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Shimmer skeleton sized to match the [titleLarge] greeting line.
-class _UsernameShimmer extends StatelessWidget {
-  const _UsernameShimmer({
-    required this.baseColor,
-    required this.highlightColor,
-    required this.height,
-  });
-
-  final Color baseColor;
-  final Color highlightColor;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: baseColor,
-      highlightColor: highlightColor,
-      child: Container(
-        width: 180,
-        height: height,
-        decoration: BoxDecoration(
-          color: baseColor,
-          borderRadius: BorderRadius.circular(6),
-        ),
-      ),
-    );
-  }
-}
-
-/// Empty state when no active games.
-///
-/// Uses [CustomScrollView] + [SliverFillRemaining] so the parent
-/// [RefreshIndicator] can detect a pull gesture even when content is
-/// shorter than the viewport, without hardcoding any heights.
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onBrowseLobby, required this.onJoinViaCode});
-
-  final VoidCallback onBrowseLobby;
-  final VoidCallback onJoinViaCode;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.sports_esports_outlined,
-                      size: 64,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    'No Active Games',
-                    style: textTheme.headlineSmallEmphasized,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Start a new game to begin playing!\n'
-                    'Challenge friends or join public matches.',
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 32),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 16,
-                    runSpacing: 12,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: onBrowseLobby,
-                        icon: const Icon(Icons.search),
-                        label: const Text('Browse Lobby'),
-                      ),
-                      FilledButton.icon(
-                        onPressed: onJoinViaCode,
-                        icon: const Icon(Icons.login),
-                        label: const Text('Join via Code'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// List of active games.
-class _GamesList extends StatelessWidget {
-  const _GamesList({
-    required this.entries,
-    required this.onRefresh,
-    required this.onBrowseLobby,
-    required this.onJoinViaCode,
-  });
-
-  /// The caller's active games. The summary already carries the roster, the
-  /// pending set and the deadline, so nothing has to be paired alongside it.
-  final List<GameSummary> entries;
-  final VoidCallback onRefresh;
-  final VoidCallback onBrowseLobby;
-  final VoidCallback onJoinViaCode;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return AdaptiveLayoutBuilder(
-      builder: (context, constraints, windowClass) {
-        final useGrid = shouldUseCardGrid(
-          windowClass: windowClass,
-          textScaler: MediaQuery.textScalerOf(context),
-        );
-        final heading = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Active Games', style: textTheme.titleMediumEmphasized),
-            const _SyncedAgoLabel(),
-          ],
-        );
-        final actions = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              onPressed: onRefresh,
-              tooltip: 'Refresh',
-              iconSize: 20,
-            ),
-            IconButton(
-              icon: const Icon(Icons.login),
-              onPressed: onJoinViaCode,
-              tooltip: 'Join via Code',
-              iconSize: 20,
-            ),
-            TextButton.icon(
-              onPressed: onBrowseLobby,
-              icon: const Icon(Icons.search, size: 18),
-              label: const Text('Lobby'),
-            ),
-          ],
-        );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: windowClass.isCompact
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        heading,
-                        Align(alignment: Alignment.centerRight, child: actions),
-                      ],
-                    )
-                  : Row(children: [heading, const Spacer(), actions]),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: useGrid
-                  ? GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      gridDelegate: responsiveCardGridDelegate(
-                        availableWidth: constraints.maxWidth - 32,
-                        maxCrossAxisExtent: 560,
-                        mainAxisExtent: 112,
-                      ),
-                      itemCount: entries.length,
-                      itemBuilder: (context, index) =>
-                          _GameCard(entry: entries[index]),
-                    )
-                  : ConstrainedContentPane(
-                      maxWidth: 720,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        itemCount: entries.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) =>
-                            _GameCard(entry: entries[index]),
-                      ),
-                    ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

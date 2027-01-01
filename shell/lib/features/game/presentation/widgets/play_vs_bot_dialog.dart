@@ -9,7 +9,7 @@ import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.d
 import 'package:eigen_shell/features/store/providers/store_providers.dart';
 import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
 
-/// Solo-game picker (the "New Solo Game" FAB): choose an opponent for each bot
+/// Solo-game picker. Choose an opponent for each bot
 /// seat and start a solo game (you + bots) immediately, with no waiting room.
 ///
 /// Fully generic: nothing branches on the game's identity. The opponent-seat
@@ -174,7 +174,9 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
       _ => const <Bot>[],
     };
     final opponents = _totalPlayers - 1;
-    final canPlay = !_creating && usable.isNotEmpty && opponents >= 1;
+    final needsConnection = timed && ref.watch(isOfflineProvider);
+    final canPlay =
+        !needsConnection && !_creating && usable.isNotEmpty && opponents >= 1;
     // Marked only where the server seats the bot, the one place a tier is
     // charged. An untimed game is played on the device and is not priced.
     final access = timed ? knownAccess(ref) : null;
@@ -215,10 +217,12 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                   onChanged: (timing) =>
                       _changeSettings(() => _timing = timing),
                 ),
-                const SizedBox(height: 16),
+                if (_options.length != 1 || timed) const SizedBox(height: 16),
                 // Opponent selectors, filtered locally by module.botSeatable, so
                 // they update instantly as the config changes (no refetch).
-                if (usable.isEmpty)
+                if (needsConnection)
+                  const Text('Timed games need a connection.')
+                else if (usable.isEmpty)
                   const Text('No AI opponents are available for this game yet.')
                 else
                   Column(
