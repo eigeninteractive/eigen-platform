@@ -90,42 +90,42 @@ class _RpsBoardState extends State<RpsBoard> {
     final config = ctx.config;
     final seat = ctx.mySeat.indexOrNull;
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _Scoreboard(
-            observation: obs,
-            config: config,
-            players: ctx.playersContext,
-          ),
-          const SizedBox(height: 32),
-          Expanded(
-            child: _Reveal(round: obs.lastRound, mySeat: seat),
-          ),
-          const SizedBox(height: 16),
-          _StatusLine(
-            observation: obs,
-            gameStatus: ctx.gameStatus,
-            outcomes: ctx.outcomes,
-            mySeat: seat,
-            submitting: _submitting,
-          ),
-          const SizedBox(height: 16),
-          _MoveButtons(
-            // Disabled for every reason a throw would be rejected, so an
-            // illegal tap is normally impossible and `onInvalidAction` is the
-            // backstop rather than the mechanism.
-            enabled:
-                seat != null &&
-                ctx.canAct &&
-                _submitting == null &&
-                !obs.committedBy(seat),
-            chosen: _submitting ?? obs.yourMove,
-            onThrow: _throw,
-          ),
-        ],
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Scoreboard(
+              observation: obs,
+              config: config,
+              players: ctx.playersContext,
+            ),
+            const SizedBox(height: 32),
+            _Reveal(round: obs.lastRound, mySeat: seat),
+            const SizedBox(height: 16),
+            _StatusLine(
+              observation: obs,
+              gameStatus: ctx.gameStatus,
+              outcomes: ctx.outcomes,
+              mySeat: seat,
+              submitting: _submitting,
+            ),
+            const SizedBox(height: 16),
+            _MoveButtons(
+              // Disabled for every reason a throw would be rejected, so an
+              // illegal tap is normally impossible and `onInvalidAction` is the
+              // backstop rather than the mechanism.
+              enabled:
+                  seat != null &&
+                  ctx.canAct &&
+                  _submitting == null &&
+                  !obs.committedBy(seat),
+              chosen: _submitting ?? obs.yourMove,
+              onThrow: _throw,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -156,10 +156,12 @@ class _Scoreboard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             for (var seat = 0; seat < observation.wins.length; seat++)
-              _SeatScore(
-                player: players[seat],
-                wins: observation.wins[seat],
-                isMe: players.mySeat.indexOrNull == seat,
+              Expanded(
+                child: _SeatScore(
+                  player: players[seat],
+                  wins: observation.wins[seat],
+                  isMe: players.mySeat.indexOrNull == seat,
+                ),
               ),
           ],
         ),
@@ -191,7 +193,12 @@ class _SeatScore extends StatelessWidget {
           showBorder: isMe,
         ),
         const SizedBox(height: 6),
-        Text(player.info.displayName, style: theme.textTheme.bodyMedium),
+        Text(
+          player.info.displayName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium,
+        ),
         Text('$wins', style: theme.textTheme.headlineMediumEmphasized),
       ],
     );
