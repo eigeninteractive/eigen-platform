@@ -40,9 +40,9 @@
  *   `productsv2` and `subscriptionsv2` but acknowledged at the v1
  *   `products/{productId}/tokens` and `subscriptions/{productId}/tokens`,
  *   which have no v2 counterpart.
- * - **A refund is a notification, not a state.** A voided one-time purchase
- *   may still read as purchased, so the voided notification itself revokes it,
- *   as Google's notification reference allows.
+ * - **Full refunds revoke access.** Play may still report a purchased
+ *   state. Check the refundable quantity on reads and honor full voids
+ *   immediately on authenticated notifications.
  * - **Notifications are authenticated by their delivery, not their body.**
  *   Google signs nothing in a Real-time Developer Notification. Pub/Sub push
  *   attaches a Google-signed token naming the service account it delivers as
@@ -288,7 +288,8 @@ export function googlePlayCommerceProvider<TEnv>(config: GooglePlayCommerceConfi
     // Absent until a pending purchase is paid for.
     const purchasedAt = purchase.purchaseCompletionTime === undefined ? now() : Date.parse(purchase.purchaseCompletionTime);
     const reported = purchase.purchaseStateContext?.purchaseState;
-    const state: CommerceTransactionState = reported === "PURCHASED" ? "active" : reported === "PENDING" ? "pending" : "revoked";
+    const refunded = lines[0]?.productOfferDetails?.refundableQuantity === 0;
+    const state: CommerceTransactionState = reported === "PENDING" ? "pending" : reported === "PURCHASED" && !refunded ? "active" : "revoked";
     return {
       ...(await purchaseIdentity(env, token)),
       providerReference: productId,

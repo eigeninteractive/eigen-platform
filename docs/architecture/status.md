@@ -82,8 +82,9 @@ for released versions.
 
 ### Commerce production gaps
 
-- One-time refunds rely on provider notifications. Add backfill for missed
-  notifications, including the Play Voided Purchases API.
+- Verify missed refunds against the three storefronts in a pilot. Scheduled
+  reads now include active one-time purchases. Confirm that Play returns
+  the remaining refundable quantity for the products in use.
 
 ## Deliberately deferred
 

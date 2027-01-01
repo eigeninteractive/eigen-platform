@@ -143,6 +143,15 @@ describe("google play one-time purchases", () => {
     expect(verified.requiresAcknowledgement).toBe(false);
   });
 
+  it("repairs a missed full refund on read even if Play still reports purchased", async () => {
+    await testPrivateKey();
+    scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
+    const provider = await makeProvider();
+    const purchase = await provider.verifyClaim(null, { accountId: "alice", expectedProviderReference: "supporter_once", evidence: { purchaseToken: "tok_1" } });
+    scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_once", productOfferDetails: { refundableQuantity: 0 } }] }) });
+    expect(await provider.reconcile?.(null, [reference(purchase)])).toMatchObject([{ state: "revoked", requiresAcknowledgement: false }]);
+  });
+
   it("reports the product Play says was bought, not the one the claim named", async () => {
     await testPrivateKey();
     scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_plus" }] }) });

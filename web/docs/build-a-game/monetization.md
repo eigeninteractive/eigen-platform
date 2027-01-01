@@ -606,6 +606,12 @@ knowing before you choose:
   a Stripe event beyond the lifecycle ones, a Razorpay payment that names no
   Eigen offer — is accepted with nothing recorded. That matters most on
   Razorpay, which disables a webhook that has failed for 24 hours.
+- **Keep reconciliation scheduled.** Active one-time purchases become eligible
+  for a provider read after a day and again a day after each attempt. They
+  share the bounded queue with subscriptions and pending purchases. A backlog
+  can delay repair. Play reports [refundable quantity](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2#ProductOfferDetails)
+  separately from purchase state. Keep authenticated notifications enabled
+  for prompt revocations and cases where the provider omits evidence.
 - **Refunds revoke.** A full refund takes back what was bought on all three. A
   lost chargeback does too on Play and Stripe; Razorpay disputes are not read,
   so revoke one by refunding it. A partial refund of a Play purchase of several

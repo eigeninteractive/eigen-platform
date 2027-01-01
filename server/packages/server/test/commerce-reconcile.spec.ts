@@ -76,6 +76,30 @@ beforeEach(() => {
 });
 
 describe("reconciliation liveness", () => {
+  it("rechecks settled one-time purchases daily and stops after a missed refund", async () => {
+    const day = 86_400_000;
+    let now = Date.now();
+    const resolved = resolveCommerce({
+      catalog: { free: {}, entitlements: [{ key: "pro" }], offers: [{ key: "pro", name: "Pro", description: "Permanent", kind: "oneTime", entitlements: ["pro"], providerReferences: { [providerKey]: "once" } }] },
+      providers: [provider],
+      now: () => now,
+    });
+    const account = uid("once");
+    await seed(account, "purchase", now - day, { kind: "oneTime", providerReference: "once", acknowledgementState: "acknowledged" });
+    provider.transactions.set("purchase", { state: "active" });
+    await reconcileCommerce(env.DB, resolved, env);
+    provider.transactions.set("purchase", { state: "revoked" });
+    await reconcileCommerce(env.DB, resolved, env);
+    expect((await row("purchase"))?.state).toBe("active");
+    now += day;
+    await reconcileCommerce(env.DB, resolved, env);
+    expect((await row("purchase"))?.state).toBe("revoked");
+    expect((await db.select().from(entitlementGrants).where(eq(entitlementGrants.userId, account)).get())?.revokedAt).toBe(now);
+    now += day;
+    await reconcileCommerce(env.DB, resolved, env);
+    expect(provider.sweeps).toEqual([["purchase"], ["purchase"]]);
+  });
+
   it("moves past a transaction the provider will never answer for", async () => {
     const account = uid("starve");
     const base = Date.now() - 100_000;

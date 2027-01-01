@@ -6,7 +6,7 @@ import { acknowledgeIfNeeded } from "./provider-lifecycle.js";
 import type { CommerceProvider, ResolvedCommerce } from "./types.js";
 
 export const RECONCILE_FAILURE_THRESHOLD = 10;
-const STALLED_RETRY_DELAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Operator-facing text only. Adapters must keep tokens out of error messages,
  * and the length cap keeps a runaway provider message out of the row. */
@@ -25,6 +25,11 @@ type SweepRow = {
   acknowledgementState: "notRequired" | "pending" | "acknowledged";
 };
 
+// D1 permits 100 bindings per query. A sweep may include up to 1000 ids.
+function selected(ids: readonly string[]) {
+  return sql`${commerceTransactions.id} in (select value from json_each(${JSON.stringify(ids)}))`;
+}
+
 async function countFailure(d1: D1Database, ids: readonly string[], now: number, reason: string): Promise<void> {
   if (ids.length === 0) return;
   await orm(d1)
@@ -34,7 +39,7 @@ async function countFailure(d1: D1Database, ids: readonly string[], now: number,
       reconcileError: reason,
       updatedAt: now,
     })
-    .where(inArray(commerceTransactions.id, [...ids]));
+    .where(selected(ids));
 }
 
 async function clearFailure(d1: D1Database, id: string, now: number): Promise<void> {
@@ -59,13 +64,19 @@ async function sweepProvider(d1: D1Database, commerce: ResolvedCommerce, env: un
       and(
         eq(commerceTransactions.provider, adapter.key),
         isNotNull(commerceTransactions.userId),
-        or(lt(commerceTransactions.reconcileFailures, RECONCILE_FAILURE_THRESHOLD), lte(commerceTransactions.reconcileAttemptedAt, now - STALLED_RETRY_DELAY_MS)),
-        or(inArray(commerceTransactions.state, ["pending", "grace"]), and(eq(commerceTransactions.kind, "subscription"), eq(commerceTransactions.state, "active")), eq(commerceTransactions.acknowledgementState, "pending")),
+        or(lt(commerceTransactions.reconcileFailures, RECONCILE_FAILURE_THRESHOLD), lte(commerceTransactions.reconcileAttemptedAt, now - DAY_MS)),
+        or(
+          inArray(commerceTransactions.state, ["pending", "grace"]),
+          eq(commerceTransactions.acknowledgementState, "pending"),
+          // Refund notifications can be lost. Recheck settled purchases at
+          // most daily, sharing the existing fair queue with subscriptions.
+          and(eq(commerceTransactions.state, "active"), or(eq(commerceTransactions.kind, "subscription"), lte(sql`coalesce(${commerceTransactions.reconcileAttemptedAt}, ${commerceTransactions.createdAt})`, now - DAY_MS))),
+        ),
       ),
     )
     // Least-recently-LOOKED-AT first. Paired with the unconditional stamp
     // below, every selected row leaves the front of the queue this pass.
-    .orderBy(asc(sql`coalesce(${commerceTransactions.reconcileAttemptedAt}, 0)`), asc(commerceTransactions.createdAt))
+    .orderBy(asc(sql`coalesce(${commerceTransactions.reconcileAttemptedAt}, ${commerceTransactions.createdAt})`), asc(commerceTransactions.createdAt))
     .limit(commerce.reconcileBatch)
     .all();
   if (rows.length === 0) return;
@@ -76,12 +87,7 @@ async function sweepProvider(d1: D1Database, commerce: ResolvedCommerce, env: un
   await db
     .update(commerceTransactions)
     .set({ reconcileAttemptedAt: now })
-    .where(
-      inArray(
-        commerceTransactions.id,
-        rows.map((row) => row.id),
-      ),
-    );
+    .where(selected(rows.map((row) => row.id)));
 
   const references = rows.map((row) => ({
     providerTransactionId: row.providerTransactionId,
