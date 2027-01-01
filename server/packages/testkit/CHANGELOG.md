@@ -1,5 +1,16 @@
 # @eigeninteractive/testkit
 
+## 0.16.1
+
+### Patch Changes
+
+- [#211](https://github.com/eigeninteractive/eigen-platform/pull/211) [`c90e12f`](https://github.com/eigeninteractive/eigen-platform/commit/c90e12f113b60779221e46c0b940096044bf78b7) Thanks [@seenu-k](https://github.com/seenu-k)! - Recover a committed multiplayer or solo game when its creator retries the same request after a rules upgrade. New games still require the latest rules. Validate a single seat limit against the other default.
+  
+  Accept strongly typed rules directly in kernel scenarios and reject missing rules versions when exporting a game contract.
+- Updated dependencies [[`c90e12f`](https://github.com/eigeninteractive/eigen-platform/commit/c90e12f113b60779221e46c0b940096044bf78b7)]:
+  - @eigeninteractive/kernel@0.16.1
+  - @eigeninteractive/rules@0.16.1
+
 ## 0.16.0
 
 ### Minor Changes
