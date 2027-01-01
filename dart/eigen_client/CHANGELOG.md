@@ -1,7 +1,10 @@
 # Changelog
-## [Unreleased]
+## [0.12.1] - 2027-01-01
 ### Added
 - Cache account preferences, queue offline changes and merge edits per field during sync.
+
+### Changed
+- Requires eigen\_api 0.17.0, generated from engine 0.17.0.
 
 ## [0.12.0] - 2026-12-31
 ### Changed
@@ -91,7 +94,7 @@ by a later active snapshot.
 ## [0.1.0] - 2026-08-21
 - Initial pure Dart client and domain package.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.0...HEAD
+[0.12.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.0...eigen_client-v0.12.1
 [0.12.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.1...eigen_client-v0.12.0
 [0.11.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.0...eigen_client-v0.11.1
 [0.11.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.10.1...eigen_client-v0.11.0

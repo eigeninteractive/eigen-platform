@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.11.5] - 2027-01-01
 ### Added
 - Show game settings alongside shell settings and support refreshable game links with a safe way back.
 
@@ -144,7 +144,7 @@ the lower package reusable beneath an application-owned root.
 - Own account orchestration, profiles, friends, ratings, product persistence,
 app startup, navigation, and all first-party screens and platform plugins.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.4...HEAD
+[0.11.5]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.4...eigen_shell-v0.11.5
 [0.11.4]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.3...eigen_shell-v0.11.4
 [0.11.3]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.2...eigen_shell-v0.11.3
 [0.11.2]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.1...eigen_shell-v0.11.2

@@ -14,11 +14,11 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.14.0
-  eigen_flutter: ^0.21.0
-  eigen_shell: ^0.11.4
+  eigen_flutter: ^0.22.0
+  eigen_shell: ^0.11.5
 
 dev_dependencies:
-  eigen_codegen: ^0.4.0
+  eigen_codegen: ^0.4.1
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
