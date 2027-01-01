@@ -149,7 +149,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assertForfeitPending, type CommitInput, type CommitPlan, commit, deriveRng, GameBugError, type GameRow, type Intent, isRejected, type Rejected, type Seat } from "@eigeninteractive/kernel";
-import { type Envelope, type GameAccess, type GameModule, type GameRules, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
+import { type AnyGameRules, type Envelope, type GameAccess, type GameModule, type GameRules, IllegalMoveError, type Json, type JsonObject, type LifecycleAction, type LifecycleType, type ObservationSlice, type OutcomeEntry, type Rng } from "@eigeninteractive/rules";
 import Rand, { PRNG } from "rand-seed";
 import { it } from "vitest";
 
@@ -616,7 +616,7 @@ export function parseTwinFixtureFile(path: string, json: unknown): TwinFixtureFi
  * behavior — the caller already resolved `rules` from it — and only labels
  * the engine guard messages a `lifecycle` or `transcript` case can provoke;
  * {@link twinFixtureTests} passes the fixture file's. */
-export function evaluateTwinCase(rules: GameRules, kase: TwinFixtureCase, schemaVersion = 1): string[] {
+export function evaluateTwinCase(rules: AnyGameRules, kase: TwinFixtureCase, schemaVersion = 1): string[] {
   switch (kase.kind) {
     case "action":
       return evaluateAction(rules, kase);

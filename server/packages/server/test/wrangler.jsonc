@@ -35,6 +35,11 @@
       "binding": "DB",
       "database_name": "eigen-test",
       "database_id": "eigen-test"
+    },
+    {
+      "binding": "UPGRADE_DB",
+      "database_name": "eigen-upgrade-test",
+      "database_id": "eigen-upgrade-test"
     }
   ],
   // avatars: simulated R2 under @cloudflare/vitest-plugin (.wrangler/state); no

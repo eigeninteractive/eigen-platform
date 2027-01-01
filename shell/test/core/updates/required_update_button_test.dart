@@ -1,3 +1,5 @@
+import 'package:eigen_client/eigen_client.dart';
+import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
 import 'package:eigen_shell/core/updates/app_update_gateway.dart';
 import 'package:eigen_shell/core/updates/required_update_button.dart';
 import 'package:eigen_shell/core/updates/update_notifier.dart';
@@ -6,6 +8,49 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final code in [
+    ErrorCode.clientUpdateRequired,
+    ErrorCode.serverUpdateRequired,
+  ]) {
+    testWidgets('only offers a client update when appropriate for $code', (
+      tester,
+    ) async {
+      final gateway = _WidgetUpdateGateway(ClientUpdatePlatform.web);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appUpdateGatewayProvider.overrideWithValue(gateway)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) => TextButton(
+                  onPressed: () => showRefusal(
+                    context,
+                    ref,
+                    EngineException('Mismatch', code: code),
+                  ),
+                  child: const Text('Join'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Join'));
+      await tester.pumpAndSettle();
+      if (code == ErrorCode.serverUpdateRequired) {
+        expect(
+          find.textContaining('newer than the game server'),
+          findsOneWidget,
+        );
+        expect(find.text('Reload App'), findsNothing);
+      } else {
+        await tester.tap(find.text('Reload App'));
+        await tester.pump();
+        expect(gateway.reloads, 1);
+      }
+    });
+  }
+
   testWidgets('web action is labelled Reload App and reloads the browser', (
     tester,
   ) async {

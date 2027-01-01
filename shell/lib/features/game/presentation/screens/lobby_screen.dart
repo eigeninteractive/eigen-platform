@@ -1,3 +1,5 @@
+import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
+import 'package:eigen_shell/core/updates/required_update_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -354,7 +356,7 @@ class _GameCardState extends ConsumerState<_GameCard> {
     final canNavigate = isOwner || isParticipant;
     // A game created by a newer build cannot be rendered by this client; refuse
     // to join (and thus seat) it. The server enforces the same check, but
-    // disabling the button gives immediate feedback instead of a failed tap.
+    // offer an update instead of waiting for a failed join.
     final supported = ref
         .watch(currentGameModuleProvider)
         .supportsSchema(widget.game.schemaVersion);
@@ -447,7 +449,7 @@ class _GameCardState extends ConsumerState<_GameCard> {
         : isParticipant
         ? OutlinedButton(onPressed: openGame, child: const Text('View'))
         : !supported
-        ? const FilledButton(onPressed: null, child: Text('Update to join'))
+        ? const RequiredUpdateButton(compact: true)
         : ratedBlockedForGuest
         ? FilledButton(
             onPressed: null,
@@ -526,8 +528,7 @@ class _GameCardState extends ConsumerState<_GameCard> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(humanize(e))));
+      showRefusal(context, ref, e);
     }
   }
 

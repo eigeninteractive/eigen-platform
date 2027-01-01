@@ -10,6 +10,10 @@ description: Turns, simultaneous choices, races and reactions with the same rule
 Use the [decision helpers](../reference/envelope.md) to tell Eigen who can
 act and when. Keep game phases, priorities and legal actions in your rules.
 
+The [executable scenarios](https://github.com/eigeninteractive/eigen-platform/tree/main/server/packages/testkit/test/games)
+cover a pawn race, hidden deployment, poker, partnership play and competing
+claims. Each uses the public rules and testkit APIs.
+
 ## Sequential (perfect information)
 
 ```ts
@@ -39,6 +43,11 @@ server commit order can reserve the selection with `turn(playerIndex)`.
 An invalid claim need not reserve anything. Rules define penalties and how to
 replace an unplayable tableau. There is no latency ranking.
 
+When priority depends on the answers, use `collect` with a pass action and
+a deadline. Store each answer privately, narrow with `continueWith`, then
+resolve by the game's priority rule once everyone responds or time expires.
+Use `open` when the first valid claim should win.
+
 ## Optional reactions
 
 Store the unresolved effect in game state and return
@@ -56,6 +65,10 @@ a guaranteed opportunity to respond.
 
 Set `teamIndex` on outcome entries to the team, not the seat, so OpenSkill rates
 teammates together. `placement` is the team's finish.
+
+If a player controls a teammate's exposed hand, give the decision to the
+player choosing the card. Track which hand supplies the card in game state.
+The engine charges the decision maker's clock.
 
 ## Elimination / multiplayer
 

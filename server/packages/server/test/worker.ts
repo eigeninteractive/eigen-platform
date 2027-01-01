@@ -177,6 +177,9 @@ const hiddenRules: GameRules = {
 };
 
 export const testGame: GameModule = { versions: { 1: hiddenRules } };
+export const upgradedGame: GameModule = {
+  versions: { 1: hiddenRules, 2: { ...hiddenRules, initialState: () => ({ state: { count: 10, secret: LEAK_SENTINEL }, next: { required: [0] } }) } },
+};
 
 /**
  * Every push the engine attempted, newest last.
@@ -198,7 +201,9 @@ const recordingFirebaseAdmin: FirebaseAdminEffects = {
 };
 
 export class GameDO extends BaseGameDO<TestEnv> {
-  protected readonly gameModule = testGame;
+  // Both simulated Worker revisions share this namespace. A v2 game
+  // starts at ten so selecting the wrong unit is observable.
+  protected readonly gameModule = upgradedGame;
   protected d1(env: TestEnv): D1Database {
     return env.DB;
   }

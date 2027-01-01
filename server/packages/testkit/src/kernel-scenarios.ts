@@ -10,7 +10,7 @@
  */
 
 import { assertHookPayload, type SeatView } from "@eigeninteractive/kernel";
-import type { GameRules, JsonObject, TransitionCause } from "@eigeninteractive/rules";
+import type { AnyGameRules, JsonObject, TransitionCause } from "@eigeninteractive/rules";
 
 export type {
   CommitInput,
@@ -37,7 +37,7 @@ export {
  * rule compares (`commit()`'s `staleViews` input). Convenience for scenario
  * tests that replay a simultaneous-move race. */
 export function projectView(
-  rules: GameRules,
+  rules: AnyGameRules,
   args: {
     state: JsonObject;
     pending: number[];

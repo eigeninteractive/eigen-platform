@@ -1,3 +1,4 @@
+import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -249,8 +250,11 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
       if (e is EngineException && e.isRejection) _creationId = null;
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(humanize(e))));
+      showRefusal(context, ref, e);
+      // The update action belongs to the underlying scaffold.
+      if (e case EngineException(code: ErrorCode.clientUpdateRequired)) {
+        Navigator.pop(context);
+      }
     }
   }
 }

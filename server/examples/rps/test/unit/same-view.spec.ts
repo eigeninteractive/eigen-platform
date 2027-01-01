@@ -68,9 +68,9 @@ function action(seat: number, move: string, expectedVersion: number, extras: Par
   };
 }
 
-function expectPlan(result: CommitPlan | { rejected: true }): CommitPlan {
-  if (isRejected(result as never)) throw new Error("expected a plan");
-  return result as CommitPlan;
+function expectPlan(result: ReturnType<typeof commit>): CommitPlan {
+  if (isRejected(result)) throw new Error("expected a plan");
+  return result;
 }
 
 describe("same-view rule over real RPS rules", () => {

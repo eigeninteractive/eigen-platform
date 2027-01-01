@@ -172,6 +172,9 @@ describe("create", () => {
     const created = await json<Created>(await api(u.a, "POST", "/games", rest, false), 201);
     const detail = await json<{ minPlayers: number; maxPlayers: number }>(await api(u.a, "GET", `/games/${created.gameId}`));
     expect(detail).toMatchObject({ minPlayers: 2, maxPlayers: 4 });
+    // A single override must also be ordered against the other default.
+    expect((await api(u.a, "POST", "/games", { ...rest, minPlayers: 5 })).status).toBe(422);
+    expect((await api(u.a, "POST", "/games", { ...rest, maxPlayers: 1 })).status).toBe(422);
   });
 
   it("lets a caller narrow the seat range but never widen it", async () => {

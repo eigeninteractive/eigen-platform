@@ -314,8 +314,11 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
       if (e is EngineException && e.isRejection) _creationId = null;
       if (!mounted) return;
       setState(() => _creating = false);
-      // A refusal a purchase could lift carries the way to lift it.
       showRefusal(context, ref, e);
+      // The update action belongs to the underlying scaffold.
+      if (e case EngineException(code: ErrorCode.clientUpdateRequired)) {
+        Navigator.pop(context);
+      }
     }
   }
 }
