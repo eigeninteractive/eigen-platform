@@ -1,7 +1,7 @@
 // The checked checkout, including its parent, is the release plan. Each
 // dependency tier must be installable before dependents are announced.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempDisposableSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -9,7 +9,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 const run = (command, args, cwd = ".") => execFileSync(command, args, { cwd, stdio: "inherit" });
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const text = (file) => readFileSync(file, "utf8");
-const temp = mkdtempSync(join(tmpdir(), "eigen-release-"));
 
 function manifest(dir) {
   const npm = dir.startsWith("server/packages/");
@@ -78,9 +77,10 @@ async function publish(pkg) {
       if (!(await visible(pkg))) {
         // pnpm pack replaces workspace:* with concrete versions. The npm CLI
         // performs the trusted-publisher exchange in release.yml.
-        run("pnpm", ["pack", "--pack-destination", temp], dir);
+        using temp = mkdtempDisposableSync(join(tmpdir(), "eigen-release-"));
+        run("pnpm", ["pack", "--pack-destination", temp.path], dir);
         const archive = name.replace("@", "").replace("/", "-") + "-" + version + ".tgz";
-        run("npm", ["publish", "./" + archive, "--access", "public", "--provenance"], temp);
+        run("npm", ["publish", "./" + archive, "--access", "public", "--provenance"], temp.path);
       }
     } else if (await visible(pkg)) {
       throw new Error(tag + " is already public without a matching git tag");
@@ -116,8 +116,9 @@ switch (process.argv[2]) {
     run("node", ["web/scripts/sync-compatibility.mjs"]);
     run("git", ["diff", "--exit-code", "--", "web/docs/reference/compatibility.md"]);
     if (changed.length) {
-      run("npx", ["--yes", "create-eigen-game@" + cli.version, "test-game", "--org", "dev.eigencheck", "--no-git", "--no-workflows", "--package-manager", "pnpm"], temp);
-      const game = resolve(temp, "test-game");
+      using temp = mkdtempDisposableSync(join(tmpdir(), "eigen-release-"));
+      run("npx", ["--yes", "create-eigen-game@" + cli.version, "test-game", "--org", "dev.eigencheck", "--no-git", "--no-workflows", "--package-manager", "pnpm"], temp.path);
+      const game = resolve(temp.path, "test-game");
       const installed = JSON.parse(text(game + "/server/node_modules/@eigeninteractive/server/package.json")).version;
       const lock = text(game + "/app/pubspec.lock");
       const wire = lock.split("\n  eigen_api:\n")[1]?.match(/^    version: "([^"]+)"/m)?.[1];

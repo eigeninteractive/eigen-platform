@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { findWranglerState, LocalStore } from "../src/local-state.js";
 
 /**
@@ -20,8 +20,14 @@ interface Fixture {
   worker: string;
 }
 
+function temporaryWorker(): string {
+  const dir = mkdtempDisposableSync(join(tmpdir(), "eigen-local-state-"));
+  onTestFinished(dir.remove);
+  return dir.path;
+}
+
 function fixture(): Fixture {
-  const worker = mkdtempSync(join(tmpdir(), "eigen-local-state-"));
+  const worker = temporaryWorker();
   const root = join(worker, ".wrangler", "state", "v3");
   mkdirSync(join(root, "d1", "miniflare-D1DatabaseObject"), { recursive: true });
   mkdirSync(join(root, "do", "my-game-GameDO"), { recursive: true });
@@ -102,7 +108,7 @@ describe("findWranglerState", () => {
   });
 
   it("returns null when there is no state to read", () => {
-    expect(findWranglerState(mkdtempSync(join(tmpdir(), "eigen-empty-")))).toBeNull();
+    expect(findWranglerState(temporaryWorker())).toBeNull();
   });
 });
 

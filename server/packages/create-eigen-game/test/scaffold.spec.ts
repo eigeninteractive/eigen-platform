@@ -1,14 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { relative, resolve } from "node:path";
 import { buildGameContract } from "@eigeninteractive/testkit";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addContinuousIntegration, capturingRunner, decodeUtf8, destinationProblem, detectPackageManager, insideWorkTree, normaliseTerminalWidth, type Probe, type Reporter, scaffoldGame } from "../src/index.js";
 import gameModule from "../templates/worker/src/module/index.js";
 
-const temporaryParent = (): string => mkdtempSync(resolve(tmpdir(), "create-eigen-game-"));
+function temporaryParent(): string {
+  const dir = mkdtempDisposableSync(resolve(tmpdir(), "create-eigen-game-"));
+  onTestFinished(dir.remove);
+  return dir.path;
+}
 
 // Read from the engine package rather than written as a literal, because that
 // is the invariant under test: the scaffolder emits the version of the engine

@@ -4,7 +4,7 @@
 // release.yml repeats a clean install against the public registries.
 
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,10 +64,10 @@ const appendOverrides = (path) => {
   }
 };
 
-const target = resolve(mkdtempSync(resolve(tmpdir(), "eigen-scaffold-e2e-")), "e2e-game");
+using temp = mkdtempDisposableSync(resolve(tmpdir(), "eigen-scaffold-e2e-"));
 
 const { root } = scaffoldGame({
-  directory: target,
+  directory: resolve(temp.path, "e2e-game"),
   packageManager: "pnpm",
   // The seam exists for the tests; here it is the hook that lands the overrides
   // after the templates are rendered and before anything is installed.
@@ -140,4 +140,4 @@ if (buildTarget === "all" || buildTarget === "web") {
   shell("pnpm", ["exec", "playwright", "test", "--config", "scripts/playwright.config.mjs"], packageRoot);
 }
 
-console.log(`\nScaffolded, built and tested ${buildTarget} at ${root}`);
+console.log(`\nScaffolded, built and tested ${buildTarget}`);

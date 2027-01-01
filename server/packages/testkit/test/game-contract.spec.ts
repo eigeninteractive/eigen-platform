@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import type { GameModule } from "@eigeninteractive/rules";
@@ -104,36 +104,36 @@ describe("buildGameContract", () => {
   });
 
   it("requires fixture directories and documents to agree on version", () => {
-    const root = mkdtempSync(resolve(tmpdir(), "eigen-contract-fixtures-"));
-    mkdirSync(resolve(root, "v2"));
-    writeFileSync(resolve(root, "v2", "case.json"), JSON.stringify(fixture(1)));
+    using root = mkdtempDisposableSync(resolve(tmpdir(), "eigen-contract-fixtures-"));
+    mkdirSync(resolve(root.path, "v2"));
+    writeFileSync(resolve(root.path, "v2", "case.json"), JSON.stringify(fixture(1)));
 
     expect(() =>
       buildGameContract({
         game: "Example",
         gameModule: { versions: { 1: rules, 2: rules } } as unknown as GameModule,
-        fixturesRoot: root,
+        fixturesRoot: root.path,
       }),
     ).toThrow("directory v2 disagrees with schemaVersion 1");
   });
 
   it("rejects fixtures for an unregistered rules version", () => {
-    const root = mkdtempSync(resolve(tmpdir(), "eigen-contract-fixtures-"));
-    mkdirSync(resolve(root, "v2"));
-    writeFileSync(resolve(root, "v2", "case.json"), JSON.stringify(fixture(2)));
+    using root = mkdtempDisposableSync(resolve(tmpdir(), "eigen-contract-fixtures-"));
+    mkdirSync(resolve(root.path, "v2"));
+    writeFileSync(resolve(root.path, "v2", "case.json"), JSON.stringify(fixture(2)));
 
     expect(() =>
       buildGameContract({
         game: "Example",
         gameModule: { versions: { 1: rules } } as unknown as GameModule,
-        fixturesRoot: root,
+        fixturesRoot: root.path,
       }),
     ).toThrow("ships no rules unit for schemaVersion 2");
   });
 
   it("checks the committed contract for drift", () => {
-    const root = mkdtempSync(resolve(tmpdir(), "eigen-contract-check-"));
-    const output = resolve(root, "game-contract.json");
+    using root = mkdtempDisposableSync(resolve(tmpdir(), "eigen-contract-check-"));
+    const output = resolve(root.path, "game-contract.json");
     const options = {
       game: "Example",
       gameModule: { versions: { 1: rules } } as unknown as GameModule,

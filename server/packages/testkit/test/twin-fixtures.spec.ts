@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { deriveRng } from "@eigeninteractive/kernel";
@@ -285,13 +285,13 @@ describe("rng cases", () => {
   });
 
   it("writes a loadable fixture whose version is its directory", () => {
-    const root = mkdtempSync(resolve(tmpdir(), "eigen-rng-fixture-"));
-    const path = resolve(root, "v3", "rng.json");
+    using root = mkdtempDisposableSync(resolve(tmpdir(), "eigen-rng-fixture-"));
+    const path = resolve(root.path, "v3", "rng.json");
     const cases = [rngFixtureCase({ name: "version 0", seed: "s", version: 0, count: 2 })];
 
-    expect(() => writeTwinFixture(resolve(root, "rng.json"), cases)).toThrow(/must be written into a v<N>\/ directory/);
+    expect(() => writeTwinFixture(resolve(root.path, "rng.json"), cases)).toThrow(/must be written into a v<N>\/ directory/);
 
-    mkdirSync(resolve(root, "v3"));
+    mkdirSync(resolve(root.path, "v3"));
     writeTwinFixture(path, cases);
 
     const written = parseTwinFixtureFile(path, JSON.parse(readFileSync(path, "utf8")));
