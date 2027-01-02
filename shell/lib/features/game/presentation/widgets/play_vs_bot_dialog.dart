@@ -231,9 +231,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                     children: [
                       for (var i = 0; i < opponents; i++)
                         _OpponentRow(
-                          label: opponents == 1
-                              ? 'Opponent'
-                              : 'Seat ${i + 2}',
+                          label: opponents == 1 ? 'Opponent' : 'Seat ${i + 2}',
                           value: _seatBot(i, usable),
                           bots: usable,
                           locked: locked,
