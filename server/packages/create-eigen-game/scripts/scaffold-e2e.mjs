@@ -125,6 +125,7 @@ if (buildTarget !== "android") {
   // contract; release builds also prove both supported platform integrations
   // compile without secrets.
   shell("dart", ["format", "--output=none", "--set-exit-if-changed", "."], appRoot);
+  shell("node", [resolve(packageRoot, "tool/eigen.mjs"), "assets", "check"], root);
   shell("flutter", ["analyze"], appRoot);
   shell("flutter", ["test"], appRoot);
 }

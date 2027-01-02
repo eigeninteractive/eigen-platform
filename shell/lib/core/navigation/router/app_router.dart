@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:eigen_shell/core/navigation/widgets/shell_scaffold.dart';
 import 'package:eigen_shell/features/about/presentation/screens/about_screen.dart';
+import 'package:eigen_shell/features/about/presentation/screens/tutorial_screen.dart';
 import 'package:eigen_shell/features/auth/presentation/screens/login_screen.dart';
 import 'package:eigen_shell/features/game/presentation/screens/game_screen.dart';
 import 'package:eigen_shell/features/game/presentation/screens/history_screen.dart';
@@ -57,6 +58,11 @@ final List<RouteBase> appRoutes = [
   // The web app is hosted at the game origin. Give its root a real route so a
   // cold load does not depend on the router's exception fallback.
   GoRoute(path: '/', redirect: (context, state) => '/home'),
+
+  GoRoute(
+    path: '/tutorial',
+    builder: (context, state) => const TutorialScreen(),
+  ),
 
   // Login route - outside shell (no drawer)
   GoRoute(

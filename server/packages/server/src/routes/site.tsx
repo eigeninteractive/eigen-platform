@@ -4,6 +4,7 @@
  * document, exactly like the deep-link routes in `links.tsx`:
  *
  *   - `GET /download`: the native app download page, rendered from `site`.
+ *   - `GET /support`: game support and contact details.
  *   - `GET /terms`, `/privacy`, `/delete-account`: the legal documents.
  *   - `GET /sitemap.xml`, `GET /robots.txt`: crawler directives.
  *   - `GET /site.webmanifest`: the web app manifest.
@@ -14,8 +15,8 @@
  *
  * **Path note.** These live on the game's own host alongside the app's deep
  * links (`/join/:code`, `/game/:id`), so the app's Android App Links
- * intent-filter must be scoped with `android:pathPrefix="/join"` and
- * `android:pathPrefix="/game"`, or else Android claims *every* path on the
+ * intent-filter must be scoped with `android:pathPrefix="/join/"` and
+ * `android:pathPrefix="/game/"`, or else Android claims *every* path on the
  * host and a tap on "Terms of Service" bounces back into the app, which has no
  * such route. iOS is already scoped by the AASA `paths` entry.
  */
@@ -158,7 +159,7 @@ async function hasAppIcons(assets: Fetcher | null, origin: string): Promise<bool
   return (res.headers.get("content-type") ?? "").startsWith("image/");
 }
 
-const LEGAL_TITLES = { "/terms": "Terms of Service", "/privacy": "Privacy Policy", "/delete-account": "Delete Account" } as const;
+const PAGE_TITLES = { "/support": "Support", "/terms": "Terms of Service", "/privacy": "Privacy Policy", "/delete-account": "Delete Account" } as const;
 
 export function registerSiteRoutes(app: EngineApp, ctx: RouteContext): void {
   const site = ctx.site as ResolvedSite;
@@ -168,11 +169,12 @@ export function registerSiteRoutes(app: EngineApp, ctx: RouteContext): void {
   const originOf = (url: string): string => new URL(url).origin;
 
   for (const [path, fragment] of [
+    ["/support", site.supportHtml],
     ["/terms", site.legal.terms],
     ["/privacy", site.legal.privacy],
     ["/delete-account", site.legal.deleteAccount],
   ] as const) {
-    const title = LEGAL_TITLES[path];
+    const title = PAGE_TITLES[path];
     app.get(path, async (c) =>
       c.html(
         renderDocument(
@@ -186,7 +188,19 @@ export function registerSiteRoutes(app: EngineApp, ctx: RouteContext): void {
             madeByCredit={site.madeByCredit}
             appIcons={await hasAppIcons(ctx.webAssets(c.env), originOf(c.req.url))}
           >
-            <RawHtml html={fragment} />
+            {fragment === undefined ? (
+              <>
+                <h1>Support</h1>
+                <p>
+                  For help with {site.name}, email <a href={`mailto:${site.operator.contactEmail}`}>{site.operator.contactEmail}</a>. Include your app version and a description of the problem. Never send passwords or sign-in codes.
+                </p>
+                <p>
+                  <a href="/delete-account">How to delete your account</a>
+                </p>
+              </>
+            ) : (
+              <RawHtml html={fragment} />
+            )}
           </Page>,
         ),
         200,
@@ -197,7 +211,7 @@ export function registerSiteRoutes(app: EngineApp, ctx: RouteContext): void {
 
   // Only the durable, indexable pages. Share links are ephemeral, already carry
   // `noindex`, and would churn the sitemap on every game created.
-  const urls = ["/download", "/terms", "/privacy", "/delete-account"];
+  const urls = ["/download", ...Object.keys(PAGE_TITLES)];
   app.get("/sitemap.xml", (c) => {
     const origin = originOf(c.req.url);
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${origin}${u}</loc><changefreq>monthly</changefreq></url>`).join("\n")}\n</urlset>`;

@@ -2012,7 +2012,7 @@ Longer download-page prose. Defaults to `tagline`.
 legal?: LegalConfig;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:73](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L73)
+Defined in: [server/packages/server/src/site/config.ts:75](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L75)
 
 ##### madeByCredit?
 
@@ -2075,6 +2075,16 @@ screenshots?: string[];
 Defined in: [server/packages/server/src/site/config.ts:63](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L63)
 
 Filenames under `public/screenshots/`, shown as a scrolling strip.
+
+##### supportHtml?
+
+```ts
+supportHtml?: string;
+```
+
+Defined in: [server/packages/server/src/site/config.ts:74](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L74)
+
+Optional trusted HTML fragment replacing the default support content.
 
 ##### tagline
 
@@ -2488,7 +2498,7 @@ Stable structural identity for set membership, logs, and error details.
 function createEngine<TEnv, TDO>(cfg): ExportedHandler<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:492](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L492)
+Defined in: [server/packages/server/src/engine.ts:493](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L493)
 
 Creates the complete Cloudflare Worker for one game deployment.
 
@@ -2597,7 +2607,7 @@ formula (the client mirrors it for optimistic display only).
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:573](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L573)
+Defined in: [server/packages/server/src/engine.ts:574](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L574)
 
 Build the API document from an inert app: route handlers never run, so
 the context can refuse everything. `appName` is an unused placeholder here:

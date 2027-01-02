@@ -96,6 +96,9 @@ function Footer({ operatorName, credit }: { operatorName?: string; credit: strin
           <span>
             &copy; {new Date().getUTCFullYear()} {operatorName}
           </span>
+          <a href="/support" {...NEW_TAB}>
+            Support
+          </a>
           <a href="/terms" {...NEW_TAB}>
             Terms of Service
           </a>

@@ -87,6 +87,12 @@ class SettingsScreen extends ConsumerWidget {
                     icon: Icons.privacy_tip_outlined,
                     label: 'Privacy Policy',
                   ),
+                  const Divider(height: 1),
+                  _LegalListTile(
+                    uri: legalPageUrl('/support', appHost: appHost)!,
+                    icon: Icons.help_outline,
+                    label: 'Support',
+                  ),
                 ],
               ],
             ),

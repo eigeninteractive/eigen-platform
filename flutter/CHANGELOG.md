@@ -14,6 +14,10 @@ Pre-1.0, breaking changes land in a **MINOR** bump: `^0.1.0` resolves to
 [Versions and compatibility](https://eigeninteractive.com/docs/reference/compatibility)
 for how this package, the engine and the generated `eigen_api` client pair up.
 
+## [Unreleased]
+### Added
+- Add optional game tutorials, logo and home artwork builders, and a typed match preview for screenshots.
+
 ## [0.23.0] - 2027-01-01
 ### Added
 - Customize light, dark and high contrast themes throughout the app with Branding.themeBuilder.
@@ -434,6 +438,7 @@ server-side concern now live in the engine.
 - `google_fonts`, which fetched Inter at runtime, replaced by the bundled
 package font above.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.23.0...HEAD
 [0.23.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.22.0...eigen_flutter-v0.23.0
 [0.22.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.21.0...eigen_flutter-v0.22.0
 [0.21.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.2...eigen_flutter-v0.21.0

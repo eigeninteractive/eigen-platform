@@ -83,7 +83,7 @@ Play's requirements (512 × 512 icon, 1024 × 500 feature graphic, at least two
 phone screenshots) tighten periodically, so confirm against Google's current spec
 before a first submission rather than trusting a copy of it.
 
-There is no screenshot automation. Capture from an emulator at a qualifying
-resolution with `adb exec-out screencap -p > shot.png`, using a seeded account
-with realistic games in progress. The same shots feed the game's website via
-`site.screenshots`; see [Branding & the website](./branding.md).
+Use [the asset commands](./branding.md#store-assets-and-screenshots) to
+prepare a listing icon, check artwork dimensions and capture deterministic
+game positions. Use an emulator or device for screens that need platform UI.
+Only copy approved images into the public web build.

@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:eigen_shell/core/navigation/router/app_router.dart';
 import 'package:eigen_shell/core/navigation/widgets/not_found_screen.dart';
@@ -6,13 +7,21 @@ import 'package:eigen_flutter/shell_support.dart';
 
 part 'navigation_providers.g.dart';
 
+/// GoRouter gives platform links precedence over the ordinary launch route.
+final initialLocationProvider = Provider<String>((ref) => '/home');
+
 /// Keep the navigation stack intact when the signed-in player changes.
 @Riverpod(keepAlive: true)
 GoRouter goRouter(Ref ref) {
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: '/home',
+    initialLocation: ref.read(initialLocationProvider),
     redirect: (context, state) {
+      if (state.matchedLocation == '/tutorial') {
+        return ref.read(currentGameModuleProvider).tutorialPages.isEmpty
+            ? '/home'
+            : null;
+      }
       final user = ref.read(currentUserProvider);
       final isAuthenticated = user != null;
       final isGoingToLogin = state.matchedLocation == '/login';

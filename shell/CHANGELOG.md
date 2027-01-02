@@ -2,6 +2,9 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+### Added
+- Show optional tutorials on first launch and from Home and About. Use game artwork across the shell and link to game support from Settings.
+
 ### Fixed
 - Continue startup if an optional adapter fails. Label bot seats correctly in multiplayer solo games.
 

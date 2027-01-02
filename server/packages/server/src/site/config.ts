@@ -70,6 +70,8 @@ export interface SiteConfig {
   /** Footer credit line. Defaults to {@link DEFAULT_CREDIT}; `null` removes it. */
   madeByCredit?: string | null;
   operator: OperatorConfig;
+  /** Optional trusted HTML fragment replacing the default support content. */
+  supportHtml?: string;
   legal?: LegalConfig;
 }
 
@@ -85,5 +87,6 @@ export interface ResolvedSite {
   ogImage: string;
   madeByCredit: string | null;
   operator: OperatorConfig;
+  supportHtml?: string;
   legal: { terms: string; privacy: string; deleteAccount: string };
 }

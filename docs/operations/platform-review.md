@@ -52,6 +52,18 @@ a partner. Tested browser semantics from 320 × 568 to tablet width, light and
 dark themes, a mid-trick reload and replay entry. The pilot still needs screen
 reader, large text and touch checks on hardware.
 
+### Branding and onboarding validation
+
+- [x] Generate Android and web branding from one public file and verify drift locally.
+- [x] Exercise the optional introduction, interactive completion, explicit sign-in,
+      return visits and Skip in an isolated Strategy web build on local workerd.
+- [x] Check the public pages and Android association response against a test host.
+- [x] Capture the real Strategy board twice from a fixed observation. Both
+      1080 × 1920 PNGs matched byte for byte. No bot or live account was needed.
+- [ ] Verify launcher masks, splash, native App Links and production signing
+      with a release device. Review the game-specific operator details, legal
+      copy, support address, social previews and final store artwork before launch.
+
 ## 3. Developer experience
 
 - [x] Simplify generated projects and configuration.

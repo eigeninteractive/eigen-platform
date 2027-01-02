@@ -1,4 +1,6 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/brand_mark.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/core/utils/package_info_provider.dart';
@@ -15,17 +17,27 @@ class AboutScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final appName = ref.watch(appConfigProvider).branding.appName;
-    final rules = ref.watch(currentGameModuleProvider).buildRules(context);
+    final brand = ref.watch(appConfigProvider).branding;
+    final appName = brand.appName;
+    final module = ref.watch(currentGameModuleProvider);
+    final rules = module.buildRules(context);
 
     return ConstrainedContentPane(
       maxWidth: 720,
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
+          if (brand.logoBuilder case final logo?) BrandMark(logo, size: 64),
           _AppHeader(appName: appName),
           const SizedBox(height: 16),
           const _SectionHeader(title: 'How to Play'),
+          if (module.tutorialPages.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.school_outlined),
+              title: const Text('Learn to play'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/tutorial'),
+            ),
           Card(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: SelectionArea(

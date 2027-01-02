@@ -1,0 +1,9 @@
+{
+  "name": "Example Game",
+  "description": "Play Example Game with friends.",
+  "colors": {
+    "primary": "#006A60",
+    "background": "#F4F1EA",
+    "backgroundDark": "#1B1E24"
+  }
+}

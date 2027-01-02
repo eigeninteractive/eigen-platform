@@ -13,7 +13,7 @@
 // Paths the game Worker answers itself rather than the app shell: its
 // `run_worker_first` routes in wrangler.jsonc, less `/join/*` and `/game/*`,
 // which render the app. A navigation to any other path opens the app.
-const workerRoutes = [/^\/api\//, /^\/avatars\//, /^\/\.well-known\//, /^\/(health|download|terms|privacy|delete-account|robots\.txt|sitemap\.xml|site\.webmanifest)$/];
+const workerRoutes = [/^\/api\//, /^\/avatars\//, /^\/\.well-known\//, /^\/(health|download|support|terms|privacy|delete-account|robots\.txt|sitemap\.xml|site\.webmanifest)$/];
 
 module.exports = {
   globDirectory: "build/web",

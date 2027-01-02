@@ -19,12 +19,6 @@ if (mode === "reset") {
   process.exit(0);
 }
 if (!existsSync("server/node_modules/.bin/wrangler")) throw new Error("Install dependencies in server/ first.");
-if (mode === "doctor") {
-  run("flutter", ["doctor"]);
-  run(manager, ["run", "contract:check"]);
-  process.exit(0);
-}
-
 const secret = () => randomBytes(32).toString("hex");
 const values = existsSync(vars) ? parseEnv(readFileSync(vars, "utf8")) : {};
 const url = values.BETTER_AUTH_URL || "http://localhost:8787";
@@ -32,6 +26,18 @@ const { origin, hostname, protocol, port } = new URL(url);
 if (url !== origin || hostname !== "localhost" || protocol !== "http:" || !Number(port)) {
   throw new Error("Set local BETTER_AUTH_URL to http://localhost:<port>.");
 }
+if (mode === "doctor") {
+  if (process.argv.includes("--links")) {
+    const { checkLinks } = await import("./links.mjs");
+    await checkLinks(origin);
+  } else {
+    run("flutter", ["doctor"]);
+    run(manager, ["run", "contract:check"]);
+    run("node", [process.argv[1], "assets", "check"]);
+  }
+  process.exit(0);
+}
+
 for (const [key, value] of Object.entries({ BETTER_AUTH_SECRET: secret(), SOCKET_TICKET_SECRET: secret(), LOCAL_INBOX_KEY: secret(), EMAIL_SENDER: "local", GOOGLE_CLIENT_ID: "", BETTER_AUTH_URL: url, WEB_APP_ORIGIN: "http://localhost:7357" })) {
   if (!(key in values) || (!values[key] && value && key !== "EMAIL_SENDER")) {
     appendFileSync(vars, `\n${key}=${value}\n`, { mode: 0o600 });

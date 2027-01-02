@@ -465,6 +465,7 @@ function resolveSite(cfg: SiteConfig, appName: string): ResolvedSite {
     // and is exactly the value nullish coalescing would swallow.
     madeByCredit: cfg.madeByCredit === undefined ? DEFAULT_CREDIT : cfg.madeByCredit,
     operator: cfg.operator,
+    supportHtml: cfg.supportHtml,
     legal: renderLegal(cfg.legal, { appName: name, operator: cfg.operator }),
   };
 }

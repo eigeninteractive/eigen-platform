@@ -22,8 +22,8 @@
  * invite/share landing; `/game/:id` is a specific game (the app's replay links
  * and its push-notification deep links). `assetlinks.json` grants
  * `handle_all_urls` for the whole host, so the app claims only the paths its
- * `<intent-filter>` declares: `android:pathPrefix="/join"` and
- * `android:pathPrefix="/game"`. Everything else on the host (the `site`
+ * `<intent-filter>` declares: `android:pathPrefix="/join/"` and
+ * `android:pathPrefix="/game/"`. Everything else on the host (the `site`
  * group's `/`, `/terms`, `/privacy`, `/delete-account`) is deliberately left
  * unclaimed so it opens in the browser. iOS mirrors this in the AASA `paths`
  * below.

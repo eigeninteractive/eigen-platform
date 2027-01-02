@@ -30,7 +30,10 @@ Choose [push, Analytics and Crashlytics](https://eigeninteractive.com/docs/ship-
 
 ## Shipping
 
-Replace the [placeholder branding](https://eigeninteractive.com/docs/ship-it/branding).
+Edit `branding.json` and the images in `app/assets/icon/`. Run
+`{{PACKAGE_MANAGER}} run assets generate` and commit the result. See
+[branding and screenshots](https://eigeninteractive.com/docs/ship-it/branding)
+for custom themes, the public site and store artwork.
 Run `{{PACKAGE_MANAGER}} run deploy` after [configuring the Worker](https://eigeninteractive.com/docs/ship-it/deploy-the-worker).
 
 Run `npx create-eigen-game add workflows` to add pull request checks.

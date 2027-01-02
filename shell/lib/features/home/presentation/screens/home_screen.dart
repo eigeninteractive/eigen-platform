@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/brand_mark.dart';
 import 'package:eigen_shell/shared/widgets/busy_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_shell/core/navigation/game_navigation.dart';
@@ -125,6 +126,7 @@ class _StartGame extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final brand = ref.watch(appConfigProvider).branding;
     final username = ref.watch(currentUserProfileProvider).value?.username;
     final theme = Theme.of(context);
     return ConstrainedContentPane(
@@ -135,11 +137,16 @@ class _StartGame extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.sports_esports_outlined,
-              size: 64,
-              color: theme.colorScheme.primary,
-            ),
+            if (brand.homeIllustrationBuilder case final illustration?)
+              BrandMark(illustration, size: 132, width: 280)
+            else if (brand.logoBuilder case final logo?)
+              BrandMark(logo, size: 72)
+            else
+              Icon(
+                Icons.sports_esports_outlined,
+                size: 64,
+                color: theme.colorScheme.primary,
+              ),
             const SizedBox(height: 16),
             Text(
               username == null ? 'Start a game' : 'Welcome, @$username',
@@ -148,6 +155,12 @@ class _StartGame extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             const _GameActions(stacked: true),
+            if (ref.watch(currentGameModuleProvider).tutorialPages.isNotEmpty)
+              TextButton.icon(
+                onPressed: () => context.push('/tutorial'),
+                icon: const Icon(Icons.school_outlined),
+                label: const Text('Learn to play'),
+              ),
             if (onRetry != null)
               TextButton(
                 onPressed: onRetry,

@@ -5,6 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/fakes.dart';
+
+class _Module extends SampleModule {
+  @override
+  List<TutorialPage> get tutorialPages => [
+    TutorialPage((context, _) => const Text('Welcome')),
+  ];
+}
+
+Widget _art(BuildContext context) => const Icon(Icons.pets);
+
 class _StorageOffer extends KeepLocalGames {
   @override
   Future<bool> build() async => true;
@@ -19,6 +30,16 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            currentGameModuleProvider.overrideWithValue(_Module()),
+            appConfigProvider.overrideWithValue(
+              const AppConfig(
+                branding: Branding(
+                  appName: 'Example',
+                  homeIllustrationBuilder: _art,
+                ),
+                engine: EngineConfig(apiBaseUrl: 'https://example.org'),
+              ),
+            ),
             activeGamesProvider.overrideWith((_) => Stream.value([])),
             currentUserProfileProvider.overrideWith(
               (_) => const Stream.empty(),
@@ -44,6 +65,7 @@ void main() {
         'New Solo Game',
         'Browse Lobby',
         'Join via Code',
+        'Learn to play',
       ]) {
         final button = find.text(label);
         await tester.scrollUntilVisible(button, 160);

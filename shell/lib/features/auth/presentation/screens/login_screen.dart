@@ -1,5 +1,6 @@
 import 'package:eigen_shell/features/auth/presentation/widgets/email_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/brand_mark.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/core/utils/deep_links.dart';
@@ -37,12 +38,14 @@ class LoginScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // App logo/icon
-                Icon(
-                  Icons.games_outlined,
-                  size: 80,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                if (config.branding.logoBuilder case final logo?)
+                  BrandMark(logo, size: 80)
+                else
+                  Icon(
+                    Icons.games_outlined,
+                    size: 80,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 const SizedBox(height: 24),
 
                 // Welcome text

@@ -163,12 +163,21 @@ class Branding {
     required this.appName,
     this.seedColor = Colors.teal,
     this.displayFontFamily = AppTheme.spaceGrotesk,
+    this.logoBuilder,
+    this.homeIllustrationBuilder,
     this.themeBuilder,
     this.madeByCredit = 'Built with EigenInteractive',
   });
 
   /// User-facing application name (window title, drawer header, login screen).
   final String appName;
+
+  /// Decorative mark on sign-in, navigation, About and the empty home screen.
+  /// The shell bounds its size and supplies the accessible app name.
+  final WidgetBuilder? logoBuilder;
+
+  /// Optional wider artwork for empty Home, falling back to [logoBuilder].
+  final WidgetBuilder? homeIllustrationBuilder;
 
   /// Material 3 seed color; the full light/dark [ColorScheme] derives from it.
   ///

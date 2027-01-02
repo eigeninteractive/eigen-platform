@@ -1,0 +1,58 @@
+import 'package:eigen_flutter/eigen_flutter.dart';
+import 'package:eigen_flutter/testing/game_preview.dart';
+import 'package:example_game/game/generated/payloads.dart';
+import 'package:example_game/game/v1/rules.dart';
+import 'package:example_game/main.dart' show branding;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+// Run explicitly with eigen assets screenshots. Keep examples fictional.
+void main() {
+  setUpAll(() async {
+    for (final entry in {
+      AppTheme.inter: 'packages/eigen_flutter/fonts/Inter-Variable.ttf',
+      AppTheme.spaceGrotesk: 'packages/eigen_flutter/fonts/SpaceGrotesk-Variable.ttf',
+      'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
+    }.entries) {
+      await (FontLoader(entry.key)..addFont(rootBundle.load(entry.value))).load();
+    }
+  });
+
+  testWidgets('phone match', (tester) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(1080, 1920);
+    addTearDown(tester.view.reset);
+
+    const capture = Key('capture');
+    await tester.pumpWidget(RepaintBoundary(
+      key: capture,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: branding.themeFor(Brightness.light),
+        home: Scaffold(
+          body: previewMatch(
+            rules: const ExampleGameRulesV1(),
+            config: ExampleGameV1Config(target: 10),
+            players: const PlayersContext(mySeat: Seated(0), players: {}),
+            frame: GameFrame(
+              observation: ExampleGameV1Observation(count: 6),
+              version: 6,
+              pendingPlayers: const [0],
+              timing: TimingContext(clock: ServerClock()),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(capture));
+    final image = await tester.runAsync(() => boundary.toImage(pixelRatio: 3));
+    addTearDown(image!.dispose);
+    await expectLater(
+      image,
+      matchesGoldenFile('../../marketing/screenshots/match.png'),
+    );
+  });
+}

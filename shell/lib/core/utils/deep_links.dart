@@ -23,7 +23,7 @@ Uri? gameReplayLink(String gameId, {required String? appHost}) =>
 /// Returns a URL for the given legal [path] on the game's own host, or `null`
 /// if [appHost] is not configured.
 ///
-/// The server serves `/terms`, `/privacy` and `/delete-account` on the same
+/// The server serves `/support`, `/terms`, `/privacy` and `/delete-account` on the same
 /// host as the app's deep links. That is safe because the app's App Links
 /// intent-filter is scoped to the `/join` and `/game` prefixes (see the
 /// [deep-link guide](https://eigeninteractive.com/docs/ship-it/deep-links)), so

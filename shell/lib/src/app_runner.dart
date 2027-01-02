@@ -1,5 +1,7 @@
 import 'dart:developer' as developer;
 
+import 'package:eigen_shell/features/about/presentation/screens/tutorial_screen.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:eigen_shell/features/auth/data/better_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +69,8 @@ Future<void> runEigenShell({
   try {
     final auth = BetterAuth(config.engine);
     adapterOverrides = [
+      if (module.tutorialPages.isNotEmpty && await shouldShowTutorial())
+        initialLocationProvider.overrideWithValue('/tutorial'),
       authServiceProvider.overrideWithValue(auth),
       engineAccessTokenProvider.overrideWithValue(auth.accessToken),
       if (initializeAdapter != null)

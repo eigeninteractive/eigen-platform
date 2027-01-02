@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:eigen_shell/shared/widgets/brand_mark.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
@@ -85,7 +86,7 @@ class ShellScaffold extends ConsumerWidget {
                     selectBranch(i);
                   },
                   children: [
-                    const _DrawerHeader(),
+                    const _BrandHeader(),
                     ..._drawerDestinations(isGuest: isGuest),
                     const _SignOutButton(),
                   ],
@@ -108,7 +109,7 @@ class ShellScaffold extends ConsumerWidget {
                         scrollable: true,
                         leadingAtTop: false,
                         leading: expandedRail
-                            ? const _RailHeader()
+                            ? const _BrandHeader(rail: true)
                             : const SizedBox(height: 16),
                         trailing: const _RailSignOutButton(),
                         trailingAtBottom: true,
@@ -219,35 +220,36 @@ class _OfflineBanner extends StatelessWidget {
   }
 }
 
-/// Drawer header widget.
-class _DrawerHeader extends ConsumerWidget {
-  const _DrawerHeader();
+class _BrandHeader extends ConsumerWidget {
+  const _BrandHeader({this.rail = false});
+
+  final bool rail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      alignment: Alignment.center,
-      child: Text(
-        ref.watch(appConfigProvider).branding.appName,
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-    );
-  }
-}
-
-class _RailHeader extends ConsumerWidget {
-  const _RailHeader();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+    final brand = ref.watch(appConfigProvider).branding;
+    final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-      child: Text(
-        ref.watch(appConfigProvider).branding.appName,
-        style: Theme.of(context).textTheme.titleMedium,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+      padding: rail
+          ? const EdgeInsets.fromLTRB(24, 16, 24, 24)
+          : const EdgeInsets.symmetric(vertical: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: rail
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [
+          if (brand.logoBuilder case final logo?) ...[
+            BrandMark(logo, size: 40),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            brand.appName,
+            style: rail ? text.titleMedium : text.titleLarge,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

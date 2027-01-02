@@ -450,49 +450,6 @@ function enableAndroidReleaseSigning(appRoot: string): void {
   appendBlock(gradlePath, gradle, androidReleaseSigning);
 }
 
-// `flutter_launcher_icons`/`flutter_native_splash` read these as plain
-// top-level pubspec keys, so appending is safe regardless of what
-// `flutter create` already wrote under `flutter:`. Deliberately omits
-// `ios`/`macos`, since `scaffoldGame` only creates `--platforms android,web`, and
-// `flutter_launcher_icons` errors if told to target a platform whose
-// directory doesn't exist.
-// The colours are the EigenInteractive palette (ink #1B1E24, paper #F4F1EA) because the
-// shipped placeholder art is the EigenInteractive mark: the adaptive foreground is the
-// reversed, light-on-dark variant, so an ink background is what makes it
-// legible. Rebranding a game means replacing the four PNGs *and* these
-// colours together. See https://eigeninteractive.com/docs/ship-it/branding.
-const launcherIconsAndSplashConfig = `flutter_launcher_icons:
-  android: true
-  web:
-    generate: true
-    image_path: "assets/icon/icon.png"
-  image_path: "assets/icon/icon.png"
-  adaptive_icon_background: "#1B1E24"
-  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
-  min_sdk_android: 21
-
-flutter_native_splash:
-  color: "#F4F1EA"
-  color_dark: "#1B1E24"
-  image: assets/icon/splash.png
-  image_dark: assets/icon/splash_dark.png
-  fullscreen: true
-  android_12:
-    color: "#F4F1EA"
-    color_dark: "#1B1E24"
-    image: assets/icon/splash.png
-    image_dark: assets/icon/splash_dark.png
-    icon_background_color: "#F4F1EA"
-    icon_background_color_dark: "#1B1E24"
-  web: true`;
-
-function configureLauncherIconsAndSplash(appRoot: string): void {
-  const pubspecPath = resolve(appRoot, "pubspec.yaml");
-  const pubspec = readFileSync(pubspecPath, "utf8");
-  if (pubspec.includes("flutter_launcher_icons:")) return;
-  appendBlock(pubspecPath, pubspec, launcherIconsAndSplashConfig);
-}
-
 export interface AddContinuousIntegrationOptions {
   directory: string;
   /** Overrides the manager recorded in the project's own package.json. */
@@ -698,6 +655,8 @@ export function scaffoldGame(options: ScaffoldOptions): ScaffoldResult {
 
     renderTree(resolve(templatesRoot, "worker"), serverRoot, name, manager, packageId);
     renderTree(resolve(templatesRoot, "project"), stagingRoot, name, manager, packageId);
+    const brand = readFileSync(resolve(templatesRoot, "branding.json"), "utf8");
+    writeFileSync(resolve(stagingRoot, "branding.json"), render(brand, name, manager, packageId));
     if (options.ci) writeWorkflow(stagingRoot, "checks.yml", manager);
 
     if (bootstrap) {
@@ -713,17 +672,11 @@ export function scaffoldGame(options: ScaffoldOptions): ScaffoldResult {
 
     if (bootstrap) {
       reporter.step("Adding the Flutter packages", () => {
-        configureLauncherIconsAndSplash(appRoot);
         run("flutter", ["pub", "add", `eigen_flutter@${flutterClientVersion}`, `eigen_shell@${flutterShellVersion}`, "material_ui@^1.14.0"], appRoot);
         run("flutter", ["pub", "add", `dev:eigen_codegen@${dartCodegenVersion}`, "dev:flutter_launcher_icons", "dev:flutter_native_splash"], appRoot);
       });
-      // Actually apply the icons rather than only configuring them. Both tools
-      // write generated files (mipmaps, `web/icons/`, splash drawables and
-      // styles) that are committed, not built; leaving them unrun would ship
-      // Flutter's own blue logo until a game author happened to notice.
-      reporter.step("Generating the icons and splash", () => {
-        run("dart", ["run", "flutter_launcher_icons"], appRoot);
-        run("dart", ["run", "flutter_native_splash:create"], appRoot);
+      reporter.step("Generating app branding, launcher icons and splash", () => {
+        run("node", [resolve(packageRoot, "tool/eigen.mjs"), "assets", "generate"], stagingRoot);
       });
       const [install, installArgs] = packageCommand(manager, "install");
       const [typegen, typegenArgs] = packageCommand(manager, "cf-typegen");
