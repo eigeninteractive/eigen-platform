@@ -17,9 +17,9 @@ export function createAuth(env: AuthEnv, d1: D1Database, appName: string, origin
   const base = env.BETTER_AUTH_URL;
   const secret = env.BETTER_AUTH_SECRET ?? "";
   if (!base || !secret || secret.length < 32) throw new Error("Configure BETTER_AUTH_URL and BETTER_AUTH_SECRET");
-  const origin = new URL(base).origin;
+  const { origin, protocol, hostname, port } = new URL(base);
   if (base !== origin) throw new Error("BETTER_AUTH_URL must be an origin");
-  const local = ["http://localhost:8787", "http://127.0.0.1:8787"].includes(origin);
+  const local = protocol === "http:" && Number(port) > 0 && (hostname === "localhost" || hostname === "127.0.0.1");
   if (!local && !origin.startsWith("https://")) throw new Error("BETTER_AUTH_URL must use HTTPS");
   const send = mailer(env, local, appName);
   const google = env.GOOGLE_CLIENT_ID || undefined;

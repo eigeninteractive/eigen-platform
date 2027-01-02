@@ -43,7 +43,8 @@ secret names before building.
 
 Register the web client redirect URI `https://your-game.example/api/auth/callback/google`.
 For local OAuth, register `http://localhost:8787/api/auth/callback/google`
-and add the Google credentials to `server/.dev.vars`. For Android,
+with the port from your local `BETTER_AUTH_URL`. Add the Google credentials
+to `server/.dev.vars`. For Android,
 register the package and signing certificate for each build you test,
 including the Play app signing certificate for Play-distributed builds.
 Google accounts outside Gmail or verified Workspace need

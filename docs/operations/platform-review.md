@@ -117,6 +117,11 @@ now start fresh. Use separate development storage for this cut, including a
 new browser profile. There is no upgrade from discarded baselines. The next
 schema change that must retain data needs a populated upgrade test.
 
+On macOS, WebKit reused an earlier origin's filesystem database across
+temporary browser profiles. The scaffold smoke test now reserves a fresh
+loopback port per build. This isolates browser storage without clearing
+developer profiles or changing the replica name.
+
 ## 6. Operations
 
 - [x] Review diagnostics, observability and actionable error messages.

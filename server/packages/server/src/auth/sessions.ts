@@ -15,7 +15,9 @@ export function sessions(c: Context, d1: D1Database, appName: string, origins: r
   const request = c.req.raw;
   const { auth, origin, secret, local, google, emailEnabled, handle: authenticate } = createAuth(c.env, d1, appName, origins);
   const url = new URL(request.url);
-  if (local ? !["localhost", "127.0.0.1", "10.0.2.2"].includes(url.hostname) : url.origin !== origin) throw new AuthError("Invalid authentication origin");
+  // Android's emulator reaches the same loopback Worker via 10.0.2.2.
+  const allowed = local ? url.protocol === "http:" && url.port === new URL(origin).port && ["localhost", "127.0.0.1", "10.0.2.2"].includes(url.hostname) : url.origin === origin;
+  if (!allowed) throw new AuthError("Invalid authentication origin");
   const db = orm(d1);
   const expected = request.headers.get("x-eigen-player");
   // Never exchange ambient browser credentials for a readable bearer.
