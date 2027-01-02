@@ -1,5 +1,5 @@
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/game/presentation/widgets/keep_local_games_card.dart';
+import 'package:eigen_shell/src/features/game/presentation/widgets/keep_local_games_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/shared/widgets/made_by_credit.dart';
+import 'package:eigen_shell/src/shared/widgets/made_by_credit.dart';
 import 'package:url_launcher/link.dart';
 
 /// The line as the app ships it, and as the game's own website renders it.

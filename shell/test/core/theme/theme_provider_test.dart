@@ -1,5 +1,5 @@
 import 'package:checks/checks.dart';
-import 'package:eigen_shell/core/theme/theme_provider.dart';
+import 'package:eigen_shell/src/core/theme/theme_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

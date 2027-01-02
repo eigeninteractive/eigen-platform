@@ -101,7 +101,8 @@ package that owns the task you are doing:
 | Package | Open it when you need to… |
 |---|---|
 | [\`@eigeninteractive/rules\`](rules.md) | Implement a \`GameModule\`, payload schemas, hooks, observations, ratings, or bots. This is where most game code lives. |
-| [\`@eigeninteractive/server\`](server.md) | Compose the Cloudflare Worker with \`createEngine\`, \`BaseGameDO\`, bindings, deep links, avatars, or the public site. |
+| [\`@eigeninteractive/rules/schema\`](rules-schema.md) | Inspect the portable JSON Schema profile when writing tooling. |
+| [\`@eigeninteractive/server\`](server.md) | Compose the Cloudflare Worker with \`createEngine\`, \`GameDO\`, bindings, deep links, avatars, or the public site. |
 | [\`@eigeninteractive/testkit\`](testkit.md) | Run twin fixtures, emit/check \`game-contract.json\`, or drive rules through the kernel in tests. |
 | [\`@eigeninteractive/server/testing\`](server-testing.md) | Mint test-only player tokens and provide no-op push effects for Worker integration tests. Never use it in production code. |
 

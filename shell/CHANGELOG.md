@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - BREAKING: Requires the new client replica baseline and the matching Eigen Flutter theme. Use a fresh development profile.
+- Use the latest version’s typed setup form for both multiplayer and solo games.
 
 ### Fixed
 - Continue startup if an optional adapter fails. Label bot seats correctly in multiplayer solo games.

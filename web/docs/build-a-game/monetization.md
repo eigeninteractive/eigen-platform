@@ -45,7 +45,7 @@ Pass a `commerce` block to `createEngine`. This example has unrestricted human
 play, a permanent cosmetic/variant product, and a subscription for advanced bots.
 
 ```ts
-import { createEngine } from "@eigeninteractive/server";
+import { createEngine, type Engine } from "@eigeninteractive/server";
 import {
 	googlePlayCommerceProvider,
 	googlePlaySubscriptionReference,
@@ -67,11 +67,12 @@ const stripe = stripeCommerceProvider<Env>({
 	webhookSecret: (env) => env.STRIPE_WEBHOOK_SECRET,
 });
 
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
 	// The ordinary game, D1, Durable Object, and identity configuration.
 	gameModule,
-	d1: (env: Env) => env.DB,
-	gameDO: (env: Env) => env.GAME_DO,
+	appName: "My Game",
+	d1: (env) => env.DB,
+	gameDO: (env) => env.GAME_DO,
 
 	commerce: {
 		providers: [play, stripe],
@@ -148,6 +149,9 @@ export default createEngine({
 		},
 	},
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
 An offer names what it is sold as at each storefront that sells it, keyed by the
@@ -681,6 +685,8 @@ whose optional members are how an adapter declares what its storefront can
 actually do:
 
 ```ts
+import type { CommerceProvider } from "@eigeninteractive/server/commerce-kit";
+
 const provider: CommerceProvider<Env> = {
 	key: "my_store",
 
@@ -739,7 +745,11 @@ of being resent for days.
 
 ## Connect the client
 
-The pure Dart client exposes `CommerceRepository` for:
+Import `package:eigen_flutter/commerce.dart` for `commerceServiceProvider`
+and `storefrontsProvider`. The default Flutter import stays focused on the game.
+
+Custom Dart clients can use `CommerceRepository` from
+`package:eigen_client/eigen_client.dart` for:
 
 - `getCatalog()` and `getAccess()`;
 - server-verified `claim()` and `restore()`;

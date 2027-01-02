@@ -4,18 +4,20 @@ import type { GameModule } from "@eigeninteractive/rules";
 import { describe, expect, it } from "vitest";
 import { orm } from "../src/d1/orm.js";
 import { bots } from "../src/d1/schema.js";
-import { createEngine } from "../src/index.js";
+import { createWorker } from "../src/engine.js";
 import { testBearer, testFirebaseAdmin, testMutationHeaders, testVerifier } from "../src/testing.js";
 import { testGame, upgradedGame } from "./worker.js";
 
 function deployment(gameModule: GameModule) {
-  const { fetch } = createEngine({
-    gameModule,
-    appName: "Upgrade",
-    d1: (e: Cloudflare.Env) => e.DB,
-    gameDO: (e: Cloudflare.Env) => e.GAME_DO,
-    testing: { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
-  });
+  const { fetch } = createWorker(
+    {
+      gameModule,
+      appName: "Upgrade",
+      d1: (e: Cloudflare.Env) => e.DB,
+      gameDO: (e: Cloudflare.Env) => e.GAME_DO,
+    },
+    { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
+  );
   if (!fetch) throw new Error("missing handler");
   return async (uid: string, path: string, body?: object, status = 200) => {
     const ctx = createExecutionContext();

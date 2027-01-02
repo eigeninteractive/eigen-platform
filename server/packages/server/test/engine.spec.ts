@@ -1,5 +1,5 @@
 /**
- * The createEngine HTTP drive: the deployed shape end to end over the worker:
+ * The createWorker HTTP drive: the deployed shape end to end over the worker:
  * create (policy + short code) waiting room (join/leave/cancel/
  * add-bot/start, roster snapshots over the socket, D1 mirror) active
  * play (action with the own-frame ride-along, forfeit) frames, and the

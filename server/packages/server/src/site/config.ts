@@ -63,7 +63,7 @@ export interface SiteConfig {
    * prescribes for the Flutter app's own share card: one image, both
    * surfaces. The engine never generates images. */
   ogImage?: string;
-  /** Footer credit line. Defaults to {@link DEFAULT_CREDIT}; `null` removes it. */
+  /** Footer credit line. Defaults to “Built with EigenInteractive”. Use `null` to remove it. */
   madeByCredit?: string | null;
   operator: OperatorConfig;
   /** Optional trusted HTML fragment replacing the default support content. */

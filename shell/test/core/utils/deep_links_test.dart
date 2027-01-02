@@ -1,5 +1,5 @@
 import 'package:checks/checks.dart';
-import 'package:eigen_shell/core/utils/deep_links.dart';
+import 'package:eigen_shell/src/core/utils/deep_links.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -21,6 +21,7 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 
 ### Changed
 - BREAKING: Remove the internal AppSemanticColors palette from shell\_support. Use the active Material ColorScheme for game status and result colors.
+- BREAKING: Define typed setup on each rules version. Use canSubmit for button state. Submissions now check isValidAction before sending. Import commerce.dart, adapters.dart or testing.dart for specialized APIs.
 
 ## [0.23.0] - 2027-01-01
 ### Added

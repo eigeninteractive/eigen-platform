@@ -13,38 +13,32 @@ database and players, and it is about fifteen lines of glue around your
 
 ## The glue
 
-Two pieces, both from `@eigeninteractive/server`:
+Define the module and bindings once. Export the Worker and a named Durable Object class.
 
 ```ts
 // src/index.ts
-import { BaseGameDO, createEngine } from "@eigeninteractive/server";
+import { createEngine, type Engine } from "@eigeninteractive/server";
 import gameModule from "./module/index.js";
 
-// 1. Bind the game's Durable Object to your game module + D1.
-export class GameDO extends BaseGameDO<Env> {
-	protected readonly gameModule = gameModule;
-	protected d1(env: Env) {
-		return env.MY_D1;
-	}
-}
-
-// 2. Export the Worker.
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
 	gameModule,
 	appName: "Rock Paper Scissors",
-	d1: (env: Env) => env.MY_D1,
-	gameDO: (env: Env) => env.GAME_DO,
+	d1: (env) => env.MY_D1,
+	gameDO: (env) => env.GAME_DO,
 	// Optional feature blocks, omit to leave a feature off:
 	// deepLink:  { android: {…}, apple: {…} },
 	// avatars:   { bucket: (env) => env.AVATARS },
 	// site:      { tagline: "…", primaryColor: "#…", operator: {…} },
 	// lifecycle: { guestMaxAgeMs: … },
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
-You pass **accessors, not binding names**. The engine reads each binding off
-_your_ `Env`, so you can call them whatever you like in `wrangler.jsonc`, and the
-config's type parameters infer from the accessors.
+Use the binding names from your own `wrangler.jsonc`. Annotate the result
+with `Engine<Env>` so TypeScript can resolve the reference from the generated
+`Env.GAME_DO` type back to the exported class.
 
 ## What `wrangler.jsonc` declares
 

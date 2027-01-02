@@ -22,7 +22,7 @@
 import { createExecutionContext } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { createEngine } from "../src/engine.js";
+import { createWorker } from "../src/engine.js";
 import { CREDIT_URL } from "../src/site/config.js";
 import { ENGINE_ICON_URL } from "../src/site/icon.js";
 import { renderLegal } from "../src/site/legal/index.js";
@@ -305,7 +305,7 @@ describe("before anything is published", () => {
   // no `deepLink`, and ASSETS bound to an empty `public/`: bound, so the page
   // mounts, but answering 404 for everything, so there is nothing to link to.
   // The suite's main worker cannot show this: it has both a site and store URLs.
-  const scaffold = createEngine({
+  const scaffold = createWorker({
     gameModule: { versions: {} },
     appName: "Sustained",
     d1: () => {
@@ -316,10 +316,10 @@ describe("before anything is published", () => {
     },
   });
   const empty = { ASSETS: { fetch: () => Promise.resolve(new Response(null, { status: 404 })) } };
-  // `ExportedHandler` declares every handler optional; `createEngine` always
+  // `ExportedHandler` declares every handler optional; `createWorker` always
   // returns this one. Narrowed once here rather than asserted at each call.
   const handle = scaffold.fetch;
-  if (handle === undefined) throw new Error("createEngine returned no fetch handler");
+  if (handle === undefined) throw new Error("createWorker returned no fetch handler");
 
   const download = async (): Promise<string> => {
     const res = await handle(new Request("https://x/download"), empty as never, createExecutionContext());
@@ -351,7 +351,7 @@ describe("once the game ships icons of its own", () => {
   // placeholder. Here the binding answers like a `public/` that has icons in
   // it, which is what proves the engine steps out of the way.
   const withAssets = (files: Record<string, { body: string; type: string }>) => {
-    const engine = createEngine({
+    const engine = createWorker({
       gameModule: { versions: {} },
       appName: "Sustained",
       d1: () => {
@@ -362,7 +362,7 @@ describe("once the game ships icons of its own", () => {
       },
     });
     const handle = engine.fetch;
-    if (handle === undefined) throw new Error("createEngine returned no fetch handler");
+    if (handle === undefined) throw new Error("createWorker returned no fetch handler");
     const assets = {
       ASSETS: {
         fetch: (request: Request) => {

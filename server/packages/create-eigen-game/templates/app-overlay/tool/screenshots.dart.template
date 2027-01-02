@@ -1,5 +1,4 @@
 import 'package:eigen_flutter/eigen_flutter.dart';
-import 'package:eigen_flutter/testing/game_preview.dart';
 import 'package:example_game/game/generated/payloads.dart';
 import 'package:example_game/game/v1/rules.dart';
 import 'package:example_game/main.dart' show branding;

@@ -70,7 +70,8 @@ final class _PayloadField {
 }
 
 final class _PayloadRulesBase extends _PayloadDeclaration {
-  const _PayloadRulesBase(this.prefix);
+  const _PayloadRulesBase(this.prefix, {required this.emptyConfig});
+  final bool emptyConfig;
 
   final String prefix;
   String get name => '${prefix}RulesBase';
@@ -488,7 +489,32 @@ final class _PayloadEmitter {
         )
         ..constructors.add(Constructor((builder) => builder.constant = true))
         ..methods.addAll([
+          if (declaration.emptyConfig)
+            Method(
+              (builder) => builder
+                ..name = 'defaultConfig'
+                ..type = MethodType.getter
+                ..annotations.add(refer('override'))
+                ..returns = refer(declaration.config)
+                ..lambda = true
+                ..body = Code('${declaration.config}()'),
+            ),
           parser('parseConfig', declaration.config),
+          Method(
+            (builder) => builder
+              ..name = 'serializeConfig'
+              ..returns = refer('Map<String, dynamic>')
+              ..annotations.add(refer('override'))
+              ..requiredParameters.add(
+                Parameter(
+                  (p) => p
+                    ..name = 'config'
+                    ..type = refer(declaration.config),
+                ),
+              )
+              ..lambda = true
+              ..body = const Code('config.toJson()'),
+          ),
           parser('parseObservation', declaration.observation),
           parser('parseAction', declaration.action),
           Method(

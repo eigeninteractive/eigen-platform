@@ -1,9 +1,9 @@
 import 'package:checks/checks.dart';
 import 'package:drift/native.dart';
 import 'package:eigen_client/runtime.dart';
-import 'package:eigen_flutter/core/game/game_module.dart';
-import 'package:eigen_flutter/core/local/isolate_bot_runner.dart';
-import 'package:eigen_flutter/features/game/providers/local_game_providers.dart';
+import 'package:eigen_flutter/src/core/game/game_module.dart';
+import 'package:eigen_flutter/src/core/local/isolate_bot_runner.dart';
+import 'package:eigen_flutter/src/features/game/providers/local_game_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -350,9 +350,6 @@ class _CounterModule extends GameModule {
   Map<int, GameRules> get versions => const {1: _CounterRules()};
 
   @override
-  Map<String, dynamic> get defaultConfig => const {'target': 3};
-
-  @override
   Widget buildRules(BuildContext context) => const SizedBox.shrink();
 }
 
@@ -364,6 +361,12 @@ class _CounterRules
           Map<String, dynamic>
         > {
   const _CounterRules();
+
+  @override
+  Map<String, dynamic> get defaultConfig => const {'target': 3};
+
+  @override
+  Map<String, dynamic> serializeConfig(Map<String, dynamic> config) => config;
 
   @override
   Map<String, dynamic> parseConfig(Map<String, dynamic> json) => json;

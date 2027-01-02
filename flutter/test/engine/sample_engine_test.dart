@@ -1,5 +1,5 @@
 import 'package:checks/checks.dart';
-import 'package:eigen_flutter/core/game/game_module.dart';
+import 'package:eigen_flutter/src/core/game/game_module.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';
@@ -110,12 +110,6 @@ void main() {
 
     test('latestRules is the unit at the highest version key', () {
       check(module.latestRules).isA<SampleRules>();
-    });
-
-    test('playersForConfig delegates to the latest version twin', () {
-      // Seats come from the versioned `playerLimits`, so a module never restates
-      // them: the create dialog and the server read the same declaration.
-      check(module.playersForConfig(const {})).equals((2, 2));
     });
   });
 

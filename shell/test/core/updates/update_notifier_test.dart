@@ -1,6 +1,6 @@
-import 'package:eigen_shell/core/updates/app_update_gateway.dart';
-import 'package:eigen_shell/core/updates/update_notifier.dart';
-import 'package:eigen_shell/core/navigation/providers/navigation_providers.dart';
+import 'package:eigen_shell/src/core/updates/app_update_gateway.dart';
+import 'package:eigen_shell/src/core/updates/update_notifier.dart';
+import 'package:eigen_shell/src/core/navigation/providers/navigation_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

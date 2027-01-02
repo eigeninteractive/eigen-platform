@@ -11,7 +11,7 @@
 /// change.
 library;
 
-import 'package:eigen_flutter/testing/twin_fixtures.dart';
+import 'package:eigen_flutter/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rps_example/rps.dart';
 

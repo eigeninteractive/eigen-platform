@@ -4,17 +4,10 @@
  * Deploys with `pnpm deploy` (engine D1 migrations apply, then the code).
  */
 
-import { BaseGameDO, createEngine, type EngineConfig } from "@eigeninteractive/server";
+import { createEngine, type EngineConfig } from "@eigeninteractive/server";
 import rpsGame from "./module";
 
-export class GameDO extends BaseGameDO<Env> {
-  protected readonly gameModule = rpsGame;
-  protected d1(env: Env): D1Database {
-    return env.rps_dev;
-  }
-}
-
-export const engineConfig = {
+export const engineConfig: EngineConfig<Env> = {
   gameModule: rpsGame,
   appName: "RPS",
   d1: (env: Env) => env.rps_dev,
@@ -60,6 +53,8 @@ export const engineConfig = {
   // Per-user write rate limits need NO wiring here: the engine resolves each
   // limiter by its conventional `EIGEN_RATE_LIMIT_*` binding name, so the
   // `ratelimits` block in wrangler.jsonc is the whole setup.
-} satisfies EngineConfig<Env, GameDO>;
+};
 
-export default createEngine(engineConfig);
+const engine = createEngine(engineConfig);
+export class GameDO extends engine.GameDO {}
+export default engine.worker;

@@ -1,6 +1,6 @@
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/auth/providers/auth_controller.dart';
-import 'package:eigen_shell/features/settings/presentation/screens/settings_screen.dart';
+import 'package:eigen_shell/src/features/auth/providers/auth_controller.dart';
+import 'package:eigen_shell/src/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

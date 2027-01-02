@@ -141,4 +141,4 @@ Defined in: [server/packages/server/src/commerce/providers/razorpay.ts:104](http
 
 #### Returns
 
-[`CommerceProvider`](server.md#commerceprovider)\<`TEnv`\>
+[`CommerceProvider`](server-commerce-kit.md#commerceprovider)\<`TEnv`\>

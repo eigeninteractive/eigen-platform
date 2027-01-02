@@ -367,8 +367,8 @@ An upgrade keeps the player ID. Switching to an existing account requires
 **Haptics** are infra-owned: a game never imports `flutter/services.dart` or
 picks a feedback style. Three moments fire from the game screen: `lightImpact` on
 a submitted action (optimistically, before the request), `heavyImpact` on a win
-outcome, and `selectionClick` via the `onInvalidAction` callback the game calls
-when `isValidAction` rejects a tap. Centralising the choice is what makes
+outcome, and `selectionClick` when `onAction` rejects a known illegal move.
+Use `onInvalidAction` for gestures that never reach submission. Centralising the choice is what makes
 intensity a single future setting rather than a scattered one.
 
 **In-app updates (Android)** run on resume via Play Core. If an _immediate_

@@ -10,7 +10,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { latestSchemaVersion } from "@eigeninteractive/kernel";
-import { assertPortableSchema, type GameModule, type StandardJSONSchemaV1 } from "@eigeninteractive/rules";
+import type { GameModule, StandardJSONSchemaV1 } from "@eigeninteractive/rules";
+import { assertPortableSchema } from "@eigeninteractive/rules/schema";
 import { parseTwinFixtureFile } from "./twin-fixtures.js";
 
 /** Current format of the language-neutral contract consumed by EigenInteractive's Dart generator. */

@@ -190,6 +190,8 @@ export interface ActionCase {
   action: JsonObject;
   expected: ExpectedEnvelope & {
     valid: boolean;
+    /** A hidden fact prevents the acting client from detecting an illegal move. */
+    clientValid?: boolean;
     continuing?: boolean;
     observation?: JsonObject;
   };
@@ -393,9 +395,11 @@ function parseActionCase(where: string, raw: JsonObject): ActionCase {
   const expected: ActionCase["expected"] = {
     ...parseExpectedEnvelope(`${where}.expected`, expectedRaw),
     valid: asBoolean(`${where}.expected.valid`, expectedRaw.valid),
+    clientValid: optional(`${where}.expected.clientValid`, expectedRaw.clientValid, asBoolean),
     continuing: optional(`${where}.expected.continuing`, expectedRaw.continuing, asBoolean),
     observation: optional(`${where}.expected.observation`, expectedRaw.observation, asObject),
   };
+  if (expected.valid && expected.clientValid === false) throw new Error(`${where}: the client must allow a legal action`);
   return {
     kind: "action",
     name: asString(`${where}.name`, raw.name),
@@ -631,7 +635,7 @@ export function evaluateTwinCase(rules: AnyGameRules, kase: TwinFixtureCase, sch
       const failures: string[] = [];
       const config = parseWith(rules, "config", kase.config, failures);
       if (config === undefined) return failures;
-      const actual = [...rules.timingOptions({ config })];
+      const actual = [...(rules.timingOptions ? rules.timingOptions({ config }) : [{ mode: "untimed" } as const])];
       if (!deepEquals(actual, kase.expected)) failures.push(`timingOptions returned ${JSON.stringify(actual)}, fixture expects ${JSON.stringify(kase.expected)}`);
       return failures;
     }
@@ -793,15 +797,16 @@ function evaluateRatingPool(rules: GameRules, kase: RatingPoolCase): string[] {
   const failures: string[] = [];
   const config = parseWith(rules, "config", kase.config, failures);
   if (config === undefined) return failures;
-  const pool = rules.ratingPool({
-    access: kase.access,
-    turnSeconds: kase.turnSeconds ?? null,
-    budgetSeconds: kase.budgetSeconds ?? null,
-    incrementSeconds: kase.incrementSeconds ?? null,
-    minPlayers: kase.minPlayers,
-    maxPlayers: kase.maxPlayers,
-    config,
-  });
+  const pool =
+    rules.ratingPool?.({
+      access: kase.access,
+      turnSeconds: kase.turnSeconds ?? null,
+      budgetSeconds: kase.budgetSeconds ?? null,
+      incrementSeconds: kase.incrementSeconds ?? null,
+      minPlayers: kase.minPlayers,
+      maxPlayers: kase.maxPlayers,
+      config,
+    }) ?? null;
   if (pool !== kase.expected) {
     failures.push(`ratingPool returned ${JSON.stringify(pool)}, fixture expects ${JSON.stringify(kase.expected)}`);
   }
@@ -823,10 +828,11 @@ function evaluateBotSeatable(rules: GameRules, kase: BotSeatableCase): string[] 
   const failures: string[] = [];
   const gameConfig = parseWith(rules, "config", kase.gameConfig, failures);
   if (gameConfig === undefined) return failures;
-  const seatable = rules.botSeatable({
-    gameConfig,
-    botConfig: kase.botConfig,
-  });
+  const seatable =
+    rules.botSeatable?.({
+      gameConfig,
+      botConfig: kase.botConfig,
+    }) ?? true;
   if (seatable !== kase.expected) {
     failures.push(`botSeatable returned ${seatable}, fixture expects ${kase.expected}`);
   }

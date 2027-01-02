@@ -60,7 +60,13 @@ String generatePayloadLibrary(Map<String, dynamic> contract) {
       ..emitRoot('Observation')
       ..emitRoot('Action')
       ..emitRoot('Config');
-    declarations.add(_PayloadRulesBase(prefix));
+    final config = declarations.last;
+    declarations.add(
+      _PayloadRulesBase(
+        prefix,
+        emptyConfig: config is _PayloadClass && config.fields.isEmpty,
+      ),
+    );
     declarations.add(
       _PayloadLocalRulesBase(
         name: '${prefix}LocalRulesBase',

@@ -1,5 +1,8 @@
 # Changelog
 ## [Unreleased]
+### Added
+- Expose the repository types returned by EigenClient and the GamesPage result from the main library.
+
 ### Changed
 - BREAKING: Start with a single replica schema. Use a fresh development profile when adopting this build.
 

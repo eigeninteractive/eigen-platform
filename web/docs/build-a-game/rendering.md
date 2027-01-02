@@ -17,7 +17,7 @@ the live clock, a match menu and the appropriate replay controls.
 ```dart
 @override
 Widget buildContent(RpsV1Context context) =>
-    MatchScaffold(child: RpsBoard(context: context, rules: this));
+    MatchScaffold(child: RpsBoard(context: context));
 ```
 
 Pass the rules to the board if it needs to check move legality.
@@ -51,19 +51,20 @@ gives the board an `RpsV1Config`, an `RpsV1Observation` on each frame and
 an `onAction` method accepting `RpsV1Action`. The same types apply in
 live play, offline play and replay.
 
-| Member                   | Meaning                                                                                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `config`                 | The parsed config, immutable for the whole game.                                                                                       |
-| `frame`                  | The per-event snapshot: `observation`, `pendingPlayers`, `canReact`, `version`, `timing`.                                              |
-| `transition`             | The step into `frame` (`from`, `to`), or **null when there is nothing to animate**.                                                    |
-| `gameStatus`, `outcomes` | Lifecycle status; per-seat results (empty until finished).                                                                             |
-| `canAct`                 | This player is eligible and input is enabled. Check move legality separately.                                                          |
-| `actionPending`          | An action or resignation is in flight.                                                                                                 |
-| `readOnly`               | The session is for viewing only, for example during replay or while disconnected from a live match.                                    |
-| `onAction(action)`       | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error.                 |
-| `onInvalidAction()`      | Call when `isValidAction` rejects a tap. **The engine owns the haptic**, so never import `flutter/services.dart` to pick one yourself. |
-| `playersContext`         | Resolved identities, keyed by seat; `mySeat` delegates to it.                                                                          |
-| `isReplay`               | True when stepping a finished game frame by frame.                                                                                     |
+| Member                   | Meaning                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `config`                 | The parsed config, immutable for the whole game.                                                                             |
+| `frame`                  | The per-event snapshot: `observation`, `pendingPlayers`, `canReact`, `version`, `timing`.                                    |
+| `transition`             | The step into `frame` (`from`, `to`), or **null when there is nothing to animate**.                                          |
+| `gameStatus`, `outcomes` | Lifecycle status; per-seat results (empty until finished).                                                                   |
+| `canAct`                 | This player can attempt an action, including an optional reaction.                                                           |
+| `canSubmit(action)`      | Checks eligibility and the game’s required `isValidAction` predicate without feedback. Use this for button state.            |
+| `actionPending`          | An action or resignation is in flight.                                                                                       |
+| `readOnly`               | The session is for viewing only, for example during replay or while disconnected from a live match.                          |
+| `onAction(action)`       | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error.       |
+| `onInvalidAction()`      | Use for a rejected gesture that never becomes a submission. A failed legality check in `onAction` already triggers feedback. |
+| `playersContext`         | Resolved identities, keyed by seat; `mySeat` delegates to it.                                                                |
+| `isReplay`               | True when stepping a finished game frame by frame.                                                                           |
 
 Identity is resolved **before** the screen renders, so `playersContext[seat]` is
 non-nullable: no loading states, no null checks. A participant whose account was
@@ -268,12 +269,11 @@ engine concept at all: they live in your observation JSON.
 You can test a board directly with a `GameContentContext`. See the RPS
 example’s `test/board_test.dart`.
 
-To render one position with match controls, import
-`package:eigen_flutter/testing/game_preview.dart` and pass rules, config,
+To render one position with match controls, use the standard Flutter import.
+Pass rules, config,
 a seat-specific frame and players to `previewMatch`. It uses default
 preferences and rejects actions unless you supply a local `onAction`.
 See the [screenshot example](../ship-it/branding.md#store-assets-and-screenshots).
 
-The one framework wiring a widget test needs is a `ProviderScope` carrying an
-`AppConfig`, because shared widgets like `PlayerAvatar` resolve avatar URLs
-against the configured API host.
+Wrap tests that use shared widgets such as `PlayerAvatar` in `EigenFlutterScope`
+with your module and an `AppConfig` for resolving relative avatar URLs.

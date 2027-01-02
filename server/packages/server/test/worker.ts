@@ -6,8 +6,9 @@
 
 import type { GameModule, GameRules, JsonObject } from "@eigeninteractive/rules";
 import { z } from "zod";
-import type { FirebaseAdminEffects } from "../src/index.js";
-import { BaseGameDO, createEngine } from "../src/index.js";
+import { BaseGameDO } from "../src/do/game-do.js";
+import { createWorker } from "../src/engine.js";
+import type { FirebaseAdminEffects } from "../src/firebase/admin-effects.js";
 import { fakeCommerceProvider, testVerifier } from "../src/testing.js";
 
 /** The worker-side Env: the global namespace declared in env.d.ts. */
@@ -204,12 +205,8 @@ const recordingFirebaseAdmin: FirebaseAdminEffects = {
 export class GameDO extends BaseGameDO<TestEnv> {
   // Both simulated Worker revisions share this namespace. A v2 game
   // starts at ten so selecting the wrong unit is observable.
-  protected readonly gameModule = upgradedGame;
-  protected d1(env: TestEnv): D1Database {
-    return env.DB;
-  }
-  protected firebaseAdmin(_env: TestEnv) {
-    return recordingFirebaseAdmin;
+  constructor(ctx: DurableObjectState, env: TestEnv) {
+    super(ctx, env, upgradedGame, env.DB, () => recordingFirebaseAdmin);
   }
 }
 
@@ -229,83 +226,85 @@ export const secondCommerceProvider = fakeCommerceProvider([{ providerReference:
 
 export const productLookups: string[] = [];
 
-export default createEngine({
-  gameModule: testGame,
-  appName: "Eigen Test",
-  d1: (env: TestEnv) => env.DB,
-  gameDO: (env: TestEnv) => env.GAME_DO,
-  testing: {
+export default createWorker(
+  {
+    gameModule: testGame,
+    appName: "Eigen Test",
+    d1: (env: TestEnv) => env.DB,
+    gameDO: (env: TestEnv) => env.GAME_DO,
+    clientOrigins: ["https://app.example", "http://localhost:7357"],
+    // deep linking + avatars, exercised by web.spec.ts. Avatars use
+    // the simulated AVATARS bucket; publicBaseUrl is left unset (the worker-serve
+    // default), so avatarUrl is the relative /avatars/{uid} route.
+    deepLink: {
+      android: { packageName: "com.eigen.test", sha256CertFingerprints: ["AA:BB:CC"], storeUrl: "https://play.google.com/store/apps/details?id=com.eigen.test" },
+      apple: { appId: "TEAMID1234.com.eigen.test", storeUrl: "https://apps.apple.com/app/id000000000" },
+    },
+    avatars: { bucket: (env: TestEnv) => env.AVATARS, maxBytes: 4096 },
+    commerce: {
+      catalog: {
+        free: {
+          permissions: [
+            { kind: "game.create", access: "public" },
+            { kind: "game.create", access: "friends" },
+            { kind: "game.create", access: "private" },
+            { kind: "game.join", access: "public" },
+            { kind: "game.join", access: "friends" },
+            { kind: "game.join", access: "private" },
+            { kind: "game.create.rated" },
+            { kind: "bot.use", tier: "standard" },
+            { kind: "replay.read" },
+          ],
+        },
+        entitlements: [
+          {
+            key: "supporter",
+            content: [
+              { collection: "board_theme", id: "supporter_gold" },
+              { collection: "test_variant", id: "supporter_mode" },
+            ],
+          },
+          {
+            key: "pro",
+            permissions: [{ kind: "content.use", collection: "test_variant", id: "supporter_mode" }],
+            limits: [{ metric: "bot.game.success", maximum: 100, period: { kind: "subscriptionPeriod" } }],
+          },
+        ],
+        offers: [
+          { key: "supporter", name: "Supporter", description: "Permanent supporter cosmetics.", kind: "oneTime", entitlements: ["supporter"], providerReferences: { fake: "supporter_once", fake_web: "supporter_web" } },
+          { key: "pro_monthly", name: "Pro", description: "Monthly bot access.", kind: "subscription", entitlements: ["pro"], providerReferences: { fake: "pro_monthly" } },
+        ],
+        content: {
+          board_theme: { supporter_gold: { classification: "cosmetic" } },
+          test_variant: {
+            supporter_mode: { classification: "sharedRuleset" },
+          },
+        },
+      },
+      // The catalog must only consult the storefront the caller can buy from.
+      providers: [commerceProvider, secondCommerceProvider].map((provider): typeof commerceProvider => ({
+        ...provider,
+        async products(env, ids) {
+          productLookups.push(provider.key);
+          return (await provider.products?.(env, ids)) ?? [];
+        },
+      })),
+    },
+    // The public web surface, exercised by site.spec.ts. Legal documents are
+    // left at the engine defaults so the tests assert the shipped prose and its
+    // token substitution, not a fixture.
+    site: {
+      tagline: "Race an opponent to the target.",
+      primaryColor: "#1a237e",
+      // canonicalOrigin deliberately omitted: the suite exercises the inferred
+      // origin (the single-custom-domain default), so absolute URLs read as the
+      // request origin (`https://x`).
+      screenshots: ["one.png", "two.png"],
+      operator: { name: "Eigen Test & Co", jurisdiction: "Testland", contactEmail: "legal@test.example.com", effectiveDate: "1 January 2026" },
+    },
+  },
+  {
     auth: testVerifier(),
     firebaseAdmin: () => recordingFirebaseAdmin,
   },
-  clientOrigins: ["https://app.example", "http://localhost:7357"],
-  // deep linking + avatars, exercised by web.spec.ts. Avatars use
-  // the simulated AVATARS bucket; publicBaseUrl is left unset (the worker-serve
-  // default), so avatarUrl is the relative /avatars/{uid} route.
-  deepLink: {
-    android: { packageName: "com.eigen.test", sha256CertFingerprints: ["AA:BB:CC"], storeUrl: "https://play.google.com/store/apps/details?id=com.eigen.test" },
-    apple: { appId: "TEAMID1234.com.eigen.test", storeUrl: "https://apps.apple.com/app/id000000000" },
-  },
-  avatars: { bucket: (env: TestEnv) => env.AVATARS, maxBytes: 4096 },
-  commerce: {
-    catalog: {
-      free: {
-        permissions: [
-          { kind: "game.create", access: "public" },
-          { kind: "game.create", access: "friends" },
-          { kind: "game.create", access: "private" },
-          { kind: "game.join", access: "public" },
-          { kind: "game.join", access: "friends" },
-          { kind: "game.join", access: "private" },
-          { kind: "game.create.rated" },
-          { kind: "bot.use", tier: "standard" },
-          { kind: "replay.read" },
-        ],
-      },
-      entitlements: [
-        {
-          key: "supporter",
-          content: [
-            { collection: "board_theme", id: "supporter_gold" },
-            { collection: "test_variant", id: "supporter_mode" },
-          ],
-        },
-        {
-          key: "pro",
-          permissions: [{ kind: "content.use", collection: "test_variant", id: "supporter_mode" }],
-          limits: [{ metric: "bot.game.success", maximum: 100, period: { kind: "subscriptionPeriod" } }],
-        },
-      ],
-      offers: [
-        { key: "supporter", name: "Supporter", description: "Permanent supporter cosmetics.", kind: "oneTime", entitlements: ["supporter"], providerReferences: { fake: "supporter_once", fake_web: "supporter_web" } },
-        { key: "pro_monthly", name: "Pro", description: "Monthly bot access.", kind: "subscription", entitlements: ["pro"], providerReferences: { fake: "pro_monthly" } },
-      ],
-      content: {
-        board_theme: { supporter_gold: { classification: "cosmetic" } },
-        test_variant: {
-          supporter_mode: { classification: "sharedRuleset" },
-        },
-      },
-    },
-    // The catalog must only consult the storefront the caller can buy from.
-    providers: [commerceProvider, secondCommerceProvider].map((provider): typeof commerceProvider => ({
-      ...provider,
-      async products(env, ids) {
-        productLookups.push(provider.key);
-        return (await provider.products?.(env, ids)) ?? [];
-      },
-    })),
-  },
-  // The public web surface, exercised by site.spec.ts. Legal documents are
-  // left at the engine defaults so the tests assert the shipped prose and its
-  // token substitution, not a fixture.
-  site: {
-    tagline: "Race an opponent to the target.",
-    primaryColor: "#1a237e",
-    // canonicalOrigin deliberately omitted: the suite exercises the inferred
-    // origin (the single-custom-domain default), so absolute URLs read as the
-    // request origin (`https://x`).
-    screenshots: ["one.png", "two.png"],
-    operator: { name: "Eigen Test & Co", jurisdiction: "Testland", contactEmail: "legal@test.example.com", effectiveDate: "1 January 2026" },
-  },
-});
+);

@@ -1,6 +1,6 @@
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/home/presentation/screens/home_screen.dart';
-import 'package:eigen_shell/features/profile/providers/profile_providers.dart';
+import 'package:eigen_shell/src/features/home/presentation/screens/home_screen.dart';
+import 'package:eigen_shell/src/features/profile/providers/profile_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

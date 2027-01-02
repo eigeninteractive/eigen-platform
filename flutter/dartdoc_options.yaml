@@ -1,9 +1,9 @@
 dartdoc:
-  # These are the two supported import surfaces. The app shell's implementation
-  # libraries live under lib/ for now, but they are not part of the API a game
-  # implementor should discover or depend on.
+  # Internal shell integration is versioned with Eigen.
   include:
     - eigen_flutter
     - eigen_flutter.testing
+    - eigen_flutter.adapters
+    - eigen_flutter.commerce
   errors:
     - unresolved-doc-reference

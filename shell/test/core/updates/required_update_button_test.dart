@@ -1,8 +1,8 @@
 import 'package:eigen_client/eigen_client.dart';
-import 'package:eigen_shell/shared/widgets/refusal_snack_bar.dart';
-import 'package:eigen_shell/core/updates/app_update_gateway.dart';
-import 'package:eigen_shell/core/updates/required_update_button.dart';
-import 'package:eigen_shell/core/updates/update_notifier.dart';
+import 'package:eigen_shell/src/shared/widgets/refusal_snack_bar.dart';
+import 'package:eigen_shell/src/core/updates/app_update_gateway.dart';
+import 'package:eigen_shell/src/core/updates/required_update_button.dart';
+import 'package:eigen_shell/src/core/updates/update_notifier.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

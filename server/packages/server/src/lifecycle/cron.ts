@@ -13,7 +13,7 @@
  *   3. **Read-model reconciliation**: games D1 still believes are live but has
  *      stopped hearing from, repaired from the authoritative Durable Object.
  *
- * The windows and per-run batch caps are {@link LIFECYCLE_DEFAULTS}, each
+ * The windows and per-run batch caps are `LIFECYCLE_DEFAULTS`, each
  * overridable via the `lifecycle` block on `createEngine` ({@link LifecycleOptions}).
  * Everything is best-effort and single-attempt: each unit is isolated so
  * one failure never blocks the batch, and anything skipped is retried next run.
@@ -27,7 +27,7 @@ import { type EngineOps, purgeUser } from "./purge.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The knobs on the cron backstop, every one optional, so an implementor
- * overrides only what they mean to and inherits {@link LIFECYCLE_DEFAULTS} for
+ * overrides only what they mean to and inherits `LIFECYCLE_DEFAULTS` for
  * the rest. Surfaced as `lifecycle` on `createEngine`. Times are milliseconds. */
 export interface LifecycleOptions {
   /** A guest is a purge candidate once its account is at least this old… */

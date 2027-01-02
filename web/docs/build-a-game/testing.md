@@ -69,14 +69,20 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 `lifecycle`, `transcript`, or `rng`. The two runners read the same file and
 check different things:
 
-| Field                                    | TypeScript runner           | Dart runner                                       |
-| ---------------------------------------- | --------------------------- | ------------------------------------------------- |
-| `state`                                  | input to `applyAction`      | n/a                                               |
-| **`obs`**                                | ignored                     | input to `isValidAction` / `previewAction`        |
-| `action`                                 | parsed by `schemas.action`  | parsed and serialized by the generated rules base |
-| `expected.valid`                         | `applyAction` throws or not | `isValidAction`                                   |
-| `expected.state` / `pending` / `outcome` | the returned envelope       | Dart local envelope when implemented              |
-| `expected.observation`                   | `computeObservation` output | `previewAction` output, **when non-null**         |
+| Field                                    | TypeScript runner              | Dart runner                                            |
+| ---------------------------------------- | ------------------------------ | ------------------------------------------------------ |
+| `state`                                  | input to `applyAction`         | n/a                                                    |
+| **`obs`**                                | ignored                        | input to `isValidAction` / `previewAction`             |
+| `action`                                 | parsed by `schemas.action`     | parsed and serialized by the generated rules base      |
+| `expected.valid`                         | `applyAction` accepts the move | Local rules and, by default, `isValidAction`           |
+| `expected.clientValid`                   | Optional                       | Set to true for a rejection only full state can reveal |
+| `expected.state` / `pending` / `outcome` | the returned envelope          | Dart local envelope when implemented                   |
+| `expected.observation`                   | `computeObservation` output    | `previewAction` output, **when non-null**              |
+
+For a hidden blocker, give the fixture the complete `state`, the acting seat’s
+`obs`, and `"expected": { "valid": false, "clientValid": true }`. The board
+must allow the attempt. Only the server and offline rules can see the blocker.
+A client that blocks a legal action always fails the fixture.
 
 A `timingOptions` case takes `config` and an `expected` array of Worker
 timing bands in order. Both runners compare modes and bounds. Flutter labels
@@ -306,7 +312,7 @@ twinFixtureTests(
 **Dart**, rides `flutter test`:
 
 ```dart
-import 'package:eigen_flutter/testing/twin_fixtures.dart';
+import 'package:eigen_flutter/testing.dart';
 
 void main() {
   const module = RpsModule();

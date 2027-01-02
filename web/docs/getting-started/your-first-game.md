@@ -79,9 +79,6 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
     return access === "public" ? "standard" : null;
   }
   playerLimits() { return { minPlayers: 2, maxPlayers: 2 }; }
-  botSeatable() { return true; }
-  // The full example also offers a per-round clock and a time bank.
-  timingOptions() { return [{ mode: "untimed" }] as const; }
 }
 ```
 
@@ -97,7 +94,10 @@ language:
 class RpsRulesV1 extends RpsV1RulesBase {
   const RpsRulesV1();
 
-  // The legality half of applyAction, transcribed. This is what greys out a button.
+  @override
+  RpsV1Config get defaultConfig => RpsV1Config(targetWins: 3);
+
+  // Check what this seat can see. Eigen checks eligibility first.
   @override
   bool isValidAction({
     required RpsV1Observation obs,
@@ -105,22 +105,15 @@ class RpsRulesV1 extends RpsV1RulesBase {
     required RpsV1Action data,
     required int playerIndex,
     required RpsV1Config config,
-  }) => pending.contains(playerIndex) && !obs.committedBy(playerIndex);
+  }) => !obs.committedBy(playerIndex);
 
   @override
   Widget buildContent(RpsV1Context context) =>
-      MatchScaffold(child: RpsBoard(context: context, rules: this));
+      MatchScaffold(child: RpsBoard(context: context));
 
   @override
   PlayerLimits playerLimits(RpsV1Config config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
-
-  @override
-  Map<String, TimingModeConfig> timingOptions(RpsV1Config config) =>
-      const {'Untimed': UntimedConfig()};
-
-  @override
-  bool botSeatable(BotSeatableArgs<RpsV1Config> args) => true;
 
   @override
   String? ratingPool(RatingPoolArgs<RpsV1Config> args) =>

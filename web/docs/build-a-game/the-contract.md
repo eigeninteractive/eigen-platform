@@ -46,7 +46,7 @@ the generated Dart base class and `eigen_flutter`.
 | ----------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `schemas` (the payload contracts)                                                   | ✅ Standard JSON Schema capable schemas   | ✅ generated payload types and rules base                                                                                                    |
 | `initialState`, `applyAction`, `applyLifecycle`, `computeObservation`               | ✅ authoritative                          | ❌ the client consumes observations, it does not produce them                                                                                |
-| `isValidAction`                                                                     | ❌ `applyAction` _is_ the check           | ✅ UX-only transcription of its legality half                                                                                                |
+| `isValidAction`                                                                     | ❌ `applyAction` _is_ the check           | ✅ Required check of visible legality before submission                                                                                      |
 | `previewAction`                                                                     | ❌ `applyAction` is the truth             | Optional. Defaults to `null`.                                                                                                                |
 | `buildContent`                                                                      | ❌                                        | ✅ the screen                                                                                                                                |
 | `playerLimits`                                                                      | Enforces the seat range                   | Sizes the creation controls                                                                                                                  |
@@ -56,7 +56,7 @@ the generated Dart base class and `eigen_flutter`.
 | `local` (`initialState`/`applyAction`/`applyLifecycle`/`computeObservation`, again) | ✅ same four hooks, already authoritative | ✅ optional `LocalGameRules` unit transcribing them; absence means no on-device bots for this version. See [Offline play](./offline-play.md) |
 
 [Shared fixtures](./testing.md) check the behavior covered by your cases.
-Implement the four [creation hooks](./creation-ui.md) on each platform.
+Implement `playerLimits` and any non-default [creation hooks](./creation-ui.md) on both platforms.
 The Worker enforces them and Flutter evaluates them locally.
 
 ## The TypeScript half
@@ -83,9 +83,9 @@ interface GameRules<TState, TObservation, TAction, TConfig> {
 	applyLifecycle(args): Envelope<TState>; // timeout / forfeit
 	computeObservation(args): ObservationSlice; // per-seat view (fog)
 	playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
-	timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
-	ratingPool(args: RatingPoolArgs<TConfig>): string | null;
-	botSeatable(args: BotSeatableArgs<TConfig>): boolean;
+	timingOptions?(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
+	ratingPool?(args: RatingPoolArgs<TConfig>): string | null;
+	botSeatable?(args: BotSeatableArgs<TConfig>): boolean;
 
 	botActions?: Record<string, BotAction<TAction, TObservation, TConfig>>; // in-engine bot brains
 }
@@ -104,7 +104,10 @@ The same keys, and the members from the right-hand column above:
 class RpsRulesV1 extends RpsV1RulesBase {
   const RpsRulesV1();
 
-  // Legality: the transcribed legality half of the TypeScript applyAction.
+  @override
+  RpsV1Config get defaultConfig => RpsV1Config(targetWins: 3);
+
+  // Check what this seat can see. Eigen checks eligibility first.
   @override
   bool isValidAction({
     required RpsV1Observation obs,
@@ -112,22 +115,15 @@ class RpsRulesV1 extends RpsV1RulesBase {
     required RpsV1Action data,
     required int playerIndex,
     required RpsV1Config config,
-  }) => pending.contains(playerIndex) && !obs.committedBy(playerIndex);
+  }) => !obs.committedBy(playerIndex);
 
   @override
   Widget buildContent(RpsV1Context context) =>
-      MatchScaffold(child: RpsBoard(context: context, rules: this));
+      MatchScaffold(child: RpsBoard(context: context));
 
   @override
   PlayerLimits playerLimits(RpsV1Config config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
-
-  @override
-  Map<String, TimingModeConfig> timingOptions(RpsV1Config config) =>
-      const {'Untimed': UntimedConfig()};
-
-  @override
-  bool botSeatable(BotSeatableArgs<RpsV1Config> args) => true;
 
   @override
   String? ratingPool(RatingPoolArgs<RpsV1Config> args) =>
@@ -136,7 +132,7 @@ class RpsRulesV1 extends RpsV1RulesBase {
 ```
 
 …registered in a Dart `GameModule`, which also carries the version-independent
-creation and About UI:
+settings, tutorial and About UI:
 
 ```dart
 class RpsModule extends GameModule {
@@ -145,15 +141,15 @@ class RpsModule extends GameModule {
   @override
   Map<int, GameRules> get versions => const {1: RpsRulesV1()};
 
-  // …defaultConfig, buildCreationConfig, buildRules: see Creation UI.
+  @override
+  Widget buildRules(BuildContext context) => const Text('Rock beats scissors, scissors beat paper, paper beats rock.');
 }
 ```
 
 Four things that are easy to get wrong on this side:
 
-- Gate a move on `context.canAct`, then check its legality in
-  `isValidAction`. Use `frame.canReact` for an optional response and
-  `frame.pendingPlayers` for visible seats that owe a move.
+- Use `context.canSubmit(action)` to enable a move. Submission repeats the
+  check. An optional responder can act even when absent from `frame.pendingPlayers`.
 - **`playerIndex` is passed to every game** even when unused, so the contract
   stays uniform. Chess needs it (piece ownership); tic-tac-toe does not.
 - **Turn-gating, game-over and winner derivation are engine facts**, surfaced as
@@ -173,7 +169,7 @@ import 'package:eigen_flutter/eigen_flutter.dart';
 Never `package:eigen_api/…`, which is a generated build artifact rewritten
 wholesale, and never a deep path into `lib/`. The barrel re-exports the wire
 vocabulary a game renders from (`GameStatus`, `Outcome`, `Player`, `Seat`,
-`Frame`, …) while keeping the generated `*Api` classes and their HTTP plumbing
+`GameFrame`, …) while keeping the generated `*Api` classes and their HTTP plumbing
 out of your namespace:
 
 > **Naming a type is part of the contract; calling the server is not.**

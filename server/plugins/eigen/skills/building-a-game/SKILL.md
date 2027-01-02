@@ -71,8 +71,8 @@ export of `src/module/index.ts`:
 export default { versions: { 1: rulesV1 } } satisfies GameModule;
 ```
 
-Implement all four creation hooks as functions in TypeScript and Dart, even
-when the answer is constant. Use shared fixtures to check agreement. Use the
+Implement player limits in TypeScript and Dart. Override timing, rating and
+bot eligibility on both sides only when the defaults change. Use shared fixtures to check agreement. Use the
 generated versioned context for `buildContent` and pass typed actions to `onAction`.
 
 A rules unit declares these members:
@@ -86,9 +86,9 @@ interface GameRules<TState, TObservation, TAction, TConfig> {
 	applyLifecycle(args): Envelope<TState>; // timeout / forfeit / autoForfeit
 	computeObservation(args): ObservationSlice; // per-seat projection
 	playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
-	timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
-	ratingPool(args: RatingPoolArgs<TConfig>): string | null;
-	botSeatable(args: BotSeatableArgs<TConfig>): boolean;
+	timingOptions?(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
+	ratingPool?(args: RatingPoolArgs<TConfig>): string | null;
+	botSeatable?(args: BotSeatableArgs<TConfig>): boolean;
 
 	botActions?: Record<string, BotAction<TAction, TObservation, TConfig>>;
 }
@@ -167,20 +167,18 @@ on both sides.
 ## Wiring a Worker
 
 ```ts
-export class GameDO extends BaseGameDO<Env> {
-	protected readonly gameModule = gameModule;
-	protected d1(env: Env) {
-		return env.MY_D1;
-	}
-}
+import { createEngine, type Engine } from "@eigeninteractive/server";
 
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
 	gameModule,
 	appName: "My Game",
-	d1: (env: Env) => env.MY_D1,
-	gameDO: (env: Env) => env.GAME_DO,
+	d1: (env) => env.MY_D1,
+	gameDO: (env) => env.GAME_DO,
 	// optional: deepLink, avatars, site, lifecycle
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
 Accessors, never binding names. Optional blocks absent ⇒ those routes aren't

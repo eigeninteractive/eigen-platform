@@ -1,5 +1,5 @@
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_flutter/testing/memory_replica_host.dart';
+import 'package:eigen_flutter/testing.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 /// The device replica in memory, for a test whose screens read it.

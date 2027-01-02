@@ -9,7 +9,7 @@ library;
 
 import 'package:eigen_client/eigen_client.dart';
 import 'package:flutter/widgets.dart';
-import 'package:eigen_flutter/core/game/game_module.dart';
+import 'package:eigen_flutter/src/core/game/game_module.dart';
 
 /// The example game's whole observation: how many moves have been made.
 class ExampleObservation {
@@ -59,6 +59,12 @@ class ExampleRules
   @override
   PlayerLimits playerLimits(ExampleConfig config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
+
+  @override
+  ExampleConfig get defaultConfig => const ExampleConfig();
+
+  @override
+  Map<String, dynamic> serializeConfig(ExampleConfig config) => {};
 
   @override
   ExampleConfig parseConfig(Map<String, dynamic> json) => const ExampleConfig();

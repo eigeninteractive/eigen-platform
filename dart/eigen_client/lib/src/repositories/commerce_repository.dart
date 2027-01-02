@@ -20,7 +20,7 @@ class CommercePurchaseClaim {
   final String offerKey;
   final Map<String, Object> evidence;
 
-  CommerceClaim toWire() =>
+  CommerceClaim _toWire() =>
       CommerceClaim(provider: provider, offerKey: offerKey, evidence: evidence);
 }
 
@@ -51,7 +51,7 @@ class CommerceRepository {
 
   /// Verifies one provider purchase and returns freshly resolved access.
   Future<AccessSnapshot> claim(CommercePurchaseClaim claim) => engineData(
-    () => _api.claimCommercePurchase(commerceClaim: claim.toWire()),
+    () => _api.claimCommercePurchase(commerceClaim: claim._toWire()),
   );
 
   /// Restores one or more provider purchases in one account-level operation.
@@ -63,7 +63,7 @@ class CommerceRepository {
     return engineData(
       () => _api.restoreCommercePurchases(
         commerceRestore: CommerceRestore(
-          claims: values.map((claim) => claim.toWire()).toList(),
+          claims: values.map((claim) => claim._toWire()).toList(),
         ),
       ),
     );

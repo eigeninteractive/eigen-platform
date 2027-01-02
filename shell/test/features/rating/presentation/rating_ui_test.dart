@@ -1,6 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:eigen_client/eigen_client.dart';
-import 'package:eigen_shell/features/rating/presentation/extensions/rating_ui.dart';
+import 'package:eigen_shell/src/features/rating/presentation/extensions/rating_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

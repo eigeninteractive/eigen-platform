@@ -1,7 +1,7 @@
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/core/navigation/providers/navigation_providers.dart';
-import 'package:eigen_shell/features/about/presentation/screens/tutorial_screen.dart';
-import 'package:eigen_shell/features/auth/providers/auth_controller.dart';
+import 'package:eigen_shell/src/core/navigation/providers/navigation_providers.dart';
+import 'package:eigen_shell/src/features/about/presentation/screens/tutorial_screen.dart';
+import 'package:eigen_shell/src/features/auth/providers/auth_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

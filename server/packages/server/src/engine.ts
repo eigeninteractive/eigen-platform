@@ -1,22 +1,4 @@
 /**
- * `createEngine` is the deployable API. An implementor
- * ships exactly:
- *
- * ```ts
- * import { BaseGameDO, createEngine } from '@eigeninteractive/server';
- * import { gameModule } from './rules';
- *
- * export class GameDO extends BaseGameDO<Env> {
- *   protected readonly gameModule = gameModule;
- *   protected d1(env: Env) { return env.MY_D1; }
- * }
- * export default createEngine({
- *   gameModule,
- *   d1: (env: Env) => env.MY_D1,
- *   gameDO: (env: Env) => env.GAME_DO,
- * });
- * ```
- *
  * hono + @hono/zod-openapi. Two route groups share the `/api` prefix but not
  * their auth: the client-facing engine group (`/api/engine/*`, every route
  * gated by a verified Better Auth session) and the external-bot webhook
@@ -102,10 +84,8 @@ export interface AvatarsConfig<TEnv> {
   publicBaseUrl?(env: TEnv): string | undefined;
 }
 
-/** The EngineConfig seam: the engine never assumes binding names, so the
- * implementor picks bindings off their own Env. Annotate the accessors' `env`
- * parameter and both type arguments infer. */
-export interface EngineConfig<TEnv, TDO extends BaseGameDO<TEnv>> {
+/** Game and bindings shared by the Worker and its Durable Objects. */
+export interface EngineConfig<TEnv> {
   gameModule: GameModule;
   /** The whitelabel app's display name, the single source of truth for the
    * engine's own identity (share metadata and public-page titles today;
@@ -116,7 +96,7 @@ export interface EngineConfig<TEnv, TDO extends BaseGameDO<TEnv>> {
   /** The engine's D1 database (engine-private). */
   d1(env: TEnv): D1Database;
   /** The GameDO namespace binding. */
-  gameDO(env: TEnv): DurableObjectNamespace<TDO>;
+  gameDO(env: TEnv): DurableObjectNamespace<BaseGameDO<TEnv>>;
   /** Browser origins allowed to call the engine from a different origin.
    *
    * Same-origin requests always work. When omitted, the engine trusts the
@@ -142,14 +122,11 @@ export interface EngineConfig<TEnv, TDO extends BaseGameDO<TEnv>> {
    * Omit for the defaults (`LIFECYCLE_DEFAULTS`); set any subset to
    * override just those. */
   lifecycle?: LifecycleOptions;
-  /** Explicit test-only replacements for session verification and Admin
-   * effects. Supplying them together prevents a fake verifier from
-   * accidentally turning missing production credentials into a nullable
-   * runtime path. Leave unset in production. */
-  testing?: {
-    auth: TokenVerifier;
-    firebaseAdmin(env: TEnv): FirebaseAdminEffects;
-  };
+}
+
+export interface TestServices<TEnv> {
+  auth: TokenVerifier;
+  firebaseAdmin(env: TEnv): FirebaseAdminEffects;
 }
 
 /** {@link AvatarsConfig} with the implementor's Env generic erased: what the
@@ -464,27 +441,9 @@ function resolveSite(cfg: SiteConfig, appName: string): ResolvedSite {
   };
 }
 
-/**
- * Creates the complete Cloudflare Worker for one game deployment.
- *
- * Call this once from the default export of `src/index.ts`. The returned
- * handler mounts the authenticated game API, WebSocket upgrades, scheduled
- * lifecycle work, and any configured public/deep-link routes. Game
- * implementors provide only {@link EngineConfig.gameModule} and binding
- * accessors; routes, persistence, migrations, authentication, and session
- * dispatch stay engine-owned.
- *
- * @example
- * ```ts
- * export default createEngine({
- *   gameModule,
- *   appName: "My Game",
- *   d1: (env: Env) => env.GAME_DB,
- *   gameDO: (env: Env) => env.GAME_DO,
- * });
- * ```
- */
-export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(cfg: EngineConfig<TEnv, TDO>): ExportedHandler<TEnv> {
+/** Build the HTTP and scheduled handlers independently of the DO class.
+ * OpenAPI generation loads this module under Node. */
+export function createWorker<TEnv extends object>(cfg: EngineConfig<TEnv>, testing?: TestServices<TEnv>): ExportedHandler<TEnv> {
   const ctx: RouteContext = {
     gameModule: cfg.gameModule,
     latestSchemaVersion: latestSchemaVersion(cfg.gameModule),
@@ -494,7 +453,7 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
       const namespace = cfg.gameDO(env as TEnv);
       return namespace.get(namespace.idFromName(gameId));
     },
-    testVerifier: cfg.testing?.auth,
+    testVerifier: testing?.auth,
     socketTicketSecret: (env) => {
       const secret = (env as Record<string, unknown>).SOCKET_TICKET_SECRET;
       if (typeof secret !== "string" || secret.length < 32) {
@@ -522,7 +481,7 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
       const secret = (env as Record<string, unknown>).OPS_TOKEN;
       return typeof secret === "string" && secret.length > 0 ? secret : null;
     },
-    firebaseAdmin: (env) => cfg.testing?.firebaseAdmin(env as TEnv) ?? firebaseAdminFromEnv(env),
+    firebaseAdmin: (env) => testing?.firebaseAdmin(env as TEnv) ?? firebaseAdminFromEnv(env),
     deepLink: cfg.deepLink ?? null,
     avatars:
       cfg.avatars === undefined

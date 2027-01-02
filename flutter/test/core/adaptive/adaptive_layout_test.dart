@@ -1,4 +1,4 @@
-import 'package:eigen_flutter/core/adaptive/adaptive_layout.dart';
+import 'package:eigen_flutter/src/core/adaptive/adaptive_layout.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

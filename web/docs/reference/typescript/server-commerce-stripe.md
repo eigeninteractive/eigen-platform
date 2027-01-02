@@ -127,4 +127,4 @@ Defined in: [server/packages/server/src/commerce/providers/stripe.ts:154](https:
 
 #### Returns
 
-[`CommerceProvider`](server.md#commerceprovider)\<`TEnv`\>
+[`CommerceProvider`](server-commerce-kit.md#commerceprovider)\<`TEnv`\>

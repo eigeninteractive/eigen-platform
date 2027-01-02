@@ -7,7 +7,7 @@ description: One Durable Object per game. Its SQLite schema, lazy initialization
 
 # The game session: one Durable Object per game
 
-`BaseGameDO` is the abstract base an implementor subclasses. Each instance is
+The Worker exports a `GameDO` class supplied by `createEngine`. Each instance is
 one game, addressed deterministically by `idFromName(gameId)`.
 
 ## The per-game SQLite schema

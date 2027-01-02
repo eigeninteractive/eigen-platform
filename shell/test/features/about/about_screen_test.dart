@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/core/utils/package_info_provider.dart';
-import 'package:eigen_shell/features/about/presentation/screens/about_screen.dart';
+import 'package:eigen_shell/src/core/utils/package_info_provider.dart';
+import 'package:eigen_shell/src/features/about/presentation/screens/about_screen.dart';
 
 import '../../helpers/fakes.dart';
 

@@ -1,0 +1,608 @@
+import 'package:eigen_shell/src/shared/widgets/refusal_snack_bar.dart';
+import 'package:eigen_shell/src/core/updates/required_update_button.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:eigen_shell/src/core/navigation/game_navigation.dart';
+import 'package:go_router/go_router.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:eigen_flutter/shell_support.dart';
+import 'package:eigen_shell/src/features/social/providers/social_providers.dart';
+
+import 'package:eigen_shell/src/features/game/presentation/widgets/new_game_dialog.dart';
+import 'package:eigen_client/eigen_client.dart';
+
+/// Screen for browsing and joining public games.
+class LobbyScreen extends ConsumerStatefulWidget {
+  const LobbyScreen({super.key});
+
+  @override
+  ConsumerState<LobbyScreen> createState() => _LobbyScreenState();
+}
+
+enum _LobbyMode { public, friends }
+
+class _LobbyScreenState extends ConsumerState<LobbyScreen>
+    with SingleTickerProviderStateMixin {
+  static const _tabNames = ['public', 'friends'];
+
+  late final TabController _tabController;
+  bool _syncingFromRoute = false;
+  int? _directTabSelection;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(_handleControllerChange);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final routeIndex = _routeTabIndex();
+    if (_tabController.index == routeIndex) return;
+
+    // Browser Back/Forward changes the query while this stateful shell branch
+    // stays mounted. Update the existing controller without writing the same
+    // state back into the router.
+    _syncingFromRoute = true;
+    _directTabSelection = null;
+    _tabController.index = routeIndex;
+    _syncingFromRoute = false;
+  }
+
+  @override
+  void dispose() {
+    _tabController
+      ..removeListener(_handleControllerChange)
+      ..dispose();
+    super.dispose();
+  }
+
+  int _routeTabIndex() {
+    final tab = GoRouterState.of(context).uri.queryParameters['tab'];
+    final index = _tabNames.indexOf(tab ?? '');
+    return index < 0 ? 0 : index;
+  }
+
+  String _locationForTab(int index) {
+    final uri = GoRouterState.of(context).uri;
+    final query = Map<String, String>.of(uri.queryParameters);
+    if (index == 0) {
+      query.remove('tab');
+    } else {
+      query['tab'] = _tabNames[index];
+    }
+    return uri.replace(queryParameters: query).toString();
+  }
+
+  void _handleTabTap(int index) {
+    if (index == _routeTabIndex()) {
+      _directTabSelection = null;
+      return;
+    }
+    // A deliberate tab click is browser-navigable history. TabBar has already
+    // started the controller animation before invoking onTap, so remember it
+    // and suppress the completion listener's replace.
+    _directTabSelection = index;
+    context.go(_locationForTab(index));
+  }
+
+  void _handleControllerChange() {
+    if (!mounted || _syncingFromRoute || _tabController.indexIsChanging) {
+      return;
+    }
+    final index = _tabController.index;
+    if (_directTabSelection == index) {
+      _directTabSelection = null;
+      return;
+    }
+    if (index == _routeTabIndex()) return;
+
+    // Swiping the TabBarView (or another controller-driven animation) should
+    // expose its state in the URL without adding a second history entry.
+    Router.neglect(context, () => context.go(_locationForTab(index)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isAnonymous = ref.watch(isAnonymousProvider);
+    if (isAnonymous && !ref.watch(appConfigProvider).engine.canRegister) {
+      return const _LobbyTabContent(mode: _LobbyMode.public);
+    }
+    final disabledColor = colorScheme.onSurface.withValues(alpha: 0.38);
+
+    return Column(
+      children: [
+        TabBar(
+          controller: _tabController,
+          onTap: _handleTabTap,
+          tabs: [
+            const Tab(icon: Icon(Icons.public), text: 'Public'),
+            Tab(
+              icon: Icon(
+                Icons.people,
+                color: isAnonymous ? disabledColor : null,
+              ),
+              child: Text(
+                'Friends',
+                style: isAnonymous ? TextStyle(color: disabledColor) : null,
+              ),
+            ),
+          ],
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              const _LobbyTabContent(mode: _LobbyMode.public),
+              if (isAnonymous)
+                const _FriendsLockedView()
+              else
+                const _LobbyTabContent(mode: _LobbyMode.friends),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Locked content shown to guests in place of the friends lobby. The Friends
+/// tab is visible but non-functional until they create an account, mirroring
+/// the disabled "Sign up to play rated" treatment on rated game cards.
+class _FriendsLockedView extends StatelessWidget {
+  const _FriendsLockedView();
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyStateView(
+      icon: Icons.lock_outline,
+      title: 'Friends games',
+      message: 'Sign in to add friends and play private games with them.',
+      cta: 'Sign in',
+      tonalCta: true,
+      onCta: () => context.goNamed('settings'),
+    );
+  }
+}
+
+class _LobbyTabContent extends ConsumerStatefulWidget {
+  const _LobbyTabContent({required this.mode});
+
+  final _LobbyMode mode;
+
+  @override
+  ConsumerState<_LobbyTabContent> createState() => _LobbyTabContentState();
+}
+
+class _LobbyTabContentState extends ConsumerState<_LobbyTabContent>
+    with AutomaticKeepAliveClientMixin {
+  PagingState<String?, GameSummary> _pages = const PagingState.initial();
+  String? _nextCursor;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  Future<void> _refresh() => _fetchPage(refresh: true);
+
+  Future<void> _fetchPage({bool refresh = false}) async {
+    if (!mounted) return;
+    if (refresh) {
+      _pages = const PagingState.initial();
+      _nextCursor = null;
+    }
+    if (_pages.isLoading || !_pages.hasNextPage) return;
+
+    // The server returns the next cursor alongside the rows. Commit both
+    // together, only if a refresh hasn't replaced this request in the meantime.
+    final cursor = _nextCursor;
+    final loading = _pages.copyWith(isLoading: true, error: null);
+    setState(() => _pages = loading);
+    try {
+      final page = widget.mode == _LobbyMode.public
+          ? await ref.read(gameRepositoryProvider).getLobby(cursor: cursor)
+          : await ref
+                .read(socialRepositoryProvider)
+                .getFriendsGames(cursor: cursor);
+      if (!mounted || !identical(_pages, loading)) return;
+      setState(() {
+        _nextCursor = page.nextCursor;
+        _pages = loading.copyWith(
+          keys: [...loading.keys, cursor],
+          pages: [...loading.pages, page.games],
+          hasNextPage: page.nextCursor != null,
+          isLoading: false,
+        );
+      });
+    } on Exception catch (error) {
+      if (!mounted || !identical(_pages, loading)) return;
+      setState(() => _pages = loading.copyWith(isLoading: false, error: error));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    Widget buildPages(BoxConstraints constraints, AppWindowClass windowClass) {
+      final builderDelegate = PagedChildBuilderDelegate<GameSummary>(
+        animateTransitions: true,
+        itemBuilder: (context, item, index) => _GameCard(
+          key: ValueKey(item.id),
+          game: item,
+          onCancelled: _refresh,
+          onJoined: _refresh,
+        ),
+        noItemsFoundIndicatorBuilder: (_) => EmptyStateView(
+          icon: Icons.sports_esports_outlined,
+          title: 'No open games right now',
+          message: switch (widget.mode) {
+            _LobbyMode.friends => 'None of your friends have an open game.',
+            _LobbyMode.public => 'Be the first to start one.',
+          },
+          cta: 'Create Game',
+          onCta: () => showDialog(
+            context: context,
+            useSafeArea: true,
+            builder: (_) => const NewGameDialog(),
+          ),
+        ),
+        newPageErrorIndicatorBuilder: (_, error) => Center(
+          child: TextButton(
+            onPressed: _fetchPage,
+            child: Text('${humanize(error)} — Retry'),
+          ),
+        ),
+        firstPageErrorIndicatorBuilder: (_, error) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 48, color: colorScheme.error),
+              const SizedBox(height: 16),
+              Text(humanize(error)),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _refresh, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      );
+      final useGrid = shouldUseCardGrid(
+        windowClass: windowClass,
+        textScaler: MediaQuery.textScalerOf(context),
+      );
+      if (!useGrid) {
+        return ConstrainedContentPane(
+          maxWidth: 720,
+          child: PagedListView<String?, GameSummary>.separated(
+            state: _pages,
+            fetchNextPage: _fetchPage,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            builderDelegate: builderDelegate,
+          ),
+        );
+      }
+      return PagedGridView<String?, GameSummary>(
+        state: _pages,
+        fetchNextPage: _fetchPage,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        gridDelegate: responsiveCardGridDelegate(
+          availableWidth: constraints.maxWidth - 32,
+          maxCrossAxisExtent: 580,
+          mainAxisExtent: 140,
+          twoColumnWidth: 1000,
+        ),
+        builderDelegate: builderDelegate,
+      );
+    }
+
+    return AdaptiveLayoutBuilder(
+      builder: (context, constraints, windowClass) => Column(
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: IconButton(
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh),
+                tooltip: 'Refresh games',
+              ),
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: buildPages(constraints, windowClass),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GameCard extends ConsumerStatefulWidget {
+  const _GameCard({
+    super.key,
+    required this.game,
+    required this.onCancelled,
+    required this.onJoined,
+  });
+
+  final GameSummary game;
+  final VoidCallback onCancelled;
+  final VoidCallback onJoined;
+
+  @override
+  ConsumerState<_GameCard> createState() => _GameCardState();
+}
+
+class _GameCardState extends ConsumerState<_GameCard> {
+  bool _isLoading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUser = ref.watch(currentUserProvider);
+    final isOwner = widget.game.createdBy == currentUser?.id;
+    // Membership comes off the roster the summary already carries.
+    final isParticipant = widget.game.participants.any(
+      (p) => p.userId == ref.watch(currentUserIdProvider),
+    );
+    final canNavigate = isOwner || isParticipant;
+    // A game created by a newer build cannot be rendered by this client; refuse
+    // to join (and thus seat) it. The server enforces the same check, but
+    // offer an update instead of waiting for a failed join.
+    final supported = ref
+        .watch(currentGameModuleProvider)
+        .supportsSchema(widget.game.schemaVersion);
+    // Guests play unrated only. The server rejects a guest joining a rated game;
+    // disabling the button (rather than hiding the game) gives immediate
+    // feedback and nudges them to sign up, mirroring the unsupported case.
+    final ratedBlockedForGuest =
+        widget.game.rated && ref.watch(isAnonymousProvider);
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final playerCount = widget.game.participants.length;
+
+    // Resolve each seat's identity from the replica.
+    final avatars = <AvatarEntry>[];
+    for (final p in widget.game.participants) {
+      if (p.userId == null && p.botId == null) continue;
+      final info = ref.watch(
+        seatIdentityProvider(userId: p.userId, botId: p.botId),
+      );
+      if (info.value case final value?) {
+        avatars.add((
+          avatarUrl: value.avatarUrl,
+          isBot: p.type == SeatTypeEnum.bot,
+        ));
+      }
+    }
+
+    final openGame = canNavigate
+        ? () => GoRouter.of(context).openGame(widget.game.id)
+        : null;
+    final leading = avatars.isNotEmpty
+        ? OverlappingAvatars(players: avatars, radius: 18)
+        : CircleAvatar(
+            backgroundColor: isOwner
+                ? colorScheme.secondaryContainer
+                : colorScheme.primaryContainer,
+            child: Icon(
+              gameTimingIcon(widget.game),
+              color: isOwner
+                  ? colorScheme.onSecondaryContainer
+                  : colorScheme.onPrimaryContainer,
+            ),
+          );
+    final title = Text(
+      isOwner ? 'Your Room' : 'Game #${widget.game.id.substring(0, 8)}',
+      style: isOwner ? textTheme.titleMediumEmphasized : textTheme.titleMedium,
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${gameTimingLabel(widget.game)} • ${widget.game.access.name}',
+          style: textTheme.bodySmall,
+        ),
+        const SizedBox(height: 4),
+        _PlayerSlots(
+          playerCount: playerCount,
+          minPlayers: widget.game.minPlayers,
+          maxPlayers: widget.game.maxPlayers,
+          waitLabel: formatWaitDuration(widget.game.createdAt),
+          colorScheme: colorScheme,
+          textTheme: textTheme,
+        ),
+      ],
+    );
+    final action = _isLoading
+        ? const SizedBox(
+            width: 40,
+            height: 40,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          )
+        : isOwner
+        ? OutlinedButton(
+            onPressed: _cancelGame,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colorScheme.error,
+              side: BorderSide(color: colorScheme.error),
+            ),
+            child: const Text('Cancel'),
+          )
+        : isParticipant
+        ? OutlinedButton(onPressed: openGame, child: const Text('View'))
+        : !supported
+        ? const RequiredUpdateButton(compact: true)
+        : ratedBlockedForGuest
+        ? FilledButton(
+            onPressed: null,
+            child: Text(
+              ref.watch(appConfigProvider).engine.canRegister
+                  ? 'Sign up to play rated'
+                  : 'Rated game',
+            ),
+          )
+        : FilledButton(onPressed: _joinGame, child: const Text('Join'));
+
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 480) {
+            return ListTile(
+              onTap: openGame,
+              leading: leading,
+              title: title,
+              subtitle: details,
+              isThreeLine: true,
+              trailing: action,
+            );
+          }
+          return InkWell(
+            onTap: openGame,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      leading,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [title, const SizedBox(height: 4), details],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Align(alignment: Alignment.centerRight, child: action),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _joinGame() async {
+    setState(() => _isLoading = true);
+    try {
+      await ref
+          .read(gameRepositoryProvider)
+          .joinGame(
+            widget.game.id,
+            clientSchemaVersion: ref
+                .read(currentGameModuleProvider)
+                .latestSchemaVersion,
+          );
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      await GoRouter.of(context).openGame(widget.game.id);
+      if (mounted) widget.onJoined();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      showRefusal(context, ref, e);
+    }
+  }
+
+  Future<void> _cancelGame() async {
+    setState(() => _isLoading = true);
+    try {
+      await ref.read(gameRepositoryProvider).cancelGame(widget.game.id);
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      widget.onCancelled();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(humanize(e))));
+    }
+  }
+}
+
+/// Row of filled/empty pip dots representing player slots, plus a wait label.
+class _PlayerSlots extends StatelessWidget {
+  const _PlayerSlots({
+    required this.playerCount,
+    required this.minPlayers,
+    required this.maxPlayers,
+    required this.waitLabel,
+    required this.colorScheme,
+    required this.textTheme,
+  });
+
+  final int playerCount;
+  final int minPlayers;
+  final int maxPlayers;
+  final String waitLabel;
+  final ColorScheme colorScheme;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    // Once playerCount >= minPlayers the game is ready: all pips are filled and
+    // the fraction switches to playerCount/maxPlayers to show remaining capacity.
+    // Below the threshold the fraction shows progress toward the minimum, with
+    // the max appended only when the two values differ.
+    final isReady = playerCount >= minPlayers;
+    final fraction = isReady
+        ? '$playerCount/$maxPlayers'
+        : '$playerCount/$minPlayers';
+    final capacitySuffix = !isReady && maxPlayers > minPlayers
+        ? ' • $maxPlayers max'
+        : '';
+    return Wrap(
+      spacing: 4,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (int i = 0; i < minPlayers; i++)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(right: 4),
+                decoration: BoxDecoration(
+                  color: i < playerCount
+                      ? colorScheme.primary
+                      : colorScheme.outlineVariant,
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+        Text(
+          '$fraction$capacitySuffix • $waitLabel',
+          style: textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}

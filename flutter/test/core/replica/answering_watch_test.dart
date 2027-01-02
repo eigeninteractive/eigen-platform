@@ -4,7 +4,7 @@ import 'package:checks/checks.dart';
 import 'package:drift/backends.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:eigen_flutter/core/replica/answering_watch.dart';
+import 'package:eigen_flutter/src/core/replica/answering_watch.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A database whose statements answer only when a test lets them, standing in

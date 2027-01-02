@@ -72,7 +72,7 @@ describe("scaffoldGame", () => {
 
     const worker = readFileSync(resolve(root, "server/src/index.ts"), "utf8");
     const wrangler = readFileSync(resolve(root, "server/wrangler.jsonc"), "utf8");
-    expect(worker).toContain("class GameDO extends BaseGameDO<Env>");
+    expect(worker).toContain("class GameDO extends engine.GameDO {}");
     expect(worker).toContain("env.GAME_DB");
     expect(worker).not.toContain("clientOrigins:");
     expect(worker).not.toContain("interface Env");

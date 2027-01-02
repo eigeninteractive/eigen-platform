@@ -11,6 +11,39 @@
  * @module @eigeninteractive/server/commerce-kit
  */
 
+export { capabilityAllows, capabilityKey, DEFAULT_BOT_TIER } from "./capability.js";
+export { resolveCommerce } from "./catalog.js";
+export type {
+  AccessGrant,
+  AccessSnapshot,
+  CommerceCatalog,
+  CommerceCheckout,
+  CommerceConfig,
+  CommerceManagement,
+  CommerceNotification,
+  CommerceOffer,
+  CommerceProduct,
+  CommerceProvider,
+  CommerceRecoveryPage,
+  CommerceRecoveryWindow,
+  CommerceTransactionReference,
+  CommerceTransactionState,
+  CommercialLimit,
+  CommercialMetric,
+  CommercialPeriod,
+  ContentClassification,
+  ContentDefinition,
+  ContentGrant,
+  ContentOwnershipScope,
+  CreateCheckoutInput,
+  EngineAccessCapability,
+  EntitlementDefinition,
+  SelectedContent,
+  VerifiedCommerceEvent,
+  VerifiedCommerceTransaction,
+  VerifyClaimInput,
+} from "./types.js";
+
 const encoder = new TextEncoder();
 
 function hex(bytes: ArrayBuffer): string {

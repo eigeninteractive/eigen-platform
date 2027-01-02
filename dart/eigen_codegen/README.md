@@ -15,7 +15,7 @@ dart run eigen_codegen:generate_payloads \
 
 Use the generated `<Game>V<N>Context` alias for your board. It types the
 config, observations, transitions and submitted actions for one rules version.
-Implement the four creation hooks in TypeScript and Dart.
+Implement player limits and any custom timing, rating or bot restrictions in both languages. Define the typed starting config on the Dart rules when the config has fields.
 
 Use the same command with `--check` in CI to reject generated drift. Runtime
 Flutter APIs live in [`eigen_flutter`](https://pub.dev/packages/eigen_flutter).

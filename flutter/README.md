@@ -72,7 +72,7 @@ Your handwritten Dart code then:
 - implements client-side legality and optional optimistic preview;
 - renders the game from `GameContentContext`;
 - registers one rules unit per server `schemaVersion`;
-- declares the version-independent creation and rules UI.
+- supplies typed creation settings on the latest rules and shared instructions on the module.
 
 The server remains authoritative. Shared fixtures run against both languages so
 payload and behavior drift fails in tests.

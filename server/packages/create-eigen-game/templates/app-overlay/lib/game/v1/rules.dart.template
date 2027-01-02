@@ -27,21 +27,14 @@ class ExampleGameRulesV1 extends ExampleGameV1RulesBase {
 
   @override
   Widget buildContent(ExampleGameV1Context context) =>
-      MatchScaffold(child: _CounterBoard(context: context, rules: this));
+      MatchScaffold(child: _CounterBoard(context: context));
 
   @override
   PlayerLimits playerLimits(ExampleGameV1Config config) =>
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
-  Map<String, TimingModeConfig> timingOptions(ExampleGameV1Config config) =>
-      const {'Untimed': UntimedConfig()};
-
-  @override
-  String? ratingPool(RatingPoolArgs<ExampleGameV1Config> args) => null;
-
-  @override
-  bool botSeatable(BotSeatableArgs<ExampleGameV1Config> args) => true;
+  ExampleGameV1Config get defaultConfig => ExampleGameV1Config(target: 10);
 
   /// Offline play, opt-in. Remove this override and `local_rules.dart` if the
   /// game should only ever be played against the server.
@@ -50,10 +43,9 @@ class ExampleGameRulesV1 extends ExampleGameV1RulesBase {
 }
 
 class _CounterBoard extends StatelessWidget {
-  const _CounterBoard({required this.context, required this.rules});
+  const _CounterBoard({required this.context});
 
   final ExampleGameV1Context context;
-  final ExampleGameRulesV1 rules;
 
   @override
   Widget build(BuildContext buildContext) {
@@ -65,16 +57,7 @@ class _CounterBoard extends StatelessWidget {
         .where((entry) => entry.playerIndex == seat)
         .firstOrNull;
     final action = ExampleGameV1Action(amount: 1);
-    final canAct =
-        seat != null &&
-        context.canAct &&
-        rules.isValidAction(
-          obs: observation,
-          pending: context.frame.pendingPlayers,
-          data: action,
-          playerIndex: seat,
-          config: config,
-        );
+    final canAct = context.canSubmit(action);
 
     return Center(
       child: Column(

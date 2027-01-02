@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/commerce/data/play_purchase_gateway.dart';
+import 'package:eigen_shell/src/features/commerce/data/play_purchase_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';

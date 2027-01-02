@@ -216,10 +216,6 @@ class RpsRulesV1 implements GameRules<State, Observation, Action, Config> {
     return access === "public" ? "standard" : null;
   }
 
-  botSeatable(): boolean {
-    return true;
-  }
-
   /** The in-DO brains, keyed by bot username. RPS ships one engine bot,
    * `rps-random`, which throws a uniformly random move: seat a registry row
    * with `type: 'engine'` and `username: 'rps-random'` and the DO runs this

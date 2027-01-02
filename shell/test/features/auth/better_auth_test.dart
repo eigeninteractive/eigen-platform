@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/auth/data/better_auth.dart';
+import 'package:eigen_shell/src/features/auth/data/better_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 

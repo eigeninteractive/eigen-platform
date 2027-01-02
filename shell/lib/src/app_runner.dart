@@ -1,21 +1,21 @@
 import 'dart:developer' as developer;
 
-import 'package:eigen_shell/features/about/presentation/screens/tutorial_screen.dart';
+import 'package:eigen_shell/src/features/about/presentation/screens/tutorial_screen.dart';
 
 import 'package:flutter/foundation.dart';
-import 'package:eigen_shell/features/auth/data/better_auth.dart';
+import 'package:eigen_shell/src/features/auth/data/better_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/core/navigation/providers/navigation_providers.dart';
-import 'package:eigen_shell/core/navigation/widgets/app_route_title.dart';
-import 'package:eigen_shell/core/navigation/url_strategy.dart';
-import 'package:eigen_shell/core/startup/app_startup.dart';
-import 'package:eigen_shell/core/updates/update_notifier.dart';
-import 'package:eigen_shell/core/theme/theme_provider.dart';
+import 'package:eigen_shell/src/core/navigation/providers/navigation_providers.dart';
+import 'package:eigen_shell/src/core/navigation/widgets/app_route_title.dart';
+import 'package:eigen_shell/src/core/navigation/url_strategy.dart';
+import 'package:eigen_shell/src/core/startup/app_startup.dart';
+import 'package:eigen_shell/src/core/updates/update_notifier.dart';
+import 'package:eigen_shell/src/core/theme/theme_provider.dart';
 
 SemanticsHandle? _webSemanticsHandle;
 

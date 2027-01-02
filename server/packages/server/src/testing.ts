@@ -3,14 +3,9 @@
  * suite and for implementor test workers alike:
  *
  * ```ts
- * // test/worker.ts, your production entry with explicit Firebase fakes:
- * export default createEngine({
- *   ...sameConfig,
- *   testing: {
- *     auth: testVerifier(),
- *     firebaseAdmin: () => testFirebaseAdmin,
- *   },
- * });
+ * const engine = createTestEngine(engineConfig);
+ * export class GameDO extends engine.GameDO {}
+ * export default engine.worker;
  * // a spec:
  * import { exports } from "cloudflare:workers";
  * await exports.default.fetch(url, { headers: await testBearer({ uid: "alice" }) });
@@ -23,7 +18,7 @@
  *
  * These tokens are exclusively for test workers. The RS256 keypair below is a public fixture (checked in,
  * shipped in the package); it protects nothing and must never reach a
- * production config: pass `testing` ONLY in test workers.
+ * production config: use `createTestEngine` only in test workers.
  *
  * @module @eigeninteractive/server/testing
  */
@@ -34,7 +29,9 @@ import { ProviderRefusal } from "./commerce/provider-kit.js";
 import type { CommerceProduct, CommerceProvider, CommerceTransactionState, VerifiedCommerceEvent, VerifiedCommerceTransaction } from "./commerce/types.js";
 import { orm } from "./d1/orm.js";
 import { users } from "./d1/schema.js";
+import type { EngineConfig } from "./engine.js";
 import type { FirebaseAdminEffects } from "./firebase/admin-effects.js";
+import { buildEngine, type Engine } from "./worker.js";
 
 export const TEST_PROJECT_ID = "eigen-test";
 const TEST_ISSUER = `https://test.invalid/${TEST_PROJECT_ID}`;
@@ -64,7 +61,12 @@ export const testFirebaseAdmin: FirebaseAdminEffects = {
   notifyUser: () => Promise.resolve(),
 };
 
-/** The verifier a test worker passes under `createEngine({ testing })`. */
+/** Build a local test Worker and game objects with test tokens and no push delivery. */
+export function createTestEngine<TEnv extends object>(config: EngineConfig<TEnv>): Engine<TEnv> {
+  return buildEngine(config, { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin });
+}
+
+/** Verify the local test tokens issued by this package. */
 export function testVerifier(): TokenVerifier {
   const keys = createLocalJWKSet({ keys: [publicJwk] });
   const issuer = TEST_ISSUER;

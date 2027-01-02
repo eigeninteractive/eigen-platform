@@ -1,8 +1,8 @@
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/game/presentation/widgets/play_vs_bot_dialog.dart';
-import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.dart';
-import 'package:eigen_shell/features/store/providers/store_providers.dart';
+import 'package:eigen_shell/src/features/game/presentation/widgets/play_vs_bot_dialog.dart';
+import 'package:eigen_shell/src/features/game/presentation/widgets/timing_selector.dart';
+import 'package:eigen_shell/src/features/store/providers/store_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,21 +16,27 @@ class _LocalModule extends SampleModule {
   const _LocalModule();
 
   @override
-  Map<int, GameRules> get versions => const {1: LocalSampleRules()};
+  Map<int, GameRules> get versions => const {1: _LocalRules()};
+}
+
+class _LocalRules extends LocalSampleRules {
+  const _LocalRules();
 
   @override
-  Map<String, TimingModeConfig> timingForConfig(Map<String, dynamic> config) =>
-      const {
-        'Untimed': UntimedConfig(),
-        'Rapid': PerActionConfig(maxSeconds: 60),
-      };
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) => const {
+    'Untimed': UntimedConfig(),
+    'Rapid': PerActionConfig(maxSeconds: 60),
+  };
 }
 
 class _FourSeats extends _SchemaTwoModule {
   const _FourSeats();
 
   @override
-  (int, int) playersForConfig(Map<String, dynamic> config) => (4, 4);
+  Map<int, GameRules> get versions => const {
+    1: SampleRules(),
+    2: _RapidRules(4),
+  };
 }
 
 class _SchemaTwoModule extends SampleModule {
@@ -39,12 +45,22 @@ class _SchemaTwoModule extends SampleModule {
   @override
   Map<int, GameRules> get versions => const {
     1: SampleRules(),
-    2: SampleRules(),
+    2: _RapidRules(2),
   };
+}
+
+class _RapidRules extends SampleRules {
+  const _RapidRules(this.count);
+  final int count;
 
   @override
-  Map<String, TimingModeConfig> timingForConfig(Map<String, dynamic> config) =>
-      const {'Rapid': PerActionConfig(maxSeconds: 60)};
+  PlayerLimits playerLimits(SampleConfig config) =>
+      PlayerLimits(minPlayers: count, maxPlayers: count);
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) => const {
+    'Rapid': PerActionConfig(maxSeconds: 60),
+  };
 }
 
 Bot _bot(

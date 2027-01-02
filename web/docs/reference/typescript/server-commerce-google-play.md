@@ -181,7 +181,7 @@ Defined in: [server/packages/server/src/commerce/providers/google-play.ts:201](h
 
 #### Returns
 
-[`CommerceProvider`](server.md#commerceprovider)\<`TEnv`\>
+[`CommerceProvider`](server-commerce-kit.md#commerceprovider)\<`TEnv`\>
 
 ***
 

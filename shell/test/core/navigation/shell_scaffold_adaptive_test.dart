@@ -1,7 +1,7 @@
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/core/navigation/widgets/shell_scaffold.dart';
-import 'package:eigen_shell/features/social/providers/social_providers.dart';
+import 'package:eigen_shell/src/core/navigation/widgets/shell_scaffold.dart';
+import 'package:eigen_shell/src/features/social/providers/social_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

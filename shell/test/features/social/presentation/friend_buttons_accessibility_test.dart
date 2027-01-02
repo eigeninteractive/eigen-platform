@@ -1,4 +1,4 @@
-import 'package:eigen_shell/features/social/presentation/widgets/friend_buttons.dart';
+import 'package:eigen_shell/src/features/social/presentation/widgets/friend_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

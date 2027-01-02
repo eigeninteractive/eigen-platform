@@ -1,7 +1,7 @@
 # Bundled fonts
 
 Two variable faces, declared under `fonts:` in the engine `pubspec.yaml` and
-wired to Material 3 text roles in `lib/core/theme/app_theme.dart`.
+wired to Material 3 text roles in `lib/src/core/theme/app_theme.dart`.
 
 | File                        | Family        | Axes                         | Roles                                                          |
 | --------------------------- | ------------- | ---------------------------- | -------------------------------------------------------------- |

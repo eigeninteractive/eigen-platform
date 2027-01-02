@@ -4,7 +4,7 @@
  * lazy init, the gated command loop, dedupe, the deadline alarm, hibernating
  * socket fan-out, and the finish sequence (compaction → outbox → D1 apply →
  * ratings transition N+1 → outbox clear). The worker-facing surface
- * (`createEngine`) is exercised HTTP-first in engine.spec.ts; this suite
+ * (`createWorker`) is exercised HTTP-first in engine.spec.ts; this suite
  * drives the DO's RPC seam directly.
  */
 

@@ -1,6 +1,6 @@
 import 'package:checks/checks.dart';
-import 'package:eigen_flutter/core/config/app_config.dart';
-import 'package:eigen_flutter/core/theme/app_theme.dart';
+import 'package:eigen_flutter/src/core/config/app_config.dart';
+import 'package:eigen_flutter/src/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
