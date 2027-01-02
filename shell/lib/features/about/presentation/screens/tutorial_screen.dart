@@ -9,8 +9,9 @@ const _seen = 'tutorial.seen';
 Future<bool> shouldShowTutorial() async {
   try {
     return (await SharedPreferences.getInstance()).getBool(_seen) != true;
-  } on Exception {
-    // Browsers can deny storage. Leave the tutorial accessible from About.
+  } on Object {
+    // Browser storage access can throw a JavaScript error. Keep sign-in
+    // accessible and let players start the tutorial from About.
     return false;
   }
 }
@@ -33,9 +34,10 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
     try {
       final preferences = await ref.read(sharedPreferencesProvider.future);
       await preferences.setBool(_seen, true);
-    } on Exception {
+    } on Object {
       // Storage is best effort. Never trap a player on the introduction.
     }
+    _leaving = false;
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (context.canPop()) {
       context.pop();

@@ -25,9 +25,13 @@ class _Module extends SampleModule {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<void> launch(WidgetTester tester) async {
+  Future<void> launch(WidgetTester tester, {bool denyStorage = false}) async {
     final container = makeContainer(
       overrides: [
+        if (denyStorage)
+          sharedPreferencesProvider.overrideWith(
+            (ref) async => throw UnsupportedError('storage disabled'),
+          ),
         appConfigProvider.overrideWithValue(
           const AppConfig(
             branding: Branding(appName: 'Test', logoBuilder: _logo),
@@ -50,6 +54,15 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Skip reaches sign-in even if preferences cannot be saved', (
+    tester,
+  ) async {
+    await launch(tester, denyStorage: true);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to Test'), findsOneWidget);
+  });
 
   testWidgets('learn before signing in, complete once and revisit', (
     tester,
