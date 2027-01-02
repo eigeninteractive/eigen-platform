@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show internal, nonVirtual;
+import 'package:flutter/foundation.dart' show nonVirtual;
 import 'package:material_ui/material_ui.dart';
 import 'package:eigen_client/eigen_client.dart';
 
@@ -37,8 +37,8 @@ enum ActionSubmitResult {
 /// The selected rules version supplies all three payload types. Use its
 /// generated context alias for the board and any child widgets.
 class GameContentContext<TObs, TAction, TConfig> {
-  /// Supplied by Eigen. Use previewMatch to render a board outside a session.
-  @internal
+  /// Eigen supplies this during play. Construct it directly in board tests
+  /// that need to control replay, pending submissions or match results.
   const GameContentContext({
     required this._rules,
     required this.config,
