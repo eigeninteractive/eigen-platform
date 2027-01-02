@@ -12,13 +12,9 @@ import '../../helpers/fakes.dart';
 
 class _Module extends SampleModule {
   @override
-  List<TutorialPage> get tutorialPages => [
-    TutorialPage((context, _) => const Text('Welcome')),
-    TutorialPage(
-      (context, complete) =>
-          FilledButton(onPressed: complete, child: const Text('Move')),
-      requiresCompletion: true,
-    ),
+  List<WidgetBuilder> get tutorialPages => [
+    (_) => const Text('Welcome'),
+    (_) => const Text('Place a piece'),
   ];
 }
 
@@ -80,14 +76,9 @@ void main() {
     expect(find.byIcon(Icons.pets), findsOneWidget);
     await tap('Next');
     expect(find.byIcon(Icons.pets), findsNothing);
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Finish'))
-          .onPressed,
-      isNull,
-    );
-    await tap('Move');
+    expect(find.text('Place a piece'), findsOneWidget);
     await tap('Back');
+    expect(find.text('Welcome'), findsOneWidget);
     await tap('Next');
     await tap('Finish');
     expect(find.text('Welcome to Test'), findsOneWidget);

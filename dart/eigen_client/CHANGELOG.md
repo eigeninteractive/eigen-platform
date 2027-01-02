@@ -3,6 +3,9 @@
 ### Changed
 - BREAKING: Start with a single replica schema. Use a fresh development profile when adopting this build.
 
+### Fixed
+- Reject conflicting placements within a team before recording an offline result.
+
 ## [0.12.1] - 2027-01-01
 ### Added
 - Cache account preferences, queue offline changes and merge edits per field during sync.

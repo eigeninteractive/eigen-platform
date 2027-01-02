@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { relative, resolve } from "node:path";
@@ -209,6 +209,8 @@ describe("scaffoldGame", () => {
     const file = resolve(root, "branding.json");
     const brand = JSON.parse(readFileSync(file, "utf8"));
     const check = () => execFileSync(process.execPath, [resolve(import.meta.dirname, "../tool/eigen.mjs"), "assets", "check"], { cwd: root, stdio: "pipe" });
+    unlinkSync(file);
+    expect(check).toThrow("Missing branding.json");
     writeFileSync(file, JSON.stringify({ ...brand, colors: { ...brand.colors, primary: "teal" } }));
     expect(check).toThrow("colors.primary");
     writeFileSync(file, JSON.stringify(brand));

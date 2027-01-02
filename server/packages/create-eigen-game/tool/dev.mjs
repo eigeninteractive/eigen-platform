@@ -33,7 +33,7 @@ if (mode === "doctor") {
   } else {
     run("flutter", ["doctor"]);
     run(manager, ["run", "contract:check"]);
-    if (existsSync("branding.json")) run("node", [process.argv[1], "assets", "check"]);
+    run("node", [process.argv[1], "assets", "check"]);
   }
   process.exit(0);
 }

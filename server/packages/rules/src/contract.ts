@@ -57,9 +57,9 @@ export interface Rng {
 // ── Game outcome / envelope / observation ─────────────────────────────────────
 
 /**
- * One participant's result, recorded when the game ends. `placement`
- * (1 = best, ties share a value) feeds OpenSkill directly; `teamIndex`
- * groups players rated together (use `playerIndex` for individual games).
+ * OpenSkill ranks teams by `placement` (1 = best, ties share a value).
+ * All players with the same `teamIndex` must share one placement.
+ * In individual games use each player's `playerIndex` as their `teamIndex`.
  *
  * A `type` alias, not an `interface`, on purpose: outcomes are JSON payloads
  * (persisted, compared by fixture runners), and only a type alias gets the

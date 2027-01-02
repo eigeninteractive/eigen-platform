@@ -391,15 +391,6 @@ abstract class GameRules<TObs, TAction, TConfig> {
   LocalGameRules<Object?, TObs, TAction, TConfig>? get local => null;
 }
 
-/// One screen of game-owned instruction. The shell provides scrolling and
-/// navigation. Call `complete` after a successful exercise on a gated page.
-class TutorialPage {
-  const TutorialPage(this.builder, {this.requiresCompletion = false});
-
-  final Widget Function(BuildContext context, VoidCallback complete) builder;
-  final bool requiresCompletion;
-}
-
 /// Contract every game implementor provides.
 ///
 /// **Extend** (don't implement) this in the game package's `game_module.dart`
@@ -498,8 +489,9 @@ abstract class GameModule {
   WidgetBuilder? get settingsBuilder => null;
 
   /// Optional introduction, available before sign-in and from How to Play.
-  /// Use local examples that work without a session or a network connection.
-  List<TutorialPage> get tutorialPages => const [];
+  /// The shell scrolls each page and handles navigation. Keep any interactive
+  /// examples local so they work without a session or a network connection.
+  List<WidgetBuilder> get tutorialPages => const [];
 
   /// Game-supplied rules / how-to-play content for the About page.
   ///

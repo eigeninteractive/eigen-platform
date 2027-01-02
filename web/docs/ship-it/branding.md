@@ -9,7 +9,7 @@ description: Keep the app, launcher, splash and public website in sync. Capture 
 
 ## One game identity
 
-Edit `branding.json` at the root of the generated project. These values are
+The scaffold requires `branding.json` at the project root. Its values are
 public and compiled into the app and Worker. Keep deployment settings such as
 `APP_HOST` in [app-config.json](./configure.md) and keep package IDs unchanged.
 

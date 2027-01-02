@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeRatings, defaultRating, type PlayerInput } from "../src/ratings.js";
+import { computeRatings, defaultRating, displayRating, type PlayerInput } from "../src/ratings.js";
 
 const base = defaultRating();
 
@@ -15,6 +15,11 @@ function seat(playerIndex: number, placement: number, overrides: Partial<PlayerI
     ...overrides,
   };
 }
+
+it("shows conservative skill in whole points with a zero floor", () => {
+  expect(displayRating({ mu: 20, sigma: 8 })).toBe(0);
+  expect(displayRating({ mu: 25.02, sigma: 5 })).toBe(401);
+});
 
 describe("computeRatings", () => {
   it("moves the winner up and the loser down", () => {

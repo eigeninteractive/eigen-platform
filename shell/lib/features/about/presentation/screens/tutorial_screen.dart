@@ -26,7 +26,6 @@ class TutorialScreen extends ConsumerStatefulWidget {
 
 class _TutorialScreenState extends ConsumerState<TutorialScreen> {
   int _index = 0;
-  final _completed = <int>{};
   bool _leaving = false;
 
   Future<void> _leave() async {
@@ -52,9 +51,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
     final logo = ref.watch(appConfigProvider).branding.logoBuilder;
     final pages = ref.watch(currentGameModuleProvider).tutorialPages;
     final index = _index;
-    final page = pages[index];
     final last = index == pages.length - 1;
-    final ready = !page.requiresCompletion || _completed.contains(index);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -91,15 +88,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                           BrandMark(logo, size: 64),
                           const SizedBox(height: 16),
                         ],
-                        Builder(
-                          builder: (context) => page.builder(context, () {
-                            if (context.mounted &&
-                                index == _index &&
-                                !_completed.contains(index)) {
-                              setState(() => _completed.add(index));
-                            }
-                          }),
-                        ),
+                        Builder(builder: pages[index]),
                       ],
                     ),
                   ),
@@ -120,11 +109,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                       child: Text('${index + 1} / ${pages.length}'),
                     ),
                     FilledButton(
-                      onPressed: !ready
-                          ? null
-                          : last
-                          ? _leave
-                          : () => setState(() => _index++),
+                      onPressed: last ? _leave : () => setState(() => _index++),
                       child: Text(last ? 'Finish' : 'Next'),
                     ),
                   ],

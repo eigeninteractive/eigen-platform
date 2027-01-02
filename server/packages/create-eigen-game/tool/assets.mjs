@@ -7,8 +7,9 @@ const read = (path) => readFileSync(path, "utf8");
 const run = (command, ...args) => execFileSync(command, args, { cwd: "app", stdio: "inherit" });
 
 function loadBrand() {
+  if (!existsSync("branding.json")) throw new Error("Missing branding.json. Restore it at the game root.");
   const brand = JSON.parse(read("branding.json"));
-  const { name, description, colors } = brand;
+  const { name, description, colors } = brand ?? {};
   if (![name, description].every((s) => typeof s === "string" && s.trim() && !/\p{Cc}/u.test(s))) throw new Error("branding.json requires a single-line name and description.");
   for (const key of ["primary", "background", "backgroundDark"]) {
     if (typeof colors?.[key] !== "string" || !/^#[a-f\d]{6}$/i.test(colors[key])) throw new Error(`Expected colors.${key} in #RRGGBB format in branding.json.`);

@@ -127,7 +127,7 @@ export async function applyFinish(d1: D1Database, input: FinishApplyInput): Prom
     const players = input.outcomes.map((entry) => {
       const seat = input.roster.find((s) => s.playerIndex === entry.playerIndex);
       if (!seat) throw new GameBugError(`Outcome for unknown seat ${entry.playerIndex}`);
-      const prior = priors.get(identityKey(seat.userId, seat.botId)) ?? { ...defaultRating(), revision: 0 };
+      const prior = priors.get(identityKey(seat.userId, seat.botId)) ?? defaultRating();
       return {
         playerIndex: entry.playerIndex,
         userId: seat.userId,
@@ -142,17 +142,19 @@ export async function applyFinish(d1: D1Database, input: FinishApplyInput): Prom
     const results = computeRatings(players);
     const allDeltas: RatingDelta[] = results.map((r) => {
       const key = identityKey(r.identity.userId, r.identity.botId);
-      const prior = priors.get(key) ?? { ...defaultRating(), revision: 0 };
+      const prior = priors.get(key) ?? defaultRating();
+      const displayBefore = displayRating(prior);
+      const displayAfter = displayRating(r);
       return {
         identity: r.identity,
         pool,
         muBefore: prior.mu,
         sigmaBefore: prior.sigma,
-        displayBefore: displayRating(prior.mu, prior.sigma),
+        displayBefore,
         muAfter: r.mu,
         sigmaAfter: r.sigma,
-        displayAfter: displayRating(r.mu, r.sigma),
-        displayChange: displayRating(r.mu, r.sigma) - displayRating(prior.mu, prior.sigma),
+        displayAfter,
+        displayChange: displayAfter - displayBefore,
       };
     });
 

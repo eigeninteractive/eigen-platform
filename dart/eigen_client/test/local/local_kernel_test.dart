@@ -258,14 +258,22 @@ void main() {
     });
 
     test('treats a malformed outcome as a bug', () {
-      expect(
-        () => act(rules: const StrayOutcomeRules()),
-        throwsA(isA<LocalGameBugError>()),
+      Outcome member(int seat, int place) => Outcome(
+        playerIndex: seat,
+        result: OutcomeResultEnum.win,
+        placement: place,
+        teamIndex: 0,
       );
-      expect(
-        () => act(rules: const EmptyOutcomeRules()),
-        throwsA(isA<LocalGameBugError>()),
-      );
+      for (final outcome in <List<Outcome>>[
+        [],
+        [member(42, 1)],
+        [member(0, 1), member(1, 2)],
+      ]) {
+        expect(
+          () => act(rules: FinishRules(outcome)),
+          throwsA(isA<LocalGameBugError>()),
+        );
+      }
     });
 
     test('treats a state its own codec rejects as a bug', () {

@@ -319,7 +319,6 @@ function browserCors(ctx: RouteContext): MiddlewareHandler<AppEnv> {
  * and mounted only when their config block is present. */
 export function buildApp(ctx: RouteContext) {
   const engine = newOpenApiApp();
-  engine.onError(errorHandler);
   engine.use("/me/preferences", gameBodyLimit);
   engine.use("/games/*", gameBodyLimit);
   engine.use("/commerce/*", commerceBodyLimit);
@@ -333,16 +332,15 @@ export function buildApp(ctx: RouteContext) {
   if (ctx.avatars !== null) registerAvatarUpload(engine, ctx);
 
   const bot = newOpenApiApp();
-  bot.onError(errorHandler);
   bot.use("/action", gameBodyLimit);
   registerBotRoutes(bot, ctx);
 
   const commerceWebhook = newOpenApiApp();
-  commerceWebhook.onError(errorHandler);
   commerceWebhook.use("*", commerceBodyLimit);
   if (ctx.commerce !== null) registerCommerceWebhookRoutes(commerceWebhook, ctx);
 
   const app = newOpenApiApp();
+  // Mounted groups inherit this handler so errors keep the same wire shape.
   app.onError(errorHandler);
   app.use("*", async (c, next) => {
     await next();
@@ -355,20 +353,18 @@ export function buildApp(ctx: RouteContext) {
   // mounted. That lets an OPTIONS preflight finish without a session.
   // The public health/avatar reads use the same allowlist because CanvasKit
   // and generated clients may fetch them rather than creating an HTML image.
-  app.use("/health", browserCors(ctx));
-  app.use("/avatars/*", browserCors(ctx));
-  app.use("/api/engine/*", browserCors(ctx));
-  app.use("/api/auth/*", browserCors(ctx));
-  app.use("/api/*", async (c, next) => {
+  const corsForClient = browserCors(ctx);
+  app.use("/health", corsForClient);
+  app.use("/avatars/*", corsForClient);
+  const protectSession: MiddlewareHandler<AppEnv> = async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
     const origin = c.req.header("origin");
-    if (c.req.path.startsWith("/api/auth/") || c.req.path.startsWith("/api/engine/")) {
-      c.header("Cache-Control", "private, no-store");
-      if (origin && !isAllowedClientOrigin(ctx, c.env, c.req.url, origin)) throw new HttpError(403, "Untrusted origin");
-      if (c.req.header("cookie") && !["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !origin && !c.req.header("authorization")) throw new HttpError(403, "Missing browser origin");
-    }
+    if (origin && !isAllowedClientOrigin(ctx, c.env, c.req.url, origin)) throw new HttpError(403, "Untrusted origin");
+    if (c.req.header("cookie") && !["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !origin && !c.req.header("authorization")) throw new HttpError(403, "Missing browser origin");
     await next();
-  });
-  app.use("/api/auth/*", gameBodyLimit);
+  };
+  app.use("/api/engine/*", corsForClient, protectSession);
+  app.use("/api/auth/*", corsForClient, protectSession, gameBodyLimit);
   app.all("/api/auth/*", async (c) => {
     return sessions(c, ctx.d1(c.env), ctx.appName, ctx.clientOrigins(c.env)).handle();
   });

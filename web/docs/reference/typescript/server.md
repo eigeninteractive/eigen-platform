@@ -2502,7 +2502,7 @@ Stable structural identity for set membership, logs, and error details.
 function createEngine<TEnv, TDO>(cfg): ExportedHandler<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:491](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L491)
+Defined in: [server/packages/server/src/engine.ts:487](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L487)
 
 Creates the complete Cloudflare Worker for one game deployment.
 
@@ -2584,20 +2584,19 @@ owners you would re-issue all of them for.
 ### displayRating()
 
 ```ts
-function displayRating(mu, sigma): number;
+function displayRating(value): number;
 ```
 
 Defined in: server/packages/kernel/dist/index.d.ts:157
 
-max(0, round((mu − 3σ) · 40)): the one server-side home of the display
-formula (the client mirrors it for optimistic display only).
+Show 40 points per unit of conservative skill (mu − 3σ),
+rounded to whole points and floored at zero.
 
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `mu` | `number` |
-| `sigma` | `number` |
+| `value` | `Rating` |
 
 #### Returns
 
@@ -2611,7 +2610,7 @@ formula (the client mirrors it for optimistic display only).
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:572](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L572)
+Defined in: [server/packages/server/src/engine.ts:568](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L568)
 
 Build the API document from an inert app: route handlers never run, so
 the context can refuse everything. `appName` is an unused placeholder here:

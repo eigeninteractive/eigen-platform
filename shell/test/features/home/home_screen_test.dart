@@ -9,9 +9,7 @@ import '../../helpers/fakes.dart';
 
 class _Module extends SampleModule {
   @override
-  List<TutorialPage> get tutorialPages => [
-    TutorialPage((context, _) => const Text('Welcome')),
-  ];
+  List<WidgetBuilder> get tutorialPages => [(_) => const Text('Welcome')];
 }
 
 Widget _art(BuildContext context) => const Icon(Icons.pets);

@@ -633,7 +633,17 @@ describe("decision boundaries", () => {
 
   it("rejects stranded, duplicated and contradictory decisions at commit", () => {
     const win = { playerIndex: 0, placement: 1, teamIndex: 0, result: "win" };
-    for (const invalid of [{ next: collect([]) }, { next: collect([0, 0]) }, { next: turn(0, { optional: [0] }) }, { next: continueWith([1]) }, { next: turn(0, { seconds: 0 }) }, { outcome: [win], next: turn(0) }, { outcome: [win] }, { outcome: [win, win] }]) {
+    for (const invalid of [
+      { next: collect([]) },
+      { next: collect([0, 0]) },
+      { next: turn(0, { optional: [0] }) },
+      { next: continueWith([1]) },
+      { next: turn(0, { seconds: 0 }) },
+      { outcome: [win], next: turn(0) },
+      { outcome: [win] },
+      { outcome: [win, win] },
+      { outcome: [win, { ...win, playerIndex: 1, placement: 2 }] },
+    ]) {
       expect(() => commit(input({ rules: { ...turnRules, applyAction: () => ({ state: { count: 1 }, ...invalid }) as Envelope } }))).toThrow(GameBugError);
     }
   });

@@ -89,16 +89,16 @@ The shell handles scrolling and navigation.
 
 ```dart
 @override
-List<TutorialPage> get tutorialPages => [
-  TutorialPage((context, _) => Image.asset('assets/how-to-play.png')),
-  TutorialPage((context, _) => const PracticeBoard()),
+List<WidgetBuilder> get tutorialPages => [
+  (_) => Image.asset('assets/how-to-play.png'),
+  (_) => const PracticeBoard(),
 ];
 ```
 
-To require an exercise before Next, set `requiresCompletion: true` and call
-the builder’s second argument when it succeeds. Skip and Finish dismiss
-automatic onboarding on this device. Invites and match links take priority.
-Players can reopen the tutorial from empty Home or About.
+Keep any exercise state in your widget. Players can always advance or skip.
+Skip and Finish dismiss automatic onboarding on this device. Invites and
+match links take priority. Players can reopen the tutorial from Home when
+there are no active games, or from About at any time.
 
 ## Player preferences
 

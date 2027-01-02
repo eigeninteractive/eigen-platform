@@ -1420,20 +1420,19 @@ derivation is fixed, so recorded games stay replayable.
 ### displayRating()
 
 ```ts
-function displayRating(mu, sigma): number;
+function displayRating(value): number;
 ```
 
 Defined in: [server/packages/kernel/src/ratings.ts:68](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/ratings.ts#L68)
 
-max(0, round((mu − 3σ) · 40)): the one server-side home of the display
-formula (the client mirrors it for optimistic display only).
+Show 40 points per unit of conservative skill (mu − 3σ),
+rounded to whole points and floored at zero.
 
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `mu` | `number` |
-| `sigma` | `number` |
+| `value` | `Rating` |
 
 #### Returns
 

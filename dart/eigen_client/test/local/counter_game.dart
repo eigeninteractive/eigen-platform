@@ -275,9 +275,10 @@ final class UnparseableStateRules extends CounterRules {
   };
 }
 
-/// A unit that ends the game with an outcome for a seat that does not exist.
-final class StrayOutcomeRules extends CounterRules {
-  const StrayOutcomeRules();
+final class FinishRules extends CounterRules {
+  const FinishRules(this.outcome);
+
+  final List<Outcome> outcome;
 
   @override
   Envelope<CounterState> applyAction({
@@ -287,32 +288,7 @@ final class StrayOutcomeRules extends CounterRules {
     required int playerIndex,
     required Rng rng,
     required CounterConfig config,
-  }) => Envelope.finished(
-    state: state,
-    outcome: [
-      Outcome(
-        playerIndex: 42,
-        result: OutcomeResultEnum.win,
-        placement: 1,
-        teamIndex: 0,
-      ),
-    ],
-  );
-}
-
-/// A unit that ends the game with no outcome entries at all.
-final class EmptyOutcomeRules extends CounterRules {
-  const EmptyOutcomeRules();
-
-  @override
-  Envelope<CounterState> applyAction({
-    required CounterState state,
-    required List<int> pending,
-    required CounterAction data,
-    required int playerIndex,
-    required Rng rng,
-    required CounterConfig config,
-  }) => Envelope.finished(state: state, outcome: const []);
+  }) => Envelope.finished(state: state, outcome: outcome);
 }
 
 /// The two-seat roster every test here plays on: one human, one bot.
