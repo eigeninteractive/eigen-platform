@@ -42,6 +42,7 @@ class BrandedGoogleButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 180, minHeight: 48),
             child: Center(
+              widthFactor: 1,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 child: isLoading

@@ -1,3 +1,4 @@
+import 'package:eigen_shell/features/auth/presentation/widgets/branded_google_button.dart';
 import 'package:eigen_shell/features/auth/presentation/widgets/email_sign_in.dart';
 import 'package:app_settings/app_settings.dart';
 import 'package:flutter/foundation.dart';
@@ -432,7 +433,6 @@ class _ThemeSelector extends ConsumerWidget {
                 ),
               ],
               value: currentTheme,
-              label: 'Theme',
               minimumSegmentWidth: 104,
               onChanged: (theme) {
                 ref.read(themeControllerProvider.notifier).setTheme(theme);
@@ -477,16 +477,18 @@ class _UpgradeAccountCard extends ConsumerWidget {
               children: [
                 Icon(Icons.account_circle, color: onContainer),
                 const SizedBox(width: 12),
-                Text(
-                  'Save your progress',
-                  style: textTheme.titleMedium?.copyWith(color: onContainer),
+                Expanded(
+                  child: Text(
+                    'Save your progress',
+                    style: textTheme.titleMedium?.copyWith(color: onContainer),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              "You're playing as a guest. Create an account to keep your games "
-              'and unlock rated games and social features.',
+              'Link your guest account to keep your games and unlock rated '
+              'games and social features.',
               style: textTheme.bodyMedium?.copyWith(color: onContainer),
             ),
             const SizedBox(height: 8),
@@ -497,8 +499,7 @@ class _UpgradeAccountCard extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Guest data is removed after a few days of inactivity. '
-                    'Create an account to keep it for good.',
+                    'Inactive guest accounts may be deleted.',
                     style: textTheme.bodySmall?.copyWith(color: onContainer),
                   ),
                 ),
@@ -510,9 +511,9 @@ class _UpgradeAccountCard extends ConsumerWidget {
               runSpacing: 8,
               children: [
                 if (engine.googleClientId.isNotEmpty)
-                  FilledButton(
-                    onPressed: isLoading ? null : () => _upgrade(context, ref),
-                    child: const Text('Continue with Google'),
+                  BrandedGoogleButton(
+                    isLoading: isLoading,
+                    onPressed: () => _upgrade(context, ref),
                   ),
                 if (engine.emailOtpEnabled)
                   FilledButton(

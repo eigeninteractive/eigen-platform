@@ -28,7 +28,6 @@ class LoginScreen extends ConsumerWidget {
 
     final appName = config.branding.appName;
     final appHost = engine.appHost;
-    final guestOnly = engine.googleClientId.isEmpty && !engine.emailOtpEnabled;
     return Scaffold(
       body: SafeArea(
         child: ConstrainedContentPane(
@@ -57,9 +56,7 @@ class LoginScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 32),
                 if (engine.googleClientId.isNotEmpty)
-                  const Center(
-                    child: SizedBox(width: 180, child: GoogleSignInButton()),
-                  ),
+                  const Center(child: GoogleSignInButton()),
                 if (engine.emailOtpEnabled)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -73,7 +70,7 @@ class LoginScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                PlayAsGuestButton(primary: guestOnly),
+                PlayAsGuestButton(primary: !engine.canRegister),
                 if (appHost != null) ...[
                   const SizedBox(height: 24),
                   Text(

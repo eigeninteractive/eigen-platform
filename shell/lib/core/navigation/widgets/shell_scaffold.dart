@@ -67,14 +67,12 @@ class ShellScaffold extends ConsumerWidget {
     Future<void> signOut() async {
       if (isGuest) {
         final engine = ref.read(appConfigProvider).engine;
-        final canLink =
-            engine.emailOtpEnabled || engine.googleClientId.isNotEmpty;
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Leave your guest account?'),
             content: Text(
-              canLink
+              engine.canRegister
                   ? 'You won’t be able to return to your guest games. Link an account in Settings first to keep them.'
                   : 'You won’t be able to return to your guest games after signing out.',
             ),
