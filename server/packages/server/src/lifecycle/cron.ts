@@ -81,14 +81,19 @@ export const LIFECYCLE_DEFAULTS: Required<LifecycleOptions> = {
 export async function runScheduled(ops: EngineOps, options: LifecycleOptions = {}): Promise<void> {
   const opts: Required<LifecycleOptions> = { ...LIFECYCLE_DEFAULTS, ...definedOnly(options) };
   const now = Date.now();
-  // Isolate the two jobs: a failure in one must not skip the other.
+  // Finish the other maintenance passes before reporting a failed scheduled
+  // invocation. Keep database errors (which can include SQL parameters) out
+  // of the exception sent to the operator.
+  const failed: string[] = [];
+  const record = (task: string) => () => {
+    failed.push(task);
+  };
   const db = orm(ops.d1);
-  await db
-    .batch([db.delete(authRateLimit).where(lt(authRateLimit.lastRequest, now - 86400000)), db.delete(authVerification).where(lt(authVerification.expiresAt, new Date(now))), db.delete(authSession).where(lt(authSession.expiresAt, new Date(now)))])
-    .catch((error) => console.error("cron: authentication cleanup failed", error));
-  await purgeStaleGuests(ops, now, opts).catch((error) => console.error("cron: stale-guest purge failed", error));
-  await reapAbandonedGames(ops, now, opts).catch((error) => console.error("cron: abandoned-game reap failed", error));
-  await reconcileDivergedGames(ops, now, opts).catch((error) => console.error("cron: read-model reconciliation failed", error));
+  await db.batch([db.delete(authRateLimit).where(lt(authRateLimit.lastRequest, now - 86400000)), db.delete(authVerification).where(lt(authVerification.expiresAt, new Date(now))), db.delete(authSession).where(lt(authSession.expiresAt, new Date(now)))]).catch(record("authentication cleanup"));
+  await purgeStaleGuests(ops, now, opts).catch(record("stale-guest purge"));
+  await reapAbandonedGames(ops, now, opts).catch(record("abandoned-game reap"));
+  await reconcileDivergedGames(ops, now, opts).catch(record("read-model reconciliation"));
+  if (failed.length) throw new Error(`Scheduled maintenance failed: ${failed.join(", ")}`);
 }
 
 /** Drop `undefined` values so an override object never masks a default with a

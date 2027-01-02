@@ -32,21 +32,10 @@ async function digest(value: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
-/**
- * Compare a presented token with the configured one without leaking its prefix.
- *
- * Compares SHA-256 digests rather than the secrets. An attacker cannot steer
- * SHA-256 output, so how far two digests agree says nothing about how far the
- * inputs did; the accumulating loop then avoids an early exit as well. Workers
- * has no `timingSafeEqual`, and the codebase's other secret comparison rides
- * `crypto.subtle.verify` for the same reason (see `bot-auth.ts`).
- */
+// Compare fixed-width digests with the Workers runtime primitive.
 async function secretMatches(presented: string, configured: string): Promise<boolean> {
   const [a, b] = await Promise.all([digest(presented), digest(configured)]);
-  if (a.length !== b.length) return false;
-  let difference = 0;
-  for (let index = 0; index < a.length; index++) difference |= (a[index] as number) ^ (b[index] as number);
-  return difference === 0;
+  return crypto.subtle.timingSafeEqual(a, b);
 }
 
 /** The engine's operator group. Mounted by `buildApp` only when configured. */
@@ -54,6 +43,7 @@ export function buildOpsApp(ctx: RouteContext) {
   const ops = new Hono<{ Bindings: Record<string, unknown> }>();
 
   ops.use("*", async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
     const configured = ctx.opsToken(c.env);
     if (configured === null) throw new HttpError(404, "Not found");
     const header = c.req.header("authorization") ?? "";

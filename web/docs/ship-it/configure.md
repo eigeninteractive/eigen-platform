@@ -158,16 +158,19 @@ authenticates with that secret alone — an operator is not a player and holds n
 account — and every route answers `404` while the secret is unset, so a deployment
 that never sets one has nothing to probe.
 
-Two routes, both about one game:
+Operator responses are private and uncached. Keep the token out of client
+builds. Games with commerce enabled can also [inspect overdue work](../build-a-game/monetization.md#recover-missed-purchases-and-changes).
+
+To inspect or repair one game, set `GAME_ID` and use the Worker origin:
 
 ```bash
 # What the Durable Object holds, and what D1 believes, side by side.
 curl -H "Authorization: Bearer $OPS_TOKEN" \
-  https://your-worker/api/ops/games/<gameId>
+  "https://your-worker/api/ops/games/$GAME_ID"
 
 # Rewrite D1's copy from the object, and retry a finish whose apply never landed.
 curl -X POST -H "Authorization: Bearer $OPS_TOKEN" \
-  https://your-worker/api/ops/games/<gameId>/reconcile
+  "https://your-worker/api/ops/games/$GAME_ID/reconcile"
 ```
 
 `reconcile` is idempotent and safe on a healthy game, which matters because the

@@ -69,6 +69,11 @@ The scaffold passes `GameBrand.name` and `GameBrand.primary` to Flutter's
 Eigen theme uses Inter and Space Grotesk. Add ordinary Flutter widgets and
 a theme transformation in `app/lib/main.dart` for a custom look.
 
+The seed generates the Material color scheme for light, dark and both
+high-contrast modes. The shell uses paired container and foreground roles for
+clocks and results. Keep the generated button variants and typography when
+customizing a theme. Test custom colors in all four modes.
+
 ```dart
 final branding = Branding(
   appName: GameBrand.name,

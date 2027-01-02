@@ -24,7 +24,7 @@ the implementation is wrong or the record must be superseded explicitly.
 | [0015](0015-better-auth.md)                      | Accepted | Per-game identity, sessions, guest upgrades and development                |
 
 The machine-readable contract is generated, not hand-written: the HTTP surface as OpenAPI 3.1 (`server/packages/server/openapi.json`) from the Zod schemas in `routes/wire.ts`, and each game's payload schemas as `game-contract.json` from its TypeScript rules.
-[`status.md`](status.md) records delivery status and the next product work.
+See [compatibility](../../web/docs/reference/compatibility.md) for release guarantees and [operations](../operations/releases.md) for publication and recovery.
 
 ## Status meanings
 

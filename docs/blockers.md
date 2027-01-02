@@ -1,8 +1,7 @@
 # Upstream blockers
 
 Limitations that still require a compatibility choice in the platform.
-Reviewed registry versions and lockfile audits on **2027-01-01**.
-See [the dependency review](dependency-review-2026-11-02.md).
+See the package lockfiles and the audit findings below for the affected versions.
 
 ## Android built-in Kotlin and new DSL
 
@@ -70,7 +69,7 @@ References: [SWC native addon carriers](https://github.com/swc-project/swc/blob/
 
 ## Development-tool audit findings
 
-On 2027-01-01, separate `pnpm audit --json` runs reported the following
+On 2027-01-02, separate `pnpm audit --json` runs reported the following
 advisories. Multiple advisories can refer to one package.
 
 | Lockfile | Critical | High | Moderate | Low |

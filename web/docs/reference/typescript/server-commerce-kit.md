@@ -13,7 +13,7 @@ failed with it.
 
 ### ProviderRefusal
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:61](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L61)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:54](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L54)
 
 The provider answered, and what it described is something the engine will
 never accept -- a Play purchase holding several subscriptions at once, say.
@@ -35,7 +35,7 @@ so it must not quote a token.
 new ProviderRefusal(message): ProviderRefusal;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:62](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L62)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L55)
 
 ###### Parameters
 
@@ -55,7 +55,7 @@ Defined in: [server/packages/server/src/commerce/provider-kit.ts:62](https://git
 
 ### ProviderRequestError
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:41](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L41)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:34](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L34)
 
 A provider call that failed, named by provider and status, never by token.
 
@@ -75,7 +75,7 @@ new ProviderRequestError(
 ): ProviderRequestError;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:42](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L42)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:35](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L35)
 
 ###### Parameters
 
@@ -101,7 +101,7 @@ Defined in: [server/packages/server/src/commerce/provider-kit.ts:42](https://git
 readonly provider: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:43](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L43)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:36](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L36)
 
 ##### status
 
@@ -109,7 +109,7 @@ Defined in: [server/packages/server/src/commerce/provider-kit.ts:43](https://git
 readonly status: number;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:44](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L44)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:37](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L37)
 
 ## Functions
 
@@ -119,7 +119,7 @@ Defined in: [server/packages/server/src/commerce/provider-kit.ts:44](https://git
 function basicAuth(id, secret): string;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:84](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L84)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:77](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L77)
 
 Basic authorization header value for a key/secret pair.
 
@@ -165,7 +165,7 @@ HMAC-SHA256 of `message` under `secret`, lowercase hex.
 function providerJson<T>(provider, request): Promise<T>;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:74](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L74)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:67](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L67)
 
 A JSON call to a provider.
 
@@ -197,7 +197,7 @@ useful part first, and an untruncated one is how a token ends up in a log.
 function requireSecret(value, name): string;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:89](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L89)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:82](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L82)
 
 Require a configured secret, naming what is missing rather than failing later.
 
@@ -217,23 +217,19 @@ Require a configured secret, naming what is missing rather than failing later.
 ### timingSafeEqualHex()
 
 ```ts
-function timingSafeEqualHex(a, b): boolean;
+function timingSafeEqualHex(expected, signature): boolean;
 ```
 
-Defined in: [server/packages/server/src/commerce/provider-kit.ts:33](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L33)
+Defined in: [server/packages/server/src/commerce/provider-kit.ts:27](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/provider-kit.ts#L27)
 
-Compare two hex digests without revealing how far they agreed.
-
-Length is compared first and separately: two digests of different lengths
-cannot match anyway, and hashing both sides to a fixed width first means the
-loop below runs over equal-length inputs every time.
+Compare a provider signature with the expected lowercase hex digest.
 
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `a` | `string` |
-| `b` | `string` |
+| `expected` | `string` |
+| `signature` | `string` |
 
 #### Returns
 

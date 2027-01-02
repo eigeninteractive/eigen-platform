@@ -23,18 +23,11 @@ export async function hmacSha256Hex(secret: string, message: string): Promise<st
   return hex(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
 }
 
-/**
- * Compare two hex digests without revealing how far they agreed.
- *
- * Length is compared first and separately: two digests of different lengths
- * cannot match anyway, and hashing both sides to a fixed width first means the
- * loop below runs over equal-length inputs every time.
- */
-export function timingSafeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let difference = 0;
-  for (let index = 0; index < a.length; index++) difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
-  return difference === 0;
+/** Compare a provider signature with the expected lowercase hex digest. */
+export function timingSafeEqualHex(expected: string, signature: string): boolean {
+  const a = encoder.encode(expected);
+  const b = encoder.encode(signature);
+  return a.length === b.length && crypto.subtle.timingSafeEqual(a, b);
 }
 
 /** A provider call that failed, named by provider and status, never by token. */

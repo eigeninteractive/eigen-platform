@@ -181,29 +181,48 @@ fix has to reach live games immediately.
   socket on the target origin. Exercise each enabled provider.
 - Verify your legal pages, account deletion and store configuration before distribution.
 
+### Pilot and recovery
+
+Use an isolated deployment with disposable accounts. Record the Worker
+version, app build, rules versions, storage versions and recovery point.
+
+- **Access.** Test guest upgrade, Google cancellation and account linking,
+  email delivery with every configured sender, sign-out and session restore
+  on an installed build and a mobile browser. Verify that rate limits return
+  `429` and normal use resumes after the cooldown.
+- **Client.** Check the launcher, splash, signed [App Links](./deep-links.md),
+  large text, screen reader navigation and [push consent](./push.md) across
+  restarts. Try a dropped connection during a move. Rejoin, replay and
+  sync a local game after reconnecting.
+- **Purchases.** In each enabled sandbox, interrupt checkout, restore on a
+  second device, miss a refund webhook and check [recovery](../build-a-game/monetization.md#recover-missed-purchases-and-changes).
+  Verify access at expiry and after a duplicate event.
+- **Operations.** Alert on Worker errors, failed scheduled invocations and
+  increasing recovery lag. Daily maintenance finishes independent passes
+  before reporting a failed pass. Inspect logs for individual game failures.
+  Measure CPU, storage growth, reads, writes and connected duration during
+  a representative long game before choosing a replay retention policy.
+
+Rehearse a compatible [Worker rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
+first. Code rollback leaves stored data in place. For a data incident,
+pause affected writes and scheduled processing before choosing recovery
+points. [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
+and [per-game SQLite recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#point-in-time-recovery)
+are independent. Restoring a game replaces that object's state in place.
+Eigen exposes no public restore endpoint.
+
+Compare the [operator view](./configure.md#the-operator-surface-optional)
+with the expected game state before repairing a projection. Check deadlines,
+finish records, ratings, account deletions, sessions and grants against
+their sources before resuming writes. Record any lost moves and time to
+recover. Reconciliation cannot reconstruct a discarded move.
+
 ### What `/health` proves
 
-`GET /health` is public, unauthed and returns `{"status":"ok"}`. It is the thing to
-curl after a deploy, and the endpoint to point an uptime monitor at.
-
-Be clear about what it proves: **the Worker is deployed and routable, nothing
-more.** It performs no I/O by design (no D1 query, no Durable Object wake, no
-config disclosure), which is exactly what makes it safe to leave open. It costs
-one invocation, the same as the 404 any unknown path already returns, so it adds
-no amplification surface and needs no rate limiting. It answers 200 even with a
-garbage `Authorization` header, so a monitor never mistakes an auth problem for
-an outage, and it is served `no-store` so a cached 200 cannot keep reporting
-healthy after the Worker stops being able to serve.
-
-What it therefore does **not** catch is the most common misconfiguration:
-missing authentication settings, which can break sign-in while
-`/health` stays green. Verifying that needs a real authed call, which is why the
-checklist leads with it. A deeper readiness check that pinged D1 and asserted
-config would be both a cost multiplier and a config leak on an unauthed route;
-if you want one, put it behind a secret rather than opening it.
-
-It is deliberately absent from `openapi.json`: it is an operator endpoint, and
-including it would generate a Dart client method no app ever calls.
+`GET /health` returns `{"status":"ok"}` with `no-store`. It confirms routing
+and Worker availability without querying D1 or waking a game object.
+Use it for uptime checks. Verify sign-in, a match read and a move separately
+with a test player. Keep credentials and private game data out of logs.
 
 ## Host story
 
