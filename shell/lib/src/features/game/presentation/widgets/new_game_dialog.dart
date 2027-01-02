@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_shell/src/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_client/runtime.dart';
+import 'package:eigen_client/eigen_client.dart';
 
 import 'package:eigen_shell/src/features/game/presentation/widgets/timing_selector.dart';
 
@@ -33,6 +33,7 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
   String? _creationId;
 
   void _changeSettings(VoidCallback change) {
+    if (!mounted || _isLoading) return;
     _creationId = null;
     setState(change);
   }
@@ -51,7 +52,10 @@ class _NewGameDialogState extends ConsumerState<NewGameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      CreationDialog(busy: _isLoading, child: _dialog(context));
+
+  Widget _dialog(BuildContext context) {
     final form = _setup.build(
       context,
       (next) => _changeSettings(() {

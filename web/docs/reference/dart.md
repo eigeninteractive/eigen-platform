@@ -42,6 +42,11 @@ Use `previewMatch` from the main Flutter import for screenshots and tutorials.
 `lib/src/`, `shell_support.dart` and `runtime.dart` are implementation details
 shared by matching Eigen releases.
 
+For a custom Dart client, set the API origin on Dio and pass it to
+`EigenClient(http: dio)`. Use `client.games` for commands and live sessions
+and `client.commerce` for checkout. The same import provides
+`newGameCreationId()` and `newCheckoutOperationId()` for retryable requests.
+
 ## Offline play
 
 The Dart local unit surfaces through the same package a game already imports;

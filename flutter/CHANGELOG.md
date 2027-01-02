@@ -23,6 +23,9 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 - BREAKING: Remove the internal AppSemanticColors palette from shell\_support. Use the active Material ColorScheme for game status and result colors.
 - BREAKING: Define typed setup on each rules version. Use canSubmit for button state. Submissions now check isValidAction before sending. Import commerce.dart, adapters.dart or testing.dart for specialized APIs.
 
+### Fixed
+- Use visiblePending for action checks and previews in shared fixtures when the acting player cannot see every required seat.
+
 ## [0.23.0] - 2027-01-01
 ### Added
 - Customize light, dark and high contrast themes throughout the app with Branding.themeBuilder.

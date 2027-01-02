@@ -5,6 +5,7 @@
 
 ### Changed
 - BREAKING: Start with a single replica schema. Use a fresh development profile when adopting this build.
+- BREAKING: Pass EigenClient a configured Dio without a separate baseUrl. Use client.games and client.commerce for repositories and the main import for newGameCreationId and newCheckoutOperationId.
 
 ### Fixed
 - Reject conflicting placements within a team before recording an offline result.

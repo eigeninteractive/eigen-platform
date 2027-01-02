@@ -8,7 +8,7 @@ assert on the resulting transitions and per-seat observations.
 
 ### ActionCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:179](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L179)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:180](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L180)
 
 A game-action case: exercises schemas, `applyAction`, and (through
 `expected.observation`) `computeObservation` for the acting seat.
@@ -21,7 +21,7 @@ A game-action case: exercises schemas, `applyAction`, and (through
 action: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:190](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L190)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:193](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L193)
 
 ##### config
 
@@ -29,7 +29,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:190](https://github.co
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L182)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:183](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L183)
 
 ##### expected
 
@@ -42,7 +42,7 @@ expected: ExpectedEnvelope & {
 };
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:191](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L191)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:194](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L194)
 
 ###### Type Declaration
 
@@ -78,7 +78,7 @@ valid: boolean;
 kind: "action";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:180](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L180)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:181](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L181)
 
 ##### name
 
@@ -86,7 +86,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:180](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:181](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L181)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L182)
 
 ##### obs?
 
@@ -94,7 +94,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:181](https://github.co
 obs?: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:185](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L185)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:186](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L186)
 
 Dart-side observation payload; unused here (defaults to `state`).
 
@@ -104,7 +104,7 @@ Dart-side observation payload; unused here (defaults to `state`).
 participantCount?: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L188)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:191](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L191)
 
 ##### pending
 
@@ -112,7 +112,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:188](https://github.co
 pending: number[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:186](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L186)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:187](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L187)
 
 ##### playerIndex
 
@@ -120,7 +120,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:186](https://github.co
 playerIndex: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:187](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L187)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:190](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L190)
 
 ##### rngSeed?
 
@@ -128,7 +128,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:187](https://github.co
 rngSeed?: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:189](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L189)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:192](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L192)
 
 ##### state
 
@@ -136,13 +136,23 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:189](https://github.co
 state: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:183](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L183)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L184)
+
+##### visiblePending?
+
+```ts
+visiblePending?: number[];
+```
+
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:189](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L189)
+
+Required seats visible to the actor before the move. Defaults to pending.
 
 ***
 
 ### BotSeatableCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:223](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L223)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:226](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L226)
 
 A `botSeatable` predicate case.
 
@@ -154,7 +164,7 @@ A `botSeatable` predicate case.
 botConfig: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:227](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L227)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:230](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L230)
 
 ##### expected
 
@@ -162,7 +172,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:227](https://github.co
 expected: boolean;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:228](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L228)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:231](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L231)
 
 ##### gameConfig
 
@@ -170,7 +180,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:228](https://github.co
 gameConfig: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:226](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L226)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:229](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L229)
 
 ##### kind
 
@@ -178,7 +188,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:226](https://github.co
 kind: "botSeatable";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:224](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L224)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:227](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L227)
 
 ##### name
 
@@ -186,7 +196,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:224](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:225](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L225)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:228](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L228)
 
 ***
 
@@ -456,7 +466,7 @@ Destination `game-contract.json` path.
 
 ### ExpectedEnvelope
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:170](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L170)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:171](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L171)
 
 What a case may assert about the envelope a hook (or a whole transcript)
 produced. Every field is optional: a fixture pins what it means to pin.
@@ -471,7 +481,7 @@ asserts the game is ongoing, a list asserts it ended exactly so.
 optional?: number[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L173)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:174](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L174)
 
 ##### outcome?
 
@@ -479,7 +489,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:173](https://github.co
 outcome?: OutcomeEntry[] | null;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:174](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L174)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:175](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L175)
 
 ##### pending?
 
@@ -487,7 +497,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:174](https://github.co
 pending?: number[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L172)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L173)
 
 ##### state?
 
@@ -495,7 +505,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:172](https://github.co
 state?: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:171](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L171)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L172)
 
 ***
 
@@ -715,7 +725,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:186
 
 ### InitialStateCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:233](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L233)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:236](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L236)
 
 The opening transition: what `initialState` returns for one config and
 seat count, drawing from the version-0 stream a `start` commit derives.
@@ -728,7 +738,7 @@ seat count, drawing from the version-0 stream a `start` commit derives.
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:236](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L236)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:239](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L239)
 
 ##### expected
 
@@ -736,7 +746,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:236](https://github.co
 expected: ExpectedEnvelope;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:239](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L239)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:242](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L242)
 
 ##### kind
 
@@ -744,7 +754,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:239](https://github.co
 kind: "initialState";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:234](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L234)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:237](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L237)
 
 ##### name
 
@@ -752,7 +762,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:234](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:235](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L235)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:238](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L238)
 
 ##### playerCount
 
@@ -760,7 +770,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:235](https://github.co
 playerCount: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:237](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L237)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:240](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L240)
 
 ##### rngSeed?
 
@@ -768,13 +778,13 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:237](https://github.co
 rngSeed?: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:238](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L238)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:241](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L241)
 
 ***
 
 ### LifecycleCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:244](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L244)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:247](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L247)
 
 An `applyLifecycle` case: one engine-driven transition (a turn that ran
 out, a resign, a purged account) resolved against a stated position.
@@ -787,7 +797,7 @@ out, a resign, a purged account) resolved against a stated position.
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:247](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L247)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:250](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L250)
 
 ##### expected
 
@@ -795,7 +805,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:247](https://github.co
 expected: ExpectedEnvelope;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:257](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L257)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:260](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L260)
 
 ##### expired?
 
@@ -803,7 +813,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:257](https://github.co
 expired?: number[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:252](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L252)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:255](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L255)
 
 Expired seats for a timeout. Defaults to all outstanding responses.
 
@@ -813,7 +823,7 @@ Expired seats for a timeout. Defaults to all outstanding responses.
 kind: "lifecycle";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:245](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L245)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:248](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L248)
 
 ##### name
 
@@ -821,7 +831,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:245](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:246](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L246)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:249](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L249)
 
 ##### participantCount?
 
@@ -829,7 +839,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:246](https://github.co
 participantCount?: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:255](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L255)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:258](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L258)
 
 ##### pending
 
@@ -837,7 +847,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:255](https://github.co
 pending: number[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:249](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L249)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:252](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L252)
 
 ##### playerIndex?
 
@@ -845,7 +855,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:249](https://github.co
 playerIndex?: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:254](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L254)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:257](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L257)
 
 The forfeiting seat, omitted for timeouts.
 
@@ -855,7 +865,7 @@ The forfeiting seat, omitted for timeouts.
 rngSeed?: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:256](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L256)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:259](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L259)
 
 ##### state
 
@@ -863,7 +873,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:256](https://github.co
 state: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:248](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L248)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:251](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L251)
 
 ##### type
 
@@ -871,7 +881,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:248](https://github.co
 type: "timeout" | "forfeit" | "autoForfeit";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:250](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L250)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:253](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L253)
 
 ***
 
@@ -912,7 +922,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:103
 
 ### PlayerLimitsCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:215](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L215)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:218](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L218)
 
 A `playerLimits` case: the seats one config may be played with.
 
@@ -924,7 +934,7 @@ A `playerLimits` case: the seats one config may be played with.
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:218](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L218)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:221](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L221)
 
 ##### expected
 
@@ -935,7 +945,7 @@ expected: {
 };
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:219](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L219)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:222](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L222)
 
 ###### maxPlayers
 
@@ -955,7 +965,7 @@ minPlayers: number;
 kind: "playerLimits";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:216](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L216)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:219](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L219)
 
 ##### name
 
@@ -963,13 +973,13 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:216](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:217](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L217)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:220](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L220)
 
 ***
 
 ### RatingPoolCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:201](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L201)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:204](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L204)
 
 A `ratingPool` predicate case. Omitted timing fields mean null.
 
@@ -981,7 +991,7 @@ A `ratingPool` predicate case. Omitted timing fields mean null.
 access: GameAccess;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:204](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L204)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:207](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L207)
 
 ##### budgetSeconds?
 
@@ -989,7 +999,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:204](https://github.co
 budgetSeconds?: number | null;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:206](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L206)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:209](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L209)
 
 ##### config
 
@@ -997,7 +1007,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:206](https://github.co
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:210](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L210)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:213](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L213)
 
 ##### expected
 
@@ -1005,7 +1015,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:210](https://github.co
 expected: string | null;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L211)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:214](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L214)
 
 ##### incrementSeconds?
 
@@ -1013,7 +1023,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:211](https://github.co
 incrementSeconds?: number | null;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:207](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L207)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:210](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L210)
 
 ##### kind
 
@@ -1021,7 +1031,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:207](https://github.co
 kind: "ratingPool";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:202](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L202)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:205](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L205)
 
 ##### maxPlayers
 
@@ -1029,7 +1039,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:202](https://github.co
 maxPlayers: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:209](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L209)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:212](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L212)
 
 ##### minPlayers
 
@@ -1037,7 +1047,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:209](https://github.co
 minPlayers: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:208](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L208)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L211)
 
 ##### name
 
@@ -1045,7 +1055,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:208](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:203](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L203)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:206](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L206)
 
 ##### turnSeconds?
 
@@ -1053,7 +1063,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:203](https://github.co
 turnSeconds?: number | null;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:205](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L205)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:208](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L208)
 
 ***
 
@@ -1094,7 +1104,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:52
 
 ### RngCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:285](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L285)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:288](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L288)
 
 Recorded draws from one derived RNG stream. Generated by
 [rngFixtureCase](#rngfixturecase), never hand-written: the values ARE the TypeScript
@@ -1108,7 +1118,7 @@ kernel's, and the Dart port has to reproduce them bit for bit.
 draws: number[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:293](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L293)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:296](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L296)
 
 ##### kind
 
@@ -1116,7 +1126,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:293](https://github.co
 kind: "rng";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:286](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L286)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:289](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L289)
 
 ##### name
 
@@ -1124,7 +1134,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:286](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:287](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L287)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:290](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L290)
 
 ##### seat?
 
@@ -1132,7 +1142,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:287](https://github.co
 seat?: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:292](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L292)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:295](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L295)
 
 Present ⇒ the bot stream for that seat, keyed `"<seed>:bot<seat>"`.
 
@@ -1142,7 +1152,7 @@ Present ⇒ the bot stream for that seat, keyed `"<seed>:bot<seat>"`.
 seed: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:288](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L288)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:291](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L291)
 
 ##### version
 
@@ -1150,7 +1160,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:288](https://github.co
 version: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:290](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L290)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:293](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L293)
 
 The state version the stream belongs to (`deriveRng`'s second arg).
 
@@ -1158,7 +1168,7 @@ The state version the stream belongs to (`deriveRng`'s second arg).
 
 ### RngFixtureCaseOptions
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1080](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1080)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1094](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1094)
 
 What stream to record, and how much of it.
 
@@ -1170,7 +1180,7 @@ What stream to record, and how much of it.
 count: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1090](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1090)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1104](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1104)
 
 How many draws to record (1 to 64).
 
@@ -1180,7 +1190,7 @@ How many draws to record (1 to 64).
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1082](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1082)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1096](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1096)
 
 The case name, used as the test name on both sides.
 
@@ -1190,7 +1200,7 @@ The case name, used as the test name on both sides.
 seat?: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1088](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1088)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1102](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1102)
 
 Record the bot stream for this seat instead of the transition's own.
 
@@ -1200,7 +1210,7 @@ Record the bot stream for this seat instead of the transition's own.
 seed: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1084](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1084)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1098](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1098)
 
 The game's base seed.
 
@@ -1210,7 +1220,7 @@ The game's base seed.
 version: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1086](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1086)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1100](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1100)
 
 The state version whose stream to record.
 
@@ -1384,7 +1394,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:203
 
 ### TimingOptionsCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:296](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L296)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:299](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L299)
 
 #### Properties
 
@@ -1394,7 +1404,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:296](https://github.co
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:299](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L299)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:302](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L302)
 
 ##### expected
 
@@ -1402,7 +1412,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:299](https://github.co
 expected: JsonObject[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:300](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L300)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:303](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L303)
 
 ##### kind
 
@@ -1410,7 +1420,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:300](https://github.co
 kind: "timingOptions";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:297](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L297)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:300](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L300)
 
 ##### name
 
@@ -1418,13 +1428,13 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:297](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:298](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L298)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:301](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L301)
 
 ***
 
 ### TranscriptCase
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:266](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L266)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:269](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L269)
 
 A whole match, replayed through the real kernel from a stated base seed.
 The one case that pins the *engine's* bookkeeping — versions, pending
@@ -1438,7 +1448,7 @@ hand-off, the per-transition RNG streams — rather than a single hook.
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:269](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L269)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:272](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L272)
 
 ##### expected
 
@@ -1449,7 +1459,7 @@ expected: ExpectedEnvelope & {
 };
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:276](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L276)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:279](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L279)
 
 ###### Type Declaration
 
@@ -1471,7 +1481,7 @@ version: number;
 kind: "transcript";
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:267](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L267)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:270](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L270)
 
 ##### name
 
@@ -1479,7 +1489,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:267](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:268](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L268)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:271](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L271)
 
 ##### playerCount
 
@@ -1487,7 +1497,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:268](https://github.co
 playerCount: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:270](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L270)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:273](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L273)
 
 ##### seed
 
@@ -1495,7 +1505,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:270](https://github.co
 seed: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:272](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L272)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:275](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L275)
 
 The game's base RNG seed: every transition's stream derives from it.
 
@@ -1505,7 +1515,7 @@ The game's base RNG seed: every transition's stream derives from it.
 steps?: JsonObject[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:275](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L275)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:278](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L278)
 
 Optional recorded positions, including the opening frame.
 
@@ -1515,13 +1525,13 @@ Optional recorded positions, including the opening frame.
 transitions: TranscriptTransition[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:273](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L273)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:276](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L276)
 
 ***
 
 ### TranscriptOptions
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:953](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L953)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:967](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L967)
 
 Author short reproducible matches in TypeScript. A bot instruction calls
 its brain once during recording, including for the human seat (0).
@@ -1535,7 +1545,7 @@ Replay always commits the concrete move with the original seat identity.
 config: JsonObject;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:956](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L956)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:970](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L970)
 
 ##### name
 
@@ -1543,7 +1553,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:956](https://github.co
 name: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:954](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L954)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:968](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L968)
 
 ##### playerCount
 
@@ -1551,7 +1561,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:954](https://github.co
 playerCount: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:957](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L957)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:971](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L971)
 
 ##### seed
 
@@ -1559,7 +1569,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:957](https://github.co
 seed: string;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:955](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L955)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:969](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L969)
 
 ##### transitions
 
@@ -1574,13 +1584,13 @@ transitions: (
 })[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:958](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L958)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:972](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L972)
 
 ***
 
 ### TwinFixtureFile
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:161](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L161)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:162](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L162)
 
 One fixture file: cases targeting one `schemaVersion` unit.
 
@@ -1592,7 +1602,7 @@ One fixture file: cases targeting one `schemaVersion` unit.
 cases: TwinFixtureCase[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:163](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L163)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:164](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L164)
 
 ##### schemaVersion
 
@@ -1600,7 +1610,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:163](https://github.co
 schemaVersion: number;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:162](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L162)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:163](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L163)
 
 ## Type Aliases
 
@@ -1805,7 +1815,7 @@ type TranscriptTransition =
 };
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:261](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L261)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:264](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L264)
 
 One transition of a [TranscriptCase](#transcriptcase): a seat's move, or a resign.
 
@@ -1826,7 +1836,7 @@ type TwinFixtureCase =
   | RngCase;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:303](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L303)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:306](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L306)
 
 ## Variables
 
@@ -1951,7 +1961,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:335
 function deepEquals(a, b): boolean;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1179](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1179)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1193](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1193)
 
 Structural JSON equality. Object keys with `undefined` values count as
 absent (matching how schema libraries model optional fields); array order
@@ -2055,7 +2065,7 @@ function evaluateTwinCase(
 ): string[];
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:630](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L630)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:634](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L634)
 
 Run one fixture case against a rules unit, returning failure descriptions
 (empty ⇒ the case passes). Pure; the file-reading test registrar is
@@ -2152,7 +2162,7 @@ Type guard: did `commit()` refuse the intent?
 function parseTwinFixtureFile(path, json): TwinFixtureFile;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:580](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L580)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:584](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L584)
 
 Validate one fixture file's parsed JSON, or throw naming the offending
 file, case, and field. Exported so a repo can lint its fixtures without
@@ -2227,7 +2237,7 @@ never expose it: the whole randomness of the game is derivable from it).
 function rngFixtureCase(options): RngCase;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1094](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1094)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1108)
 
 Record one derived stream from the real kernel as a fixture case.
 
@@ -2253,7 +2263,7 @@ function transcriptFixtureCase(
 ): TranscriptCase;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:961](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L961)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:975](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L975)
 
 #### Parameters
 
@@ -2275,7 +2285,7 @@ Defined in: [server/packages/testkit/src/twin-fixtures.ts:961](https://github.co
 function twinFixtureTests(gameModule, fixturesRoot): void;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:664](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L664)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:668](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L668)
 
 Register one vitest test per fixture case found under `fixturesRoot`
 (layout: `<root>/v<N>/*.json`). Call at the top level of a test module
@@ -2300,7 +2310,7 @@ running in a Node environment.
 function writeTwinFixture(path, cases): void;
 ```
 
-Defined in: [server/packages/testkit/src/twin-fixtures.ts:1131](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1131)
+Defined in: [server/packages/testkit/src/twin-fixtures.ts:1145](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/testkit/src/twin-fixtures.ts#L1145)
 
 Write a fixture file of generated or hand-authored cases.
 

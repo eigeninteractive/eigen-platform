@@ -449,35 +449,20 @@ final class IsLocalGameFamily extends $Family
   String toString() => r'isLocalGameProvider';
 }
 
-/// Whether this build can play any game on the device at all: the local arm of
-/// the solo picker's availability.
-///
-/// False where the device keeps nothing across a restart, which only a browser
-/// with no storage at all reports: a game played there would be lost with the
-/// page. Storage that has not answered yet is not that, so the picker is
-/// offered while it resolves rather than flickering.
+/// Whether the player can open local setup. A different variant may allow
+/// untimed play or a bot that the default configuration excludes.
 
 @ProviderFor(localPlayAvailable)
 final localPlayAvailableProvider = LocalPlayAvailableProvider._();
 
-/// Whether this build can play any game on the device at all: the local arm of
-/// the solo picker's availability.
-///
-/// False where the device keeps nothing across a restart, which only a browser
-/// with no storage at all reports: a game played there would be lost with the
-/// page. Storage that has not answered yet is not that, so the picker is
-/// offered while it resolves rather than flickering.
+/// Whether the player can open local setup. A different variant may allow
+/// untimed play or a bot that the default configuration excludes.
 
 final class LocalPlayAvailableProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// Whether this build can play any game on the device at all: the local arm of
-  /// the solo picker's availability.
-  ///
-  /// False where the device keeps nothing across a restart, which only a browser
-  /// with no storage at all reports: a game played there would be lost with the
-  /// page. Storage that has not answered yet is not that, so the picker is
-  /// offered while it resolves rather than flickering.
+  /// Whether the player can open local setup. A different variant may allow
+  /// untimed play or a bot that the default configuration excludes.
   LocalPlayAvailableProvider._()
     : super(
         from: null,
@@ -512,7 +497,7 @@ final class LocalPlayAvailableProvider
 }
 
 String _$localPlayAvailableHash() =>
-    r'3f327081b365aa2406dc8bf0e998055329ee881c';
+    r'd2423940697b02641def3bd31759c2c9598476a2';
 
 /// Creates and starts a game on the device, and answers with its id.
 ///

@@ -71,6 +71,13 @@ const load = (kase: JsonObject): TwinFixtureCase => {
 const evaluate = (kase: JsonObject): string[] => evaluateTwinCase(rules, load(kase), 1);
 
 describe("fixture validation", () => {
+  it("checks the acting seat's visible pending list even when omitted", () => {
+    const masked = { ...rules, computeObservation: ({ state }: ComputeObservationArgs) => ({ data: state, pendingPlayers: [0] }) };
+    const move = { kind: "action", name: "hidden", config: { target: 3 }, state: { count: 0, roll: 1 }, pending: [0, 1], playerIndex: 0, action: { amount: 1 }, expected: { valid: true } };
+    expect(evaluateTwinCase(masked, load(move), 1)).toEqual([expect.stringContaining("visiblePending mismatch")]);
+    expect(evaluateTwinCase(masked, load({ ...move, visiblePending: [0] }), 1)).toEqual([]);
+  });
+
   it("names every kind it accepts", () => {
     expect(() => load({ kind: "transcripts", name: "typo" })).toThrow(/expected one of action \| playerLimits \| timingOptions \| ratingPool \| botSeatable \| initialState \| lifecycle \| transcript \| rng/);
   });

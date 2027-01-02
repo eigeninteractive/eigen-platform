@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eigen_shell/src/core/navigation/game_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_client/runtime.dart';
+import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_shell/src/features/game/presentation/widgets/timing_selector.dart';
 import 'package:eigen_shell/src/features/store/providers/store_providers.dart';
 import 'package:eigen_shell/src/shared/widgets/refusal_snack_bar.dart';
@@ -49,6 +49,7 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   String? _creationId;
 
   void _changeSettings(VoidCallback change) {
+    if (!mounted || _creating) return;
     _creationId = null;
     setState(change);
   }
@@ -68,11 +69,8 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
     );
   }
 
-  /// The timing mode to open the picker in, chosen from the (warm) bot catalog so
-  /// the picker never opens in a mode with no opponents: the first untimed mode
-  /// when this build can run a bot itself, else the first timed mode when a
-  /// server bot is usable, else `null` (TimingSelector falls back to the first
-  /// declared mode).
+  /// Prefer a playable local mode, then a server mode. If neither works yet,
+  /// start with the first mode so the player can change the variant.
   String? _bestTimingKey(GameModule module) {
     String? untimedKey;
     String? timedKey;
@@ -87,7 +85,11 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
     final bots = ref.read(availableBotsProvider).value;
     if (bots == null) return untimedKey;
 
-    if (_usableBots(bots, module, timed: false).isNotEmpty) return untimedKey;
+    if (untimedKey != null &&
+        ref.read(localPlayAvailableProvider) &&
+        _usableBots(bots, module, timed: false).isNotEmpty) {
+      return untimedKey;
+    }
     if (_usableBots(bots, module, timed: true).isNotEmpty) return timedKey;
     return null;
   }
@@ -141,7 +143,10 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      CreationDialog(busy: _creating, child: _dialog(context));
+
+  Widget _dialog(BuildContext context) {
     final module = ref.watch(currentGameModuleProvider);
     final form = _setup.build(
       context,
@@ -166,8 +171,14 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
     };
     final opponents = _totalPlayers - 1;
     final needsConnection = timed && ref.watch(isOfflineProvider);
+    final needsStorage =
+        !timed && !ref.watch(localPlayAvailableProvider) && usable.isNotEmpty;
     final canPlay =
-        !needsConnection && !_creating && usable.isNotEmpty && opponents >= 1;
+        !needsConnection &&
+        !needsStorage &&
+        !_creating &&
+        usable.isNotEmpty &&
+        opponents >= 1;
     // Marked only where the server seats the bot, the one place a tier is
     // charged. An untimed game is played on the device and is not priced.
     final access = timed ? knownAccess(ref) : null;
@@ -211,8 +222,10 @@ class _PlayVsBotDialogState extends ConsumerState<PlayVsBotDialog> {
                 // they update instantly as the config changes (no refetch).
                 if (needsConnection)
                   const Text('Timed games need a connection.')
+                else if (needsStorage)
+                  const Text('Untimed games need persistent storage.')
                 else if (usable.isEmpty)
-                  const Text('No AI opponents are available for this game yet.')
+                  const Text('No bots support these settings.')
                 else
                   Column(
                     mainAxisSize: MainAxisSize.min,

@@ -183,61 +183,36 @@ Stream<GameSession> localGameSessions(LocalGameEngine engine) {
 
 // ── Bots a local game can seat ───────────────────────────────────────────────
 
-/// Bots this build can run on the device for a game using [config].
-///
-/// Three conditions, all of which the server also enforces at import, so this
-/// only avoids offering an opponent that would be refused: the registry row
-/// must not be an externally hosted bot, this build's local unit must ship a
-/// brain under its username, and the game's own `botSeatable` rule must accept
-/// the pairing.
-///
-/// Deliberately not a fourth condition: a `bot.use` tier. A local game is
-/// outside commerce on the server too, so filtering here would hide an
-/// opponent the import would have accepted — and it would make the client an
-/// access decider, which it never is. A brain in this bundle runs with no
-/// network; a deployment that wants a bot to stay paid keeps its brain out of
-/// the local unit.
+bool _canRunLocally(Bot bot, GameModule module) =>
+    bot.type != BotType.external_ &&
+    bot.supportsGameSchema(module.latestSchemaVersion) &&
+    (module.latestRules.local?.hasBotAction(bot.username) ?? false);
+
+/// Local opponents eligible for the chosen configuration. The server checks
+/// the same pairing when importing the game.
 List<Bot> usableLocalBots(
   List<Bot> bots,
   GameModule module, {
   required Object? config,
-}) {
-  final rules = module.latestRules;
-  final local = rules.local;
-  if (local == null) return const [];
-  return [
-    for (final bot in bots)
-      if (bot.type != BotType.external_ &&
-          bot.supportsGameSchema(module.latestSchemaVersion) &&
-          local.hasBotAction(bot.username) &&
-          rules.botSeatable((
-            gameConfig: config,
-            botConfig: (bot.config as Map).cast<String, dynamic>(),
-          )))
-        bot,
-  ];
-}
+}) => [
+  for (final bot in bots)
+    if (_canRunLocally(bot, module) &&
+        module.latestRules.botSeatable((
+          gameConfig: config,
+          botConfig: (bot.config as Map).cast<String, dynamic>(),
+        )))
+      bot,
+];
 
-/// Whether this build can play any game on the device at all: the local arm of
-/// the solo picker's availability.
-///
-/// False where the device keeps nothing across a restart, which only a browser
-/// with no storage at all reports: a game played there would be lost with the
-/// page. Storage that has not answered yet is not that, so the picker is
-/// offered while it resolves rather than flickering.
+/// Whether the player can open local setup. A different variant may allow
+/// untimed play or a bot that the default configuration excludes.
 @riverpod
 bool localPlayAvailable(Ref ref) {
-  if (ref.watch(replicaStorageProvider).value == ReplicaStorage.ephemeral) {
-    return false;
-  }
+  final storage = ref.watch(replicaStorageProvider).value;
+  if (storage != null && storage != ReplicaStorage.persistent) return false;
   final module = ref.watch(currentGameModuleProvider);
-  final rules = module.latestRules;
-  if (rules.local == null) return false;
-  final config = rules.defaultConfig;
-  if (!rules.timingOptions(config).values.any((mode) => mode is UntimedConfig))
-    return false;
   final bots = ref.watch(availableBotsProvider).value ?? const [];
-  return usableLocalBots(bots, module, config: config).isNotEmpty;
+  return bots.any((bot) => _canRunLocally(bot, module));
 }
 
 /// Creates and starts a game on the device, and answers with its id.

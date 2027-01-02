@@ -6,7 +6,6 @@ library;
 export 'eigen_client.dart';
 export 'src/api/engine_call.dart';
 export 'src/api/game_socket.dart';
-export 'src/domain/operation_identity.dart';
 export 'src/local/bot_runner.dart';
 export 'src/local/json_equals.dart';
 export 'src/local/local_game.dart';

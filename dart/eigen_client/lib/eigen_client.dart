@@ -67,6 +67,7 @@ export 'src/domain/game_player.dart';
 export 'src/domain/game_session.dart';
 export 'src/domain/game_transition.dart';
 export 'src/domain/my_seat.dart';
+export 'src/domain/operation_identity.dart';
 export 'src/domain/players_context.dart';
 export 'src/domain/timing_context.dart';
 export 'src/local/local_rules.dart';

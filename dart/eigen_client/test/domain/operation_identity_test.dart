@@ -1,5 +1,5 @@
 import 'package:checks/checks.dart';
-import 'package:eigen_client/runtime.dart';
+import 'package:eigen_client/eigen_client.dart';
 import 'package:test/test.dart';
 
 final _uuidV4 = RegExp(

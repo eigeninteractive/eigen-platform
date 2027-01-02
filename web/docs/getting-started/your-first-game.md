@@ -170,6 +170,7 @@ The Worker and Flutter tests use the same `fixtures/v1/rps.json`.
 	},
 	"obs": { "round": 1, "wins": [0, 0], "lastRound": null, "yourMove": null },
 	"pending": [0, 1],
+	"visiblePending": [0],
 	"playerIndex": 0,
 	"action": { "move": "rock" },
 	"expected": {

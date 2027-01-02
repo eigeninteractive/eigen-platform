@@ -55,8 +55,10 @@ Widget buildCreationConfig(BuildContext context, RpsV1Config config,
 );
 ```
 
-Share the same form between solo and multiplayer games. Eigen serializes
-the config for creation. Existing games still use their own version’s codec.
+Solo and multiplayer use the same form. Players can open solo setup even
+if the default variant excludes an available bot. Eigen checks timing and bot
+eligibility for the selected settings and locks the form during creation.
+Existing games still use their own version’s codec.
 
 ## Timing choices
 

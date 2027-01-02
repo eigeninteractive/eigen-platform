@@ -107,7 +107,5 @@ ServerClock serverClock(Ref ref) => ServerClock();
 /// on [engineDioProvider]. The client package owns generated HTTP resources,
 /// repositories, socket-ticket exchange, and live-session coordination.
 @Riverpod(keepAlive: true)
-EigenClient engineClient(Ref ref) => EigenClient(
-  http: ref.watch(engineDioProvider),
-  baseUrl: ref.watch(appConfigProvider).engine.apiBaseUrl,
-);
+EigenClient engineClient(Ref ref) =>
+    EigenClient(http: ref.watch(engineDioProvider));

@@ -199,6 +199,20 @@ void main() {
       check(suite.cases.single).isA<ActionCase>();
     });
 
+    test('visible pending seats replace the full list for client checks', () {
+      final suite = parseTwinFixtureSuite(
+        'f.json',
+        file(const {
+          'pending': [0, 1],
+          'visiblePending': [],
+          'expected': {'valid': false},
+        }),
+      );
+      final action = suite.cases.single as ActionCase;
+      check(action.pending).deepEquals([0, 1]);
+      check(runTwinFixtureCase(rules, action)).isEmpty;
+    });
+
     test('only hidden illegality can differ from the server result', () {
       final suite = parseTwinFixtureSuite(
         'f.json',

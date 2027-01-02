@@ -106,7 +106,7 @@ _build({ReplicaDatabase? database, SyncLock? lock}) {
   final server = _SyncServer();
   final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
     ..httpClientAdapter = server;
-  final client = EigenClient(http: dio, baseUrl: 'https://example.test');
+  final client = EigenClient(http: dio);
   final db = database ?? memoryReplica();
   // Every reading is a second later than the last, as a real clock would be
   // across the awaits between them.

@@ -131,7 +131,7 @@ final class CommerceRepositoryProvider
 }
 
 String _$commerceRepositoryHash() =>
-    r'e231d2c5d2639b3cd6691063baab09529e0ce460';
+    r'cc9e11d81b526ba2e0caf0a856f28e595e15f099';
 
 /// Provider-neutral coordinator joining storefront updates to server
 /// verification.

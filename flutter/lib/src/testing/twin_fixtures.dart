@@ -93,6 +93,7 @@ final class ActionCase extends TwinFixtureCase {
     required this.obs,
     required this.action,
     required this.pending,
+    List<int>? visiblePending,
     required this.playerIndex,
     required this.expectedValid,
     this.expectedClientValid,
@@ -104,7 +105,7 @@ final class ActionCase extends TwinFixtureCase {
     this.expected = const ExpectedEnvelope(),
     this.participantCount = 2,
     this.rngSeed = _defaultRngSeed,
-  });
+  }) : visiblePending = visiblePending ?? pending;
 
   final Map<String, dynamic> config;
 
@@ -118,6 +119,9 @@ final class ActionCase extends TwinFixtureCase {
 
   final Map<String, dynamic> action;
   final List<int> pending;
+
+  /// Required seats shown to the acting player before this move.
+  final List<int> visiblePending;
   final int playerIndex;
   final bool expectedValid;
 
@@ -296,6 +300,11 @@ ActionCase _parseActionCase(String where, Map<String, dynamic> map) {
     obs: _optional('$where.obs', map['obs'], _object) ?? state,
     action: _object('$where.action', map['action']),
     pending: _intList('$where.pending', map['pending']),
+    visiblePending: _optional(
+      '$where.visiblePending',
+      map['visiblePending'],
+      _intList,
+    ),
     playerIndex: _int('$where.playerIndex', map['playerIndex']),
     expectedValid: valid,
     expectedClientValid: clientValid,
@@ -1049,7 +1058,7 @@ List<String> _runActionCase(
 
   final valid = rules.isValidAction(
     obs: obs,
-    pending: c.pending,
+    pending: c.visiblePending,
     data: action,
     playerIndex: c.playerIndex,
     config: config,
@@ -1162,7 +1171,7 @@ void _checkPreview(
 ) {
   final preview = rules.previewAction(
     obs: obs,
-    pending: c.pending,
+    pending: c.visiblePending,
     data: action,
     playerIndex: c.playerIndex,
     config: config,

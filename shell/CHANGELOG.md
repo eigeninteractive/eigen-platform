@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - Continue startup if an optional adapter fails. Label bot seats correctly in multiplayer solo games.
 - Confirm guest sign-out, use Material color pairs for clocks and results, and emphasize the primary action on sign-in and Home.
+- Allow solo setup when bots require a different variant and keep creation settings fixed while submitting.
 
 ## [0.12.1] - 2027-01-01
 ### Fixed

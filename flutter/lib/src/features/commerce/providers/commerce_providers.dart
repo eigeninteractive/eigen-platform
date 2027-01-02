@@ -23,7 +23,7 @@ List<Storefront> storefronts(Ref ref) => const [];
 /// Pure-Dart access to the Worker's commerce API.
 @Riverpod(keepAlive: true)
 CommerceRepository commerceRepository(Ref ref) =>
-    CommerceRepository(ref.watch(engineDioProvider));
+    ref.watch(engineClientProvider).commerce;
 
 /// Provider-neutral coordinator joining storefront updates to server
 /// verification.

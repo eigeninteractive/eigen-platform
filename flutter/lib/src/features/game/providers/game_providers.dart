@@ -53,38 +53,17 @@ Future<Map<String, Bot>> botCatalogById(Ref ref) async {
   return {for (final bot in bots) bot.id: bot};
 }
 
-/// Whether the solo-play entry should be offered for this deployment.
-///
-/// Solo play has two arms, and either one is enough to open the picker:
-///
-/// 1. **Server-seated.** A bot this build's rules can play, in a *timed* mode.
-///    Dispatch is single-attempt, so if a bot's turn is never delivered the only
-///    thing that resolves the game is the turn deadline firing the server's
-///    alarm. Untimed would mean no deadline, no alarm, and a game wedged
-///    forever, which is why the server refuses it on the seating path.
-/// 2. **On the device.** An untimed mode whose bots this build runs itself. No
-///    dispatch can fail here, so no deadline is needed, which is exactly why the
-///    two arms partition by timing. See [localPlayAvailable].
-///
-/// Both conditions are enforced server-side as well; this only avoids offering
-/// an entry that would open a dead-end picker.
-///
-/// Guests are deliberately *not* gated out: solo-vs-bot is a guest's first-run
-/// experience, and the server accepts it - the game simply comes out unrated,
-/// since rating requires a registered account.
+/// Home checks deployment capabilities. Only the picker knows the selected
+/// configuration, which can change both timing and bot eligibility.
 @riverpod
 bool soloPlayAvailable(Ref ref) {
   final module = ref.watch(currentGameModuleProvider);
   final bots = ref.watch(availableBotsProvider).value ?? const [];
-
-  final hasTimedMode = module.latestRules
-      .timingOptions(module.latestRules.defaultConfig)
-      .values
-      .any((config) => config is! UntimedConfig);
-  final hasServerBot = bots.any(
-    (bot) => bot.supportsGameSchema(module.latestSchemaVersion),
-  );
-  return (hasTimedMode && hasServerBot) ||
+  return bots.any(
+        (bot) =>
+            bot.type != BotType.local &&
+            bot.supportsGameSchema(module.latestSchemaVersion),
+      ) ||
       ref.watch(localPlayAvailableProvider);
 }
 

@@ -261,7 +261,7 @@ Future<void> _commit(LocalGameStorage storage, LocalGame game) async {
   return (
     sync: LocalGameSync(
       storage: storage,
-      games: EigenClient(http: dio, baseUrl: 'https://example.test').games,
+      games: EigenClient(http: dio).games,
       userId: 'user-a',
     ),
     storage: storage,

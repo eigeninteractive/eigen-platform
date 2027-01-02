@@ -29,6 +29,41 @@ class _LocalRules extends LocalSampleRules {
   };
 }
 
+class _Practice extends SampleConfig {
+  const _Practice();
+}
+
+class _VariantRules extends LocalSampleRules {
+  const _VariantRules();
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) =>
+      config is _Practice
+      ? super.timingOptions(config)
+      : const {'Rapid': PerActionConfig(maxSeconds: 60)};
+
+  @override
+  bool botSeatable(BotSeatableArgs<SampleConfig> args) =>
+      args.gameConfig is _Practice;
+
+  @override
+  Widget buildCreationConfig(
+    BuildContext context,
+    SampleConfig config,
+    ValueChanged<SampleConfig> onChanged,
+  ) => TextButton(
+    onPressed: () => onChanged(const _Practice()),
+    child: const Text('Practice'),
+  );
+}
+
+class _VariantModule extends SampleModule {
+  const _VariantModule();
+
+  @override
+  Map<int, GameRules> get versions => const {1: _VariantRules()};
+}
+
 class _FourSeats extends _SchemaTwoModule {
   const _FourSeats();
 
@@ -140,8 +175,6 @@ void main() {
           ],
         );
 
-        // A stream provider only runs while something listens to it.
-        container.listen(availableBotsProvider, (_, _) {});
         // A stream provider only runs while something listens to it.
         container.listen(availableBotsProvider, (_, _) {});
         await container.read(availableBotsProvider.future);
@@ -284,6 +317,40 @@ void main() {
   );
 
   group('offline play', () {
+    testWidgets(
+      'solo setup can switch from a timed default to local practice',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ...replicaTestOverrides(),
+              currentGameModuleProvider.overrideWithValue(
+                const _VariantModule(),
+              ),
+              isOfflineProvider.overrideWithValue(true),
+              availableBotsProvider.overrideWith(
+                (ref) =>
+                    Stream.value([_bot('sample-bot', 1, type: BotType.local)]),
+              ),
+            ],
+            child: const MaterialApp(home: Scaffold(body: PlayVsBotDialog())),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(PlayVsBotDialog)),
+        );
+        expect(container.read(localPlayAvailableProvider), isTrue);
+        expect(container.read(soloPlayAvailableProvider), isTrue);
+        FilledButton play() =>
+            tester.widget(find.widgetWithText(FilledButton, 'Play'));
+        expect(play().onPressed, isNull);
+        await tester.tap(find.text('Practice'));
+        await tester.pumpAndSettle();
+        expect(play().onPressed, isNotNull);
+      },
+    );
+
     test(
       'is available when an untimed mode has a bot this build can run',
       () async {
@@ -296,8 +363,6 @@ void main() {
             ),
           ],
         );
-        // A stream provider only runs while something listens to it.
-        container.listen(availableBotsProvider, (_, _) {});
         // A stream provider only runs while something listens to it.
         container.listen(availableBotsProvider, (_, _) {});
         await container.read(availableBotsProvider.future);

@@ -39,6 +39,7 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 				"yourMove": null
 			},
 			"pending": [0, 1],
+			"visiblePending": [0],
 			"playerIndex": 0,
 			"action": { "move": "rock" },
 			"expected": {
@@ -88,9 +89,15 @@ A `timingOptions` case takes `config` and an `expected` array of Worker
 timing bands in order. Both runners compare modes and bounds. Flutter labels
 and preset buttons can vary independently.
 
-### `obs` is the field hidden-information games need
+### The acting player’s view
 
-It defaults to `state`, which is correct only for a perfect-information game
+Keep the full `pending` list for the server and offline rules. When a game
+hides who still owes a move, set `visiblePending` to the seats the actor can
+see, including `[]` if none. It defaults to `pending`. TypeScript checks this
+list against the pre-move projection. Dart uses it for both `isValidAction`
+and `previewAction`.
+
+`obs` defaults to `state`, which is correct only for a perfect-information game
 where the two coincide. **A game with fog must set it explicitly**, or else
 the Dart runner hands your codec a payload `computeObservation` would never
 produce, and the failure looks like a codec bug rather than a missing field.

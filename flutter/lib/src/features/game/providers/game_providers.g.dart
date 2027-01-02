@@ -219,71 +219,20 @@ final class BotCatalogByIdProvider
 
 String _$botCatalogByIdHash() => r'2b2144eb85fffe5224794b1078a7d6e8476cd860';
 
-/// Whether the solo-play entry should be offered for this deployment.
-///
-/// Solo play has two arms, and either one is enough to open the picker:
-///
-/// 1. **Server-seated.** A bot this build's rules can play, in a *timed* mode.
-///    Dispatch is single-attempt, so if a bot's turn is never delivered the only
-///    thing that resolves the game is the turn deadline firing the server's
-///    alarm. Untimed would mean no deadline, no alarm, and a game wedged
-///    forever, which is why the server refuses it on the seating path.
-/// 2. **On the device.** An untimed mode whose bots this build runs itself. No
-///    dispatch can fail here, so no deadline is needed, which is exactly why the
-///    two arms partition by timing. See [localPlayAvailable].
-///
-/// Both conditions are enforced server-side as well; this only avoids offering
-/// an entry that would open a dead-end picker.
-///
-/// Guests are deliberately *not* gated out: solo-vs-bot is a guest's first-run
-/// experience, and the server accepts it - the game simply comes out unrated,
-/// since rating requires a registered account.
+/// Home checks deployment capabilities. Only the picker knows the selected
+/// configuration, which can change both timing and bot eligibility.
 
 @ProviderFor(soloPlayAvailable)
 final soloPlayAvailableProvider = SoloPlayAvailableProvider._();
 
-/// Whether the solo-play entry should be offered for this deployment.
-///
-/// Solo play has two arms, and either one is enough to open the picker:
-///
-/// 1. **Server-seated.** A bot this build's rules can play, in a *timed* mode.
-///    Dispatch is single-attempt, so if a bot's turn is never delivered the only
-///    thing that resolves the game is the turn deadline firing the server's
-///    alarm. Untimed would mean no deadline, no alarm, and a game wedged
-///    forever, which is why the server refuses it on the seating path.
-/// 2. **On the device.** An untimed mode whose bots this build runs itself. No
-///    dispatch can fail here, so no deadline is needed, which is exactly why the
-///    two arms partition by timing. See [localPlayAvailable].
-///
-/// Both conditions are enforced server-side as well; this only avoids offering
-/// an entry that would open a dead-end picker.
-///
-/// Guests are deliberately *not* gated out: solo-vs-bot is a guest's first-run
-/// experience, and the server accepts it - the game simply comes out unrated,
-/// since rating requires a registered account.
+/// Home checks deployment capabilities. Only the picker knows the selected
+/// configuration, which can change both timing and bot eligibility.
 
 final class SoloPlayAvailableProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// Whether the solo-play entry should be offered for this deployment.
-  ///
-  /// Solo play has two arms, and either one is enough to open the picker:
-  ///
-  /// 1. **Server-seated.** A bot this build's rules can play, in a *timed* mode.
-  ///    Dispatch is single-attempt, so if a bot's turn is never delivered the only
-  ///    thing that resolves the game is the turn deadline firing the server's
-  ///    alarm. Untimed would mean no deadline, no alarm, and a game wedged
-  ///    forever, which is why the server refuses it on the seating path.
-  /// 2. **On the device.** An untimed mode whose bots this build runs itself. No
-  ///    dispatch can fail here, so no deadline is needed, which is exactly why the
-  ///    two arms partition by timing. See [localPlayAvailable].
-  ///
-  /// Both conditions are enforced server-side as well; this only avoids offering
-  /// an entry that would open a dead-end picker.
-  ///
-  /// Guests are deliberately *not* gated out: solo-vs-bot is a guest's first-run
-  /// experience, and the server accepts it - the game simply comes out unrated,
-  /// since rating requires a registered account.
+  /// Home checks deployment capabilities. Only the picker knows the selected
+  /// configuration, which can change both timing and bot eligibility.
   SoloPlayAvailableProvider._()
     : super(
         from: null,
@@ -317,7 +266,7 @@ final class SoloPlayAvailableProvider
   }
 }
 
-String _$soloPlayAvailableHash() => r'1c08316f5b5e7321d228b0b8282f26d170a74b05';
+String _$soloPlayAvailableHash() => r'eb56fcf38827fb470c5c50303995702e80cf62a5';
 
 /// The caller's games still in play, "your turn" first then most recently
 /// changed.

@@ -22,3 +22,21 @@ final class GameSetup<C> {
         (next) => onChanged(GameSetup(rules, next)),
       );
 }
+
+/// Keep the submitted settings and retry identity together until the request
+/// settles. Custom controls can receive keyboard as well as pointer input.
+class CreationDialog extends StatelessWidget {
+  const CreationDialog({super.key, required this.busy, required this.child});
+
+  final bool busy;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopScope<void>(
+    canPop: !busy,
+    child: ExcludeFocus(
+      excluding: busy,
+      child: AbsorbPointer(absorbing: busy, child: child),
+    ),
+  );
+}

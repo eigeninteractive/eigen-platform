@@ -25,6 +25,7 @@
  *       "state": { ... },            // TS: applyAction input
  *       "obs": { ... },              // Dart-only; defaults to `state`
  *       "pending": [0],
+ *       "visiblePending": [0],      // optional, actor projection, defaults to pending
  *       "playerIndex": 0,
  *       "participantCount": 2,       // optional, default 2
  *       "rngSeed": "any string",     // optional, default "twin-fixtures"
@@ -184,6 +185,8 @@ export interface ActionCase {
   /** Dart-side observation payload; unused here (defaults to `state`). */
   obs?: JsonObject;
   pending: number[];
+  /** Required seats visible to the actor before the move. Defaults to pending. */
+  visiblePending?: number[];
   playerIndex: number;
   participantCount?: number;
   rngSeed?: string;
@@ -407,6 +410,7 @@ function parseActionCase(where: string, raw: JsonObject): ActionCase {
     state: asObject(`${where}.state`, raw.state),
     obs: optional(`${where}.obs`, raw.obs, asObject),
     pending: asNumberArray(`${where}.pending`, raw.pending),
+    visiblePending: optional(`${where}.visiblePending`, raw.visiblePending, asNumberArray),
     playerIndex: asNumber(`${where}.playerIndex`, raw.playerIndex),
     participantCount: optional(`${where}.participantCount`, raw.participantCount, asNumber),
     rngSeed: optional(`${where}.rngSeed`, raw.rngSeed, asString),
@@ -706,6 +710,16 @@ function evaluateAction(rules: GameRules, kase: ActionCase): string[] {
   // defaults fields the twin relies on is itself drift.
   if (!deepEquals(action, kase.action)) {
     failures.push(`action schema does not preserve the fixture action, parsed to ${JSON.stringify(action)}`);
+  }
+
+  // Check the input to the Dart hooks even for actions that will be rejected.
+  try {
+    const view = projectView(rules, { state, pending: kase.pending, config, seat: kase.playerIndex, participantCount: kase.participantCount ?? 2 });
+    if (!deepEquals(view.pendingPlayers, kase.visiblePending ?? kase.pending)) {
+      failures.push(`visiblePending mismatch, actor sees ${JSON.stringify(view.pendingPlayers)}`);
+    }
+  } catch (error) {
+    failures.push(`pre-move computeObservation failed: ${error}`);
   }
 
   const envelope = applyFixtureAction(rules, kase, config, state, action);
