@@ -22,7 +22,6 @@ export 'core/notifications/notification_service.dart';
 export 'core/storage/shared_preferences_provider.dart';
 export 'core/replica/replica_host.dart' show ReplicaStorage, StoragePersistence;
 export 'core/replica/replica_providers.dart';
-export 'core/theme/app_semantic_colors.dart';
 export 'core/theme/app_theme.dart';
 export 'features/account/providers/account_providers.dart';
 export 'features/auth/domain/auth_gateway.dart';

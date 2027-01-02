@@ -188,6 +188,9 @@ class _GameActions extends ConsumerWidget {
         : ref.watch(soloPlayAvailableProvider);
     final actions = [
       FilledButton.icon(
+        style: stacked
+            ? const ButtonStyle(sizeVariant: ButtonSizeVariant.medium)
+            : null,
         onPressed: offline
             ? null
             : () => showDialog<void>(
@@ -314,7 +317,6 @@ class _GameCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
-    final semanticColors = AppSemanticColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final game = entry;
 
@@ -364,24 +366,9 @@ class _GameCard extends ConsumerWidget {
                   child: OverlappingAvatars(players: avatars, radius: 18),
                 )
               else
-                Container(
-                  width: 48,
-                  height: 48,
-                  margin: const EdgeInsets.only(right: 16),
-                  decoration: BoxDecoration(
-                    color: game.status.containerColor(
-                      colorScheme,
-                      semanticColors: semanticColors,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    game.status.icon,
-                    color: game.status.onContainerColor(
-                      colorScheme,
-                      semanticColors: semanticColors,
-                    ),
-                  ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 16),
+                  child: game.status.badge(colorScheme),
                 ),
               Expanded(
                 child: Column(

@@ -1,5 +1,4 @@
 import 'package:eigen_client/eigen_client.dart';
-import 'package:eigen_flutter/shell_support.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Display helpers for [Rating].
@@ -11,19 +10,7 @@ extension RatingUi on Rating {
 
 /// Display helpers for a change in a player's rating.
 extension RatingDeltaUi on RatingDelta {
-  /// The semantic color for a gain, loss, or unchanged rating.
-  ///
-  /// A gain is a stable success role rather than the app's tertiary brand
-  /// color. Loss remains Material's built-in error role and an unchanged value
-  /// stays neutral.
-  Color color(
-    ColorScheme colorScheme, {
-    required AppSemanticColors semanticColors,
-  }) {
-    if (displayChange > 0) {
-      return semanticColors.success;
-    }
-    if (displayChange < 0) return colorScheme.error;
-    return colorScheme.onSurfaceVariant;
-  }
+  /// The signed value carries the direction even without color.
+  Color color(ColorScheme colors) =>
+      displayChange > 0 ? colors.primary : colors.onSurfaceVariant;
 }

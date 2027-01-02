@@ -1,50 +1,34 @@
 import 'package:eigen_client/eigen_client.dart';
-import 'package:eigen_flutter/shell_support.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// UI helpers for [GameStatus]: color and icon mappings.
 extension GameStatusUI on GameStatus {
-  /// Returns the semantic foreground associated with this status.
-  ///
-  /// Pass the extension from the active theme so high-contrast mode is
-  /// preserved.
-  Color color(
-    ColorScheme colorScheme, {
-    required AppSemanticColors semanticColors,
-  }) => switch (this) {
-    GameStatus.waiting => semanticColors.warning,
-    GameStatus.ready => semanticColors.info,
-    GameStatus.active => semanticColors.success,
-    GameStatus.finished => colorScheme.onSurfaceVariant,
-    GameStatus.aborted => colorScheme.error,
-    GameStatus.unknownDefaultOpenApi => colorScheme.onSurfaceVariant,
-  };
-
-  /// Returns the semantic container associated with this status.
-  Color containerColor(
-    ColorScheme colorScheme, {
-    required AppSemanticColors semanticColors,
-  }) => switch (this) {
-    GameStatus.waiting => semanticColors.warningContainer,
-    GameStatus.ready => semanticColors.infoContainer,
-    GameStatus.active => semanticColors.successContainer,
-    GameStatus.finished ||
-    GameStatus.unknownDefaultOpenApi => colorScheme.surfaceContainerHighest,
-    GameStatus.aborted => colorScheme.errorContainer,
-  };
-
-  /// Returns the paired foreground for [containerColor].
-  Color onContainerColor(
-    ColorScheme colorScheme, {
-    required AppSemanticColors semanticColors,
-  }) => switch (this) {
-    GameStatus.waiting => semanticColors.onWarningContainer,
-    GameStatus.ready => semanticColors.onInfoContainer,
-    GameStatus.active => semanticColors.onSuccessContainer,
-    GameStatus.finished ||
-    GameStatus.unknownDefaultOpenApi => colorScheme.onSurfaceVariant,
-    GameStatus.aborted => colorScheme.onErrorContainer,
-  };
+  /// The status stays distinguishable by icon and label in every palette.
+  CircleAvatar badge(ColorScheme colors) {
+    final (background, foreground) = switch (this) {
+      GameStatus.active => (colors.primaryContainer, colors.onPrimaryContainer),
+      GameStatus.ready => (
+        colors.tertiaryContainer,
+        colors.onTertiaryContainer,
+      ),
+      GameStatus.waiting => (
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+      ),
+      GameStatus.finished ||
+      GameStatus.aborted ||
+      GameStatus.unknownDefaultOpenApi => (
+        colors.surfaceContainerHighest,
+        colors.onSurface,
+      ),
+    };
+    return CircleAvatar(
+      radius: 24,
+      backgroundColor: background,
+      foregroundColor: foreground,
+      child: Icon(icon),
+    );
+  }
 
   /// Returns the icon associated with this status.
   IconData get icon => switch (this) {
@@ -72,44 +56,29 @@ extension OutcomeResultUI on OutcomeResultEnum? {
     null => Icons.cancel_outlined,
   };
 
-  /// Returns the semantic foreground associated with this result.
-  Color color(
-    ColorScheme colorScheme, {
-    required AppSemanticColors semanticColors,
-  }) => switch (this) {
-    OutcomeResultEnum.win => semanticColors.success,
-    OutcomeResultEnum.loss => colorScheme.error,
-    OutcomeResultEnum.draw => semanticColors.info,
-    OutcomeResultEnum.eliminated => colorScheme.error,
-    OutcomeResultEnum.unknownDefaultOpenApi => colorScheme.onSurfaceVariant,
-    null => colorScheme.onSurfaceVariant,
-  };
-
-  /// Returns the semantic container associated with this result.
-  Color containerColor(
-    ColorScheme colorScheme, {
-    required AppSemanticColors semanticColors,
-  }) => switch (this) {
-    OutcomeResultEnum.win => semanticColors.successContainer,
-    OutcomeResultEnum.loss ||
-    OutcomeResultEnum.eliminated => colorScheme.errorContainer,
-    OutcomeResultEnum.draw => semanticColors.infoContainer,
-    OutcomeResultEnum.unknownDefaultOpenApi ||
-    null => colorScheme.surfaceContainerHighest,
-  };
-
-  /// Returns the paired foreground for [containerColor].
-  Color onContainerColor(
-    ColorScheme colorScheme, {
-    required AppSemanticColors semanticColors,
-  }) => switch (this) {
-    OutcomeResultEnum.win => semanticColors.onSuccessContainer,
-    OutcomeResultEnum.loss ||
-    OutcomeResultEnum.eliminated => colorScheme.onErrorContainer,
-    OutcomeResultEnum.draw => semanticColors.onInfoContainer,
-    OutcomeResultEnum.unknownDefaultOpenApi ||
-    null => colorScheme.onSurfaceVariant,
-  };
+  /// Match results are ordinary game states, including a loss.
+  CircleAvatar badge(ColorScheme colors) {
+    final (background, foreground) = switch (this) {
+      OutcomeResultEnum.win => (
+        colors.primaryContainer,
+        colors.onPrimaryContainer,
+      ),
+      OutcomeResultEnum.draw => (
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+      ),
+      OutcomeResultEnum.loss ||
+      OutcomeResultEnum.eliminated ||
+      OutcomeResultEnum.unknownDefaultOpenApi ||
+      null => (colors.surfaceContainerHighest, colors.onSurface),
+    };
+    return CircleAvatar(
+      radius: 24,
+      backgroundColor: background,
+      foregroundColor: foreground,
+      child: Icon(icon),
+    );
+  }
 
   /// Returns the short display label for this result.
   String get label => switch (this) {

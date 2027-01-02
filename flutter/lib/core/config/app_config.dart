@@ -1,5 +1,4 @@
 import 'package:eigen_client/runtime.dart' show defaultKeptReplays;
-import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
 import 'package:eigen_flutter/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -179,14 +178,8 @@ class Branding {
   /// Optional wider artwork for empty Home, falling back to [logoBuilder].
   final WidgetBuilder? homeIllustrationBuilder;
 
-  /// Material 3 seed color; the full light/dark [ColorScheme] derives from it.
-  ///
-  /// Defaults to the EigenInteractive teal, so a game looks deliberate before
-  /// anyone has thought about colour. Replace it with one line, and note that
-  /// Material 3 treats a seed as a *hue*, not a colour: it pulls whatever you
-  /// give it to tone 40 and rebuilds the ramp, so neighbouring greens all
-  /// arrive at much the same scheme, and a near-black seed comes back
-  /// chromatic rather than neutral.
+  /// Material derives light, dark and high-contrast roles from this seed.
+  /// The resulting primary color may differ from the input.
   final Color seedColor;
 
   /// Family for the display and headline text roles.
@@ -201,8 +194,7 @@ class Branding {
   final ThemeData Function(ThemeData base, {required bool highContrast})?
   themeBuilder;
 
-  /// Resolve one of the four MaterialApp themes, retaining the shell's
-  /// semantic palette even when the builder replaces all theme extensions.
+  /// Build the Material theme for the requested brightness and contrast.
   ThemeData themeFor(Brightness brightness, {bool highContrast = false}) {
     final build = switch ((brightness, highContrast)) {
       (Brightness.light, false) => AppTheme.light,
@@ -211,14 +203,7 @@ class Branding {
       (Brightness.dark, true) => AppTheme.highContrastDark,
     };
     final base = build(seedColor, display: displayFontFamily);
-    final theme = themeBuilder?.call(base, highContrast: highContrast) ?? base;
-    if (theme.extension<AppSemanticColors>() != null) return theme;
-    return theme.copyWith(
-      extensions: [
-        ...theme.extensions.values,
-        base.extension<AppSemanticColors>()!,
-      ],
-    );
+    return themeBuilder?.call(base, highContrast: highContrast) ?? base;
   }
 
   /// Credit line shown in the settings and about footers. Defaults to the

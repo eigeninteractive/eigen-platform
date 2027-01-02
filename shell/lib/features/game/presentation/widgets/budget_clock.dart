@@ -77,18 +77,6 @@ class _ClockCell extends StatelessWidget {
 
   bool get _isUrgent => remainingMs < 60000;
 
-  Color _timeColor(AppSemanticColors semanticColors) {
-    if (_isUrgent && isActive) return colorScheme.onErrorContainer;
-    if (isActive) return semanticColors.onInfoContainer;
-    return colorScheme.onSurfaceVariant;
-  }
-
-  Color _backgroundColor(AppSemanticColors semanticColors) {
-    if (_isUrgent && isActive) return colorScheme.errorContainer;
-    if (isActive) return semanticColors.infoContainer;
-    return colorScheme.surfaceContainerHighest;
-  }
-
   String get _formatted {
     final totalSeconds = (remainingMs + 999) ~/ 1000;
     final m = totalSeconds ~/ 60;
@@ -99,7 +87,23 @@ class _ClockCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final semanticColors = AppSemanticColors.of(context);
+    final (background, foreground, outline) = switch ((isActive, _isUrgent)) {
+      (false, _) => (
+        colorScheme.surfaceContainerHighest,
+        colorScheme.onSurface,
+        null,
+      ),
+      (true, true) => (
+        colorScheme.errorContainer,
+        colorScheme.onErrorContainer,
+        colorScheme.error,
+      ),
+      (true, false) => (
+        colorScheme.primaryContainer,
+        colorScheme.onPrimaryContainer,
+        colorScheme.primary,
+      ),
+    };
 
     return AnimatedContainer(
       duration: MediaQuery.disableAnimationsOf(context)
@@ -107,13 +111,9 @@ class _ClockCell extends StatelessWidget {
           : const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: _backgroundColor(semanticColors),
+        color: background,
         borderRadius: BorderRadius.circular(8),
-        border: isActive
-            ? Border.all(
-                color: _isUrgent ? colorScheme.error : semanticColors.info,
-              )
-            : null,
+        border: outline == null ? null : Border.all(color: outline),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -124,13 +124,7 @@ class _ClockCell extends StatelessWidget {
                 (isSubmitZone
                         ? textTheme.labelSmallEmphasized
                         : textTheme.labelSmall)
-                    ?.copyWith(
-                      color: isActive
-                          ? (_isUrgent
-                                ? colorScheme.onErrorContainer
-                                : semanticColors.onInfoContainer)
-                          : colorScheme.onSurfaceVariant,
-                    ),
+                    ?.copyWith(color: foreground),
           ),
           const SizedBox(height: 4),
           Text(
@@ -139,7 +133,7 @@ class _ClockCell extends StatelessWidget {
                 (isActive
                         ? textTheme.titleMediumEmphasized
                         : textTheme.titleMedium)
-                    ?.copyWith(color: _timeColor(semanticColors)),
+                    ?.copyWith(color: foreground),
           ),
         ],
       ),

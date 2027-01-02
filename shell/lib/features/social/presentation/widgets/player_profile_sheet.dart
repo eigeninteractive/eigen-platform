@@ -325,13 +325,7 @@ class _RecentGameRow extends StatelessWidget {
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        result.icon,
-        color: result.color(
-          colorScheme,
-          semanticColors: AppSemanticColors.of(context),
-        ),
-      ),
+      leading: result.badge(colorScheme),
       title: Text(
         'Game #${game.id.substring(0, 8)}',
         style: textTheme.bodyLarge,

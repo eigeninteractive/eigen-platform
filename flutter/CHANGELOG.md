@@ -19,6 +19,9 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 - Add optional game tutorials, logo and home artwork builders, and a typed match preview for screenshots.
 - Handle typed actions locally in a guided match preview.
 
+### Changed
+- BREAKING: Remove the internal AppSemanticColors palette from shell\_support. Use the active Material ColorScheme for game status and result colors.
+
 ## [0.23.0] - 2027-01-01
 ### Added
 - Customize light, dark and high contrast themes throughout the app with Branding.themeBuilder.

@@ -1,21 +1,16 @@
 import 'package:checks/checks.dart';
 import 'package:eigen_client/eigen_client.dart';
-import 'package:eigen_flutter/shell_support.dart';
 import 'package:eigen_shell/features/rating/presentation/extensions/rating_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final colorScheme = ColorScheme.fromSeed(seedColor: Colors.purple);
-  final semanticColors = AppSemanticColors.forBrightness(Brightness.light);
 
-  test('rating gains use success while losses and no-change stay standard', () {
-    check(_delta(12).color(colorScheme, semanticColors: semanticColors))
-        .equals(semanticColors.success);
-    check(_delta(-12).color(colorScheme, semanticColors: semanticColors))
-        .equals(colorScheme.error);
-    check(_delta(0).color(colorScheme, semanticColors: semanticColors))
-        .equals(colorScheme.onSurfaceVariant);
+  test('only rating gains receive emphasis', () {
+    check(_delta(12).color(colorScheme)).equals(colorScheme.primary);
+    check(_delta(-12).color(colorScheme)).equals(colorScheme.onSurfaceVariant);
+    check(_delta(0).color(colorScheme)).equals(colorScheme.onSurfaceVariant);
   });
 }
 

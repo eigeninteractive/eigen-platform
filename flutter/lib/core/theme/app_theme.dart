@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
-import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
 
 /// Shared Material 3 Expressive theme for game surfaces and the app shell.
 ///
@@ -96,9 +95,6 @@ abstract final class AppTheme {
       // their own text styles rather than reading the text theme.
       fontFamily: inter,
       snackBarTheme: _snackBarTheme,
-      extensions: [
-        AppSemanticColors.forBrightness(brightness, highContrast: highContrast),
-      ],
     );
     return theme.copyWith(textTheme: textTheme(theme.textTheme, display));
   }

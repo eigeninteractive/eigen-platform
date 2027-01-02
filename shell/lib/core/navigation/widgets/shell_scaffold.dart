@@ -8,16 +8,26 @@ import 'package:eigen_shell/features/auth/providers/auth_controller.dart';
 import 'package:eigen_shell/features/social/providers/social_providers.dart';
 
 enum _ShellBranch {
-  home(''),
-  lobby('Game Lobby'),
-  history('History'),
-  social('Social'),
-  about('About'),
-  settings('Settings');
+  home('Home', Icon(Icons.home_outlined), Icon(Icons.home_rounded)),
+  lobby('Lobby', Icon(Icons.groups_outlined), Icon(Icons.groups_rounded)),
+  history('History', Icon(Icons.history_outlined), Icon(Icons.history_rounded)),
+  social(
+    'Social',
+    _SocialDrawerIcon(selected: false),
+    _SocialDrawerIcon(selected: true),
+  ),
+  about('About', Icon(Icons.info_outline), Icon(Icons.info_rounded)),
+  settings(
+    'Settings',
+    Icon(Icons.settings_outlined),
+    Icon(Icons.settings_rounded),
+  );
 
-  const _ShellBranch(this.title);
+  const _ShellBranch(this.label, this.icon, this.selectedIcon);
 
-  final String title;
+  final String label;
+  final Widget icon;
+  final Widget selectedIcon;
 }
 
 /// Shell scaffold that wraps all routes with persistent navigation.
@@ -48,9 +58,54 @@ class ShellScaffold extends ConsumerWidget {
     final isGuest = ref.watch(isAnonymousProvider);
     final index = navigationShell.currentIndex;
     final branch = _ShellBranch.values[index];
-    final title = branch == _ShellBranch.home
-        ? ref.watch(appConfigProvider).branding.appName
-        : branch.title;
+    final title = switch (branch) {
+      _ShellBranch.home => ref.watch(appConfigProvider).branding.appName,
+      _ShellBranch.lobby => 'Game Lobby',
+      _ => branch.label,
+    };
+
+    Future<void> signOut() async {
+      if (isGuest) {
+        final engine = ref.read(appConfigProvider).engine;
+        final canLink =
+            engine.emailOtpEnabled || engine.googleClientId.isNotEmpty;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Leave your guest account?'),
+            content: Text(
+              canLink
+                  ? 'You won’t be able to return to your guest games. Link an account in Settings first to keep them.'
+                  : 'You won’t be able to return to your guest games after signing out.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Sign out'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true ||
+            !context.mounted ||
+            !ref.read(isAnonymousProvider)) {
+          return;
+        }
+      }
+      await ref.read(authControllerProvider.notifier).signOut();
+      if (!context.mounted) return;
+      if (ref.read(authControllerProvider).hasError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not sign out. Please try again.'),
+          ),
+        );
+      }
+    }
 
     void selectBranch(int i) {
       navigationShell.goBranch(i, initialLocation: i == index);
@@ -63,7 +118,9 @@ class ShellScaffold extends ConsumerWidget {
         final content = Column(
           children: [
             AnimatedSize(
-              duration: const Duration(milliseconds: 200),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
               curve: Curves.easeInOut,
               child: isOffline
                   ? const _OfflineBanner()
@@ -87,8 +144,25 @@ class ShellScaffold extends ConsumerWidget {
                   },
                   children: [
                     const _BrandHeader(),
-                    ..._drawerDestinations(isGuest: isGuest),
-                    const _SignOutButton(),
+                    for (final item in _ShellBranch.values)
+                      NavigationDrawerDestination(
+                        enabled: !isGuest || item != _ShellBranch.social,
+                        icon: item.icon,
+                        selectedIcon: item.selectedIcon,
+                        label: Text(item.label),
+                      ),
+                    const Divider(),
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                      ),
+                      leading: const Icon(Icons.logout),
+                      title: const Text('Sign out'),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        signOut();
+                      },
+                    ),
                   ],
                 )
               : null,
@@ -111,9 +185,24 @@ class ShellScaffold extends ConsumerWidget {
                         leading: expandedRail
                             ? const _BrandHeader(rail: true)
                             : const SizedBox(height: 16),
-                        trailing: const _RailSignOutButton(),
+                        trailing: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: IconButton(
+                            onPressed: signOut,
+                            icon: const Icon(Icons.logout),
+                            tooltip: 'Sign out',
+                          ),
+                        ),
                         trailingAtBottom: true,
-                        destinations: _railDestinations(isGuest: isGuest),
+                        destinations: [
+                          for (final item in _ShellBranch.values)
+                            NavigationRailDestination(
+                              disabled: isGuest && item == _ShellBranch.social,
+                              icon: item.icon,
+                              selectedIcon: item.selectedIcon,
+                              label: Text(item.label),
+                            ),
+                        ],
                       ),
                     ),
                     const VerticalDivider(width: 1),
@@ -125,76 +214,6 @@ class ShellScaffold extends ConsumerWidget {
     );
   }
 }
-
-List<NavigationDrawerDestination> _drawerDestinations({
-  required bool isGuest,
-}) => [
-  const NavigationDrawerDestination(
-    icon: Icon(Icons.home_outlined),
-    selectedIcon: Icon(Icons.home_rounded),
-    label: Text('Home'),
-  ),
-  const NavigationDrawerDestination(
-    icon: Icon(Icons.groups_outlined),
-    selectedIcon: Icon(Icons.groups_rounded),
-    label: Text('Lobby'),
-  ),
-  const NavigationDrawerDestination(
-    icon: Icon(Icons.history_outlined),
-    selectedIcon: Icon(Icons.history_rounded),
-    label: Text('History'),
-  ),
-  NavigationDrawerDestination(
-    enabled: !isGuest,
-    icon: const _SocialDrawerIcon(selected: false),
-    selectedIcon: const _SocialDrawerIcon(selected: true),
-    label: const Text('Social'),
-  ),
-  const NavigationDrawerDestination(
-    icon: Icon(Icons.info_outline),
-    selectedIcon: Icon(Icons.info_rounded),
-    label: Text('About'),
-  ),
-  const NavigationDrawerDestination(
-    icon: Icon(Icons.settings_outlined),
-    selectedIcon: Icon(Icons.settings_rounded),
-    label: Text('Settings'),
-  ),
-];
-
-List<NavigationRailDestination> _railDestinations({required bool isGuest}) => [
-  const NavigationRailDestination(
-    icon: Icon(Icons.home_outlined),
-    selectedIcon: Icon(Icons.home_rounded),
-    label: Text('Home'),
-  ),
-  const NavigationRailDestination(
-    icon: Icon(Icons.groups_outlined),
-    selectedIcon: Icon(Icons.groups_rounded),
-    label: Text('Lobby'),
-  ),
-  const NavigationRailDestination(
-    icon: Icon(Icons.history_outlined),
-    selectedIcon: Icon(Icons.history_rounded),
-    label: Text('History'),
-  ),
-  NavigationRailDestination(
-    disabled: isGuest,
-    icon: const _SocialDrawerIcon(selected: false),
-    selectedIcon: const _SocialDrawerIcon(selected: true),
-    label: const Text('Social'),
-  ),
-  const NavigationRailDestination(
-    icon: Icon(Icons.info_outline),
-    selectedIcon: Icon(Icons.info_rounded),
-    label: Text('About'),
-  ),
-  const NavigationRailDestination(
-    icon: Icon(Icons.settings_outlined),
-    selectedIcon: Icon(Icons.settings_rounded),
-    label: Text('Settings'),
-  ),
-];
 
 /// Slim banner shown when the device has no network connectivity.
 ///
@@ -232,7 +251,7 @@ class _BrandHeader extends ConsumerWidget {
     return Padding(
       padding: rail
           ? const EdgeInsets.fromLTRB(24, 16, 24, 24)
-          : const EdgeInsets.symmetric(vertical: 32),
+          : const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: rail
@@ -272,41 +291,5 @@ class _SocialDrawerIcon extends ConsumerWidget {
       return Badge.count(count: count, child: icon);
     }
     return icon;
-  }
-}
-
-/// Sign out button widget.
-class _SignOutButton extends ConsumerWidget {
-  const _SignOutButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 48),
-      child: OutlinedButton.icon(
-        onPressed: () async {
-          Scaffold.of(context).closeDrawer();
-          await ref.read(authControllerProvider.notifier).signOut();
-        },
-        icon: const Icon(Icons.logout),
-        label: const Text('Sign Out'),
-      ),
-    );
-  }
-}
-
-class _RailSignOutButton extends ConsumerWidget {
-  const _RailSignOutButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: IconButton(
-        onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-        icon: const Icon(Icons.logout),
-        tooltip: 'Sign Out',
-      ),
-    );
   }
 }

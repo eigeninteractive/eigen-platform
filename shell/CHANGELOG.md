@@ -5,8 +5,12 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Show optional tutorials on first launch and from Home and About. Use game artwork across the shell and link to game support from Settings.
 
+### Changed
+- BREAKING: Requires the new client replica baseline and the matching Eigen Flutter theme. Use a fresh development profile.
+
 ### Fixed
 - Continue startup if an optional adapter fails. Label bot seats correctly in multiplayer solo games.
+- Confirm guest sign-out, use Material color pairs for clocks and results, and emphasize the primary action on sign-in and Home.
 
 ## [0.12.1] - 2027-01-01
 ### Fixed

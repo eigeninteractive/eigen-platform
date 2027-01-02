@@ -246,7 +246,6 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final semanticColors = AppSemanticColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final game = entry.game;
     final result = entry.myResult;
@@ -267,24 +266,7 @@ class _HistoryCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: result.containerColor(
-                    colorScheme,
-                    semanticColors: semanticColors,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  result.icon,
-                  color: result.onContainerColor(
-                    colorScheme,
-                    semanticColors: semanticColors,
-                  ),
-                ),
-              ),
+              result.badge(colorScheme),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -326,12 +308,10 @@ class _RatingDelta extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final poolName = change.pool[0].toUpperCase() + change.pool.substring(1);
-
-    final color = change.color(
-      colorScheme,
-      semanticColors: AppSemanticColors.of(context),
-    );
+    final poolName = change.pool.isEmpty
+        ? ''
+        : change.pool[0].toUpperCase() + change.pool.substring(1);
+    final color = change.color(colorScheme);
     final String triangle;
     final String amount;
     if (change.displayChange > 0) {
