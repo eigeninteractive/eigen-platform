@@ -207,18 +207,13 @@ describe("every commerce adapter agrees on", () => {
     }
   });
 
-  it("answering for the rest of a sweep when one read fails", async () => {
-    // The sweep hands an adapter a batch. One dead transaction must cost that
-    // transaction its turn, not the batch -- otherwise a single unreadable row
-    // freezes reconciliation for every account behind it.
-    for (const [name, parity] of Object.entries(await cases())) {
+  it("reports individual refresh failures and returns the requested purchase", async () => {
+    for (const parity of Object.values(await cases())) {
       scriptFetch(parity.routes, new Set([parity.failingPath]));
-      const swept = await parity.provider.reconcile?.(
-        null,
-        parity.references.map((reference) => ({ ...reference, accountId: "alice", acknowledgementPending: false })),
-      );
-      expect(swept, `${name} dropped the whole batch`).toHaveLength(1);
-      expect(swept?.[0]?.providerTransactionId).toBe(parity.references[1]?.providerTransactionId);
+      const [first, second] = parity.references.map((reference) => ({ ...reference, accountId: "alice", acknowledgementPending: false }));
+      if (!parity.provider.refresh) throw new Error("missing refresh");
+      await expect(parity.provider.refresh(null, first)).rejects.toThrow();
+      expect((await parity.provider.refresh(null, second)).providerTransactionId).toBe(second.providerTransactionId);
       vi.unstubAllGlobals();
     }
   });

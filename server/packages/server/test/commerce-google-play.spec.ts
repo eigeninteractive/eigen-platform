@@ -1,3 +1,4 @@
+import { deliverCommerce } from "./deliver-commerce.js";
 /**
  * The Google Play adapter against a scripted Play Developer API.
  *
@@ -143,13 +144,13 @@ describe("google play one-time purchases", () => {
     expect(verified.requiresAcknowledgement).toBe(false);
   });
 
-  it("repairs a missed full refund on read even if Play still reports purchased", async () => {
+  it("preserves a goodwill refund without a revocation", async () => {
     await testPrivateKey();
     scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
     const provider = await makeProvider();
     const purchase = await provider.verifyClaim(null, { accountId: "alice", expectedProviderReference: "supporter_once", evidence: { purchaseToken: "tok_1" } });
     scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_once", productOfferDetails: { refundableQuantity: 0 } }] }) });
-    expect(await provider.reconcile?.(null, [reference(purchase)])).toMatchObject([{ state: "revoked", requiresAcknowledgement: false }]);
+    expect(await provider.refresh?.(null, reference(purchase))).toMatchObject({ state: "active" });
   });
 
   it("reports the product Play says was bought, not the one the claim named", async () => {
@@ -210,8 +211,8 @@ describe("google play subscriptions", () => {
     // Play's CANCELED means "will not renew", and it keeps serving until
     // expiry. validUntil is what actually ends it.
     ["SUBSCRIPTION_STATE_CANCELED", "active"],
-    ["SUBSCRIPTION_STATE_ON_HOLD", "expired"],
-    ["SUBSCRIPTION_STATE_PAUSED", "expired"],
+    ["SUBSCRIPTION_STATE_ON_HOLD", "suspended"],
+    ["SUBSCRIPTION_STATE_PAUSED", "suspended"],
     ["SUBSCRIPTION_STATE_EXPIRED", "expired"],
   ])("maps %s onto %s", async (playState, expected) => {
     await testPrivateKey();
@@ -370,7 +371,7 @@ describe("google play notifications", () => {
       },
     });
     const provider = await makeProvider();
-    const verified = await provider.verifyWebhook?.(null, notify({ subscriptionNotification: { purchaseToken: "tok_sub" } }));
+    const verified = await deliverCommerce(provider, notify({ subscriptionNotification: { purchaseToken: "tok_sub" } }));
     expect(verified).toMatchObject({ providerEventId: "msg-1", accountId: "alice" });
     expect(verified?.transaction).toMatchObject({ state: "active", providerReference: "pro:monthly" });
   });
@@ -378,35 +379,36 @@ describe("google play notifications", () => {
   it("reads a one-time purchase notification back by its token alone", async () => {
     await testPrivateKey();
     scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
-    const verified = await (await makeProvider()).verifyWebhook?.(null, notify({ oneTimeProductNotification: { notificationType: 1, purchaseToken: "tok_1", sku: "supporter_once" } }));
+    const verified = await deliverCommerce(await makeProvider(), notify({ oneTimeProductNotification: { notificationType: 1, purchaseToken: "tok_1", sku: "supporter_once" } }));
     expect(verified).toMatchObject({ accountId: "alice", transaction: { providerTransactionId: await digest("tok_1"), providerReference: "supporter_once", state: "active" } });
   });
 
-  it("revokes a refunded one-time purchase, even while Play still reads it as purchased", async () => {
-    // The refund was routed to the subscription API, which knows nothing of a
-    // one-time token, so a refunded player kept what they bought.
+  it("accepts a full void without needing the original purchase to remain readable", async () => {
     await testPrivateKey();
-    const state = scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
-    const verified = await (await makeProvider()).verifyWebhook?.(null, notify({ voidedPurchaseNotification: { purchaseToken: "tok_1", orderId: "GPA.1", productType: 2, refundType: 1 } }));
-    expect(state.seen).toEqual([`GET ${PRODUCT_PATH}`]);
-    expect(verified?.transaction).toMatchObject({ providerTransactionId: await digest("tok_1"), state: "revoked", requiresAcknowledgement: false });
+    scriptFetch({});
+    const provider = await makeProvider();
+    const job = await provider.verifyWebhook?.(null, notify({ voidedPurchaseNotification: { purchaseToken: "tok_1", productType: 2, refundType: 1 } }));
+    if (!job) throw new Error("missing void");
+    expect(JSON.stringify(job)).not.toContain("tok_1");
+    expect(await provider.resolveNotification?.(null, job)).toEqual({ reversal: await digest("tok_1") });
   });
 
-  it("keeps a partly refunded purchase while some of it is left, and revokes it when none is", async () => {
+  it("checks remaining quantity only for a partial void", async () => {
     await testPrivateKey();
-    const partial = { voidedPurchaseNotification: { purchaseToken: "tok_1", productType: 2, refundType: 2 } };
-    scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
-    expect((await (await makeProvider()).verifyWebhook?.(null, notify(partial)))?.transaction.state).toBe("active");
-    scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_once", productOfferDetails: { quantity: 3, refundableQuantity: 2 } }] }) });
-    expect((await (await makeProvider()).verifyWebhook?.(null, notify(partial)))?.transaction.state).toBe("active");
-    scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_once", productOfferDetails: { quantity: 3, refundableQuantity: 0 } }] }) });
-    expect((await (await makeProvider()).verifyWebhook?.(null, notify(partial)))?.transaction.state).toBe("revoked");
+    scriptFetch({});
+    const provider = await makeProvider();
+    const work = await provider.verifyWebhook?.(null, notify({ voidedPurchaseNotification: { purchaseToken: "tok_1", productType: 2, refundType: 2 } }));
+    if (!work) throw new Error("missing partial void");
+    for (const left of [2, 0]) {
+      scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED", { productLineItem: [{ productId: "supporter_once", productOfferDetails: { quantity: 3, refundableQuantity: left } }] }) });
+      expect(await provider.resolveNotification?.(null, work)).toEqual(left ? null : { reversal: await digest("tok_1") });
+    }
   });
 
   it("reads a voided subscription back from the subscription API", async () => {
     await testPrivateKey();
     scriptFetch({ [SUBSCRIPTION_PATH]: { subscriptionState: "SUBSCRIPTION_STATE_EXPIRED", startTime: "2026-09-01T00:00:00Z", externalAccountIdentifiers: { obfuscatedExternalAccountId: "alice" }, lineItems: [{ productId: "pro", expiryTime: "2023-11-01T00:00:00Z", offerDetails: { basePlanId: "monthly" } }] } });
-    const verified = await (await makeProvider()).verifyWebhook?.(null, notify({ voidedPurchaseNotification: { purchaseToken: "tok_sub", productType: 1, refundType: 1 } }));
+    const verified = await deliverCommerce(await makeProvider(), notify({ voidedPurchaseNotification: { purchaseToken: "tok_sub", productType: 1, refundType: 1 } }));
     expect(verified?.transaction).toMatchObject({ kind: "subscription", state: "expired" });
   });
 
@@ -415,7 +417,7 @@ describe("google play notifications", () => {
     // the old one, and no obfuscated account id because the app was not there.
     await testPrivateKey();
     scriptFetch({ [SUBSCRIPTION_PATH]: { subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", startTime: "2026-09-01T00:00:00Z", linkedPurchaseToken: "tok_old", lineItems: [{ productId: "pro", expiryTime: "2026-10-01T00:00:00Z", offerDetails: { basePlanId: "monthly" } }] } });
-    const verified = await (await makeProvider()).verifyWebhook?.(null, notify({ subscriptionNotification: { notificationType: 4, purchaseToken: "tok_sub" } }));
+    const verified = await deliverCommerce(await makeProvider(), notify({ subscriptionNotification: { notificationType: 4, purchaseToken: "tok_sub" } }));
     expect(verified).not.toHaveProperty("accountId");
     expect(verified?.transaction).toMatchObject({ providerTransactionId: await digest("tok_sub"), replacesProviderTransactionId: await digest("tok_old") });
   });
@@ -423,14 +425,14 @@ describe("google play notifications", () => {
   it("answers a console test notification with nothing to record", async () => {
     await testPrivateKey();
     const state = scriptFetch({});
-    await expect((await makeProvider()).verifyWebhook?.(null, notify({ testNotification: { version: "1.0" } }))).resolves.toBeNull();
+    await expect(deliverCommerce(await makeProvider(), notify({ testNotification: { version: "1.0" } }))).resolves.toBeNull();
     expect(state.seen).toEqual([]);
   });
 
   it("answers a notification of a kind it does not read with nothing to record", async () => {
     await testPrivateKey();
     const state = scriptFetch({});
-    await expect((await makeProvider()).verifyWebhook?.(null, notify({}))).resolves.toBeNull();
+    await expect(deliverCommerce(await makeProvider(), notify({}))).resolves.toBeNull();
     expect(state.seen).toEqual([]);
   });
 });
@@ -477,14 +479,14 @@ describe("google play notification delivery", () => {
   async function expectRefused(request: Request) {
     await testPrivateKey();
     const state = scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
-    await expect((await makeProvider()).verifyWebhook?.(null, request)).rejects.toThrow();
+    await expect(deliverCommerce(await makeProvider(), request)).rejects.toThrow();
     expect(state.seen).toEqual([]);
   }
 
   it("reads a notification Pub/Sub delivered as the game's service account", async () => {
     await testPrivateKey();
     scriptFetch({ [PRODUCT_PATH]: productPurchase("PURCHASED") });
-    await expect((await makeProvider()).verifyWebhook?.(null, notify(purchased))).resolves.toMatchObject({ transaction: { providerTransactionId: await digest("tok_1") } });
+    await expect(deliverCommerce(await makeProvider(), notify(purchased))).resolves.toMatchObject({ transaction: { providerTransactionId: await digest("tok_1") } });
   });
 
   it("refuses a notification with no Pub/Sub token", async () => {
@@ -509,4 +511,13 @@ describe("google play notification delivery", () => {
     const issuedAt = Math.floor(NOW / 1000) - 7200;
     await expectRefused(notify(purchased, "msg-1", await pushToken({ iat: issuedAt, exp: issuedAt + 3600 })));
   });
+});
+
+it("checkpoints Play void pages without persisting raw tokens", async () => {
+  await testPrivateKey();
+  scriptFetch({ "/androidpublisher/v3/applications/com.example.game/purchases/voidedpurchases": { voidedPurchases: [{ purchaseToken: "private-token", orderId: "order", voidedTimeMillis: "123" }], tokenPagination: { nextPageToken: "page2" } } });
+  const provider = await makeProvider();
+  const page = await provider.recovery?.voids(null, { from: NOW - 3600_000, until: NOW });
+  expect(page).toMatchObject({ next: "page2", notifications: [{ kind: "void", reference: await digest("private-token") }] });
+  expect(JSON.stringify(page)).not.toContain("private-token");
 });

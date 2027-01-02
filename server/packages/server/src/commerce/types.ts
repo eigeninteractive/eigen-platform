@@ -62,7 +62,7 @@ export interface CommerceCatalog {
   botTiers?: Readonly<Record<string, string>>;
 }
 
-export type CommerceTransactionState = "pending" | "active" | "grace" | "expired" | "revoked";
+export type CommerceTransactionState = "pending" | "active" | "grace" | "suspended" | "expired" | "revoked";
 
 /** Provider output after server-side verification. Never accepted from a client. */
 export interface VerifiedCommerceTransaction {
@@ -103,6 +103,8 @@ export interface CommerceProduct {
 }
 
 export interface CommerceCheckout {
+  /** Private follow-up for a browser that never returns. */
+  recovery?: CommerceNotification;
   url: string;
   /** Provider session expiry in epoch milliseconds, when known. */
   expiresAt?: number;
@@ -139,9 +141,29 @@ export interface CreateCheckoutInput {
   providerAccountId?: string;
 }
 
+/** Minimal durable work. Use opaque IDs and encrypt any required credential.
+ * Never include the webhook body, personal data or a raw receipt. */
+export interface CommerceNotification {
+  providerEventId: string;
+  kind: string;
+  reference: string;
+  sealedProviderState?: string;
+}
+
+/** A fixed time window in epoch milliseconds. Continue with the opaque cursor. */
+export interface CommerceRecoveryWindow {
+  from: number;
+  until: number;
+  cursor?: string;
+}
+
+export interface CommerceRecoveryPage {
+  notifications: CommerceNotification[];
+  next?: string;
+}
+
 /** A provider-authenticated notification resolved to current provider state. */
 export interface VerifiedCommerceEvent {
-  providerEventId: string;
   /**
    * The Eigen account the provider says the purchase belongs to. Absent when
    * it names none -- a Play resubscription made from the Play Store carries no
@@ -172,14 +194,15 @@ export interface CommerceProvider<TEnv = unknown> {
   validateReference?(providerReference: string, kind: CommerceOffer["kind"]): void;
   products?(env: TEnv, providerReferences: readonly string[]): Promise<readonly CommerceProduct[]>;
   verifyClaim(env: TEnv, input: VerifyClaimInput): Promise<VerifiedCommerceTransaction>;
-  /**
-   * Verifies the raw request and fetches current provider state when needed.
-   * Resolves null for an authentic notification that concerns no purchase, such
-   * as a console test message, so the provider is answered and stops resending.
-   */
-  verifyWebhook?(env: TEnv, request: Request): Promise<VerifiedCommerceEvent | null>;
-  /** Fetches current state for locally active or pending transaction refs. */
-  reconcile?(env: TEnv, transactions: readonly CommerceTransactionReference[]): Promise<readonly VerifiedCommerceTransaction[]>;
+  /** Authenticate before accepting a minimal notification for durable delivery. */
+  verifyWebhook?(env: TEnv, request: Request): Promise<CommerceNotification | null>;
+  /** Read current state. A pending operation needs another check. A reversal
+   * names a transaction whose one-time grant must end, even before a claim. */
+  resolveNotification?(env: TEnv, notification: CommerceNotification): Promise<VerifiedCommerceEvent | { reversal: string } | "pending" | null>;
+  /** One page per feed. The engine checkpoints it with its notifications. */
+  recovery?: Readonly<Record<string, (env: TEnv, window: CommerceRecoveryWindow) => Promise<CommerceRecoveryPage>>>;
+  /** Re-read one due purchase. Failures are isolated per purchase. */
+  refresh?(env: TEnv, transaction: CommerceTransactionReference): Promise<VerifiedCommerceTransaction>;
   /** Runs only after the normalized transaction and grants commit. */
   acknowledge?(env: TEnv, transaction: CommerceTransactionReference): Promise<void>;
   /** Open a session whose authorization deadline is at or before input.expiresAt. */
@@ -194,15 +217,12 @@ export interface CommerceConfig<TEnv> {
   providers: readonly CommerceProvider<TEnv>[];
   /** Test seam. Production uses `Date.now`. */
   now?: () => number;
-  /** Maximum nonterminal transactions checked per provider and invocation. */
-  reconcileBatch?: number;
 }
 
 export interface ResolvedCommerce {
   catalog: CommerceCatalog;
   providers: ReadonlyMap<string, CommerceProvider<unknown>>;
   now(): number;
-  reconcileBatch: number;
 }
 
 /** One content choice snapshotted onto a game at creation. */

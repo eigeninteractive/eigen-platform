@@ -656,7 +656,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:27](https://github.com
 
 ### AccessSnapshot
 
-Defined in: [server/packages/server/src/commerce/types.ts:229](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L229)
+Defined in: [server/packages/server/src/commerce/types.ts:249](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L249)
 
 #### Properties
 
@@ -666,7 +666,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:229](https://github.co
 content: ContentGrant[];
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:232](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L232)
+Defined in: [server/packages/server/src/commerce/types.ts:252](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L252)
 
 ##### entitlements
 
@@ -674,7 +674,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:232](https://github.co
 entitlements: ActiveEntitlement[];
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:230](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L230)
+Defined in: [server/packages/server/src/commerce/types.ts:250](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L250)
 
 ##### limits
 
@@ -682,7 +682,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:230](https://github.co
 limits: LimitAccess[];
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:233](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L233)
+Defined in: [server/packages/server/src/commerce/types.ts:253](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L253)
 
 ##### permissions
 
@@ -690,7 +690,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:233](https://github.co
 permissions: EngineAccessCapability[];
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:231](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L231)
+Defined in: [server/packages/server/src/commerce/types.ts:251](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L251)
 
 ***
 
@@ -805,7 +805,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:105](https://github.co
 expiresAt?: number;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L108)
+Defined in: [server/packages/server/src/commerce/types.ts:110](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L110)
 
 Provider session expiry in epoch milliseconds, when known.
 
@@ -815,9 +815,19 @@ Provider session expiry in epoch milliseconds, when known.
 providerAccountId?: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:110](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L110)
+Defined in: [server/packages/server/src/commerce/types.ts:112](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L112)
 
 Returned when checkout created or resolved a provider customer.
+
+##### recovery?
+
+```ts
+recovery?: CommerceNotification;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:107](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L107)
+
+Private follow-up for a browser that never returns.
 
 ##### url
 
@@ -825,13 +835,13 @@ Returned when checkout created or resolved a provider customer.
 url: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:106](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L106)
+Defined in: [server/packages/server/src/commerce/types.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L108)
 
 ***
 
 ### CommerceConfig
 
-Defined in: [server/packages/server/src/commerce/types.ts:192](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L192)
+Defined in: [server/packages/server/src/commerce/types.ts:215](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L215)
 
 #### Type Parameters
 
@@ -847,7 +857,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:192](https://github.co
 catalog: CommerceCatalog;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:193](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L193)
+Defined in: [server/packages/server/src/commerce/types.ts:216](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L216)
 
 ##### now?
 
@@ -855,7 +865,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:193](https://github.co
 now?: () => number;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:196](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L196)
+Defined in: [server/packages/server/src/commerce/types.ts:219](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L219)
 
 Test seam. Production uses `Date.now`.
 
@@ -869,23 +879,13 @@ Test seam. Production uses `Date.now`.
 providers: readonly CommerceProvider<TEnv>[];
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:194](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L194)
-
-##### reconcileBatch?
-
-```ts
-reconcileBatch?: number;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:198](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L198)
-
-Maximum nonterminal transactions checked per provider and invocation.
+Defined in: [server/packages/server/src/commerce/types.ts:217](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L217)
 
 ***
 
 ### CommerceManagement
 
-Defined in: [server/packages/server/src/commerce/types.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L113)
+Defined in: [server/packages/server/src/commerce/types.ts:115](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L115)
 
 #### Properties
 
@@ -895,7 +895,50 @@ Defined in: [server/packages/server/src/commerce/types.ts:113](https://github.co
 url: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:114](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L114)
+Defined in: [server/packages/server/src/commerce/types.ts:116](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L116)
+
+***
+
+### CommerceNotification
+
+Defined in: [server/packages/server/src/commerce/types.ts:146](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L146)
+
+Minimal durable work. Use opaque IDs and encrypt any required credential.
+Never include the webhook body, personal data or a raw receipt.
+
+#### Properties
+
+##### kind
+
+```ts
+kind: string;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:148](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L148)
+
+##### providerEventId
+
+```ts
+providerEventId: string;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:147](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L147)
+
+##### reference
+
+```ts
+reference: string;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:149](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L149)
+
+##### sealedProviderState?
+
+```ts
+sealedProviderState?: string;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:150](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L150)
 
 ***
 
@@ -1006,7 +1049,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:100](https://github.co
 
 ### CommerceProvider
 
-Defined in: [server/packages/server/src/commerce/types.ts:165](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L165)
+Defined in: [server/packages/server/src/commerce/types.ts:187](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L187)
 
 A provider boundary. Implementations perform all remote verification.
 
@@ -1028,7 +1071,17 @@ A provider boundary. Implementations perform all remote verification.
 readonly key: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:166](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L166)
+Defined in: [server/packages/server/src/commerce/types.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L188)
+
+##### recovery?
+
+```ts
+recovery?: Readonly<Record<string, (env, window) => Promise<CommerceRecoveryPage>>>;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:203](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L203)
+
+One page per feed. The engine checkpoints it with its notifications.
 
 ##### retryCheckout?
 
@@ -1036,7 +1089,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:166](https://github.co
 retryCheckout?: boolean;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L188)
+Defined in: [server/packages/server/src/commerce/types.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L211)
 
 True only when the provider can safely replay an ambiguous creation with the same input.
 
@@ -1048,7 +1101,7 @@ True only when the provider can safely replay an ambiguous creation with the sam
 acknowledge?(env, transaction): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L184)
+Defined in: [server/packages/server/src/commerce/types.ts:207](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L207)
 
 Runs only after the normalized transaction and grants commit.
 
@@ -1069,7 +1122,7 @@ Runs only after the normalized transaction and grants commit.
 createCheckout?(env, input): Promise<CommerceCheckout>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:186](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L186)
+Defined in: [server/packages/server/src/commerce/types.ts:209](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L209)
 
 Open a session whose authorization deadline is at or before input.expiresAt.
 
@@ -1095,7 +1148,7 @@ management?(
 ): Promise<CommerceManagement>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:189](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L189)
+Defined in: [server/packages/server/src/commerce/types.ts:212](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L212)
 
 ###### Parameters
 
@@ -1116,7 +1169,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:189](https://github.co
 products?(env, providerReferences): Promise<readonly CommerceProduct[]>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L173)
+Defined in: [server/packages/server/src/commerce/types.ts:195](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L195)
 
 ###### Parameters
 
@@ -1129,26 +1182,60 @@ Defined in: [server/packages/server/src/commerce/types.ts:173](https://github.co
 
 `Promise`\<readonly [`CommerceProduct`](#commerceproduct)[]\>
 
-##### reconcile()?
+##### refresh()?
 
 ```ts
-reconcile?(env, transactions): Promise<readonly VerifiedCommerceTransaction[]>;
+refresh?(env, transaction): Promise<VerifiedCommerceTransaction>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L182)
+Defined in: [server/packages/server/src/commerce/types.ts:205](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L205)
 
-Fetches current state for locally active or pending transaction refs.
+Re-read one due purchase. Failures are isolated per purchase.
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
 | `env` | `TEnv` |
-| `transactions` | readonly [`CommerceTransactionReference`](#commercetransactionreference)[] |
+| `transaction` | [`CommerceTransactionReference`](#commercetransactionreference) |
 
 ###### Returns
 
-`Promise`\<readonly [`VerifiedCommerceTransaction`](#verifiedcommercetransaction)[]\>
+`Promise`\<[`VerifiedCommerceTransaction`](#verifiedcommercetransaction)\>
+
+##### resolveNotification()?
+
+```ts
+resolveNotification?(env, notification): Promise<
+  | "pending"
+  | VerifiedCommerceEvent
+  | {
+  reversal: string;
+}
+| null>;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:201](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L201)
+
+Read current state. A pending operation needs another check. A reversal
+names a transaction whose one-time grant must end, even before a claim.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `env` | `TEnv` |
+| `notification` | [`CommerceNotification`](#commercenotification) |
+
+###### Returns
+
+`Promise`\<
+  \| `"pending"`
+  \| [`VerifiedCommerceEvent`](#verifiedcommerceevent)
+  \| \{
+  `reversal`: `string`;
+\}
+  \| `null`\>
 
 ##### validateReference()?
 
@@ -1156,7 +1243,7 @@ Fetches current state for locally active or pending transaction refs.
 validateReference?(providerReference, kind): void;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L172)
+Defined in: [server/packages/server/src/commerce/types.ts:194](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L194)
 
 Throws when a catalog reference cannot name anything this provider sells as
 an offer of `kind`. Called for every offer at `createEngine`, so a
@@ -1179,7 +1266,7 @@ misspelt reference is a deploy failure rather than a refused purchase.
 verifyClaim(env, input): Promise<VerifiedCommerceTransaction>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:174](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L174)
+Defined in: [server/packages/server/src/commerce/types.ts:196](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L196)
 
 ###### Parameters
 
@@ -1195,14 +1282,12 @@ Defined in: [server/packages/server/src/commerce/types.ts:174](https://github.co
 ##### verifyWebhook()?
 
 ```ts
-verifyWebhook?(env, request): Promise<VerifiedCommerceEvent | null>;
+verifyWebhook?(env, request): Promise<CommerceNotification | null>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:180](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L180)
+Defined in: [server/packages/server/src/commerce/types.ts:198](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L198)
 
-Verifies the raw request and fetches current provider state when needed.
-Resolves null for an authentic notification that concerns no purchase, such
-as a console test message, so the provider is answered and stops resending.
+Authenticate before accepting a minimal notification for durable delivery.
 
 ###### Parameters
 
@@ -1213,13 +1298,71 @@ as a console test message, so the provider is answered and stops resending.
 
 ###### Returns
 
-`Promise`\<[`VerifiedCommerceEvent`](#verifiedcommerceevent) \| `null`\>
+`Promise`\<[`CommerceNotification`](#commercenotification) \| `null`\>
+
+***
+
+### CommerceRecoveryPage
+
+Defined in: [server/packages/server/src/commerce/types.ts:160](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L160)
+
+#### Properties
+
+##### next?
+
+```ts
+next?: string;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:162](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L162)
+
+##### notifications
+
+```ts
+notifications: CommerceNotification[];
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:161](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L161)
+
+***
+
+### CommerceRecoveryWindow
+
+Defined in: [server/packages/server/src/commerce/types.ts:154](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L154)
+
+A fixed time window in epoch milliseconds. Continue with the opaque cursor.
+
+#### Properties
+
+##### cursor?
+
+```ts
+cursor?: string;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:157](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L157)
+
+##### from
+
+```ts
+from: number;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:155](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L155)
+
+##### until
+
+```ts
+until: number;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:156](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L156)
 
 ***
 
 ### CommerceTransactionReference
 
-Defined in: [server/packages/server/src/commerce/types.ts:155](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L155)
+Defined in: [server/packages/server/src/commerce/types.ts:177](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L177)
 
 #### Properties
 
@@ -1229,7 +1372,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:155](https://github.co
 accountId: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:157](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L157)
+Defined in: [server/packages/server/src/commerce/types.ts:179](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L179)
 
 ##### acknowledgementPending
 
@@ -1237,7 +1380,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:157](https://github.co
 acknowledgementPending: boolean;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:161](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L161)
+Defined in: [server/packages/server/src/commerce/types.ts:183](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L183)
 
 ##### kind
 
@@ -1245,7 +1388,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:161](https://github.co
 kind: "oneTime" | "subscription";
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:159](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L159)
+Defined in: [server/packages/server/src/commerce/types.ts:181](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L181)
 
 ##### providerReference
 
@@ -1253,7 +1396,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:159](https://github.co
 providerReference: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:158](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L158)
+Defined in: [server/packages/server/src/commerce/types.ts:180](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L180)
 
 ##### providerTransactionId
 
@@ -1261,7 +1404,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:158](https://github.co
 providerTransactionId: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:156](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L156)
+Defined in: [server/packages/server/src/commerce/types.ts:178](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L178)
 
 ##### sealedProviderState?
 
@@ -1269,7 +1412,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:156](https://github.co
 sealedProviderState?: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:160](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L160)
+Defined in: [server/packages/server/src/commerce/types.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L182)
 
 ***
 
@@ -1788,7 +1931,7 @@ Defined in: server/packages/kernel/dist/index.d.ts:148
 
 ### SelectedContent
 
-Defined in: [server/packages/server/src/commerce/types.ts:209](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L209)
+Defined in: [server/packages/server/src/commerce/types.ts:229](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L229)
 
 One content choice snapshotted onto a game at creation.
 
@@ -1804,7 +1947,7 @@ One content choice snapshotted onto a game at creation.
 classification: ContentClassification;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L211)
+Defined in: [server/packages/server/src/commerce/types.ts:231](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L231)
 
 ##### collection
 
@@ -1836,7 +1979,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:9](https://github.com/
 ownership: ContentOwnershipScope;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:210](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L210)
+Defined in: [server/packages/server/src/commerce/types.ts:230](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L230)
 
 ***
 
@@ -1973,7 +2116,7 @@ Defined in: [server/packages/server/src/auth/identity.ts:16](https://github.com/
 
 ### VerifiedCommerceEvent
 
-Defined in: [server/packages/server/src/commerce/types.ts:143](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L143)
+Defined in: [server/packages/server/src/commerce/types.ts:166](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L166)
 
 A provider-authenticated notification resolved to current provider state.
 
@@ -1985,20 +2128,12 @@ A provider-authenticated notification resolved to current provider state.
 accountId?: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:151](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L151)
+Defined in: [server/packages/server/src/commerce/types.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L173)
 
 The Eigen account the provider says the purchase belongs to. Absent when
 it names none -- a Play resubscription made from the Play Store carries no
 obfuscated account id -- and the ledger then attributes the transaction
 through the row it already has, or the one it replaced.
-
-##### providerEventId
-
-```ts
-providerEventId: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L144)
 
 ##### transaction
 
@@ -2006,7 +2141,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:144](https://github.co
 transaction: VerifiedCommerceTransaction;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:152](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L152)
+Defined in: [server/packages/server/src/commerce/types.ts:174](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L174)
 
 ***
 
@@ -2130,7 +2265,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:78](https://github.com
 ### CommerceTransactionState
 
 ```ts
-type CommerceTransactionState = "pending" | "active" | "grace" | "expired" | "revoked";
+type CommerceTransactionState = "pending" | "active" | "grace" | "suspended" | "expired" | "revoked";
 ```
 
 Defined in: [server/packages/server/src/commerce/types.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L65)
@@ -2462,7 +2597,7 @@ formula (the client mirrors it for optimistic display only).
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:577](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L577)
+Defined in: [server/packages/server/src/engine.ts:573](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L573)
 
 Build the API document from an inert app: route handlers never run, so
 the context can refuse everything. `appName` is an unused placeholder here:

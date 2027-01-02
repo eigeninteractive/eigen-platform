@@ -208,11 +208,35 @@ url: string;
 readonly key: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:166](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L166)
+Defined in: [server/packages/server/src/commerce/types.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L188)
 
 ###### Inherited from
 
 [`CommerceProvider`](server.md#commerceprovider).[`key`](server.md#key-1)
+
+##### recovery?
+
+```ts
+recovery?: Readonly<Record<string, (env, window) => Promise<CommerceRecoveryPage>>>;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:203](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L203)
+
+One page per feed. The engine checkpoints it with its notifications.
+
+###### Inherited from
+
+[`CommerceProvider`](server.md#commerceprovider).[`recovery`](server.md#recovery-1)
+
+##### refreshes
+
+```ts
+readonly refreshes: string[];
+```
+
+Defined in: [server/packages/server/src/testing.ts:171](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L171)
+
+Requested transaction identities in order.
 
 ##### retryCheckout?
 
@@ -220,23 +244,13 @@ Defined in: [server/packages/server/src/commerce/types.ts:166](https://github.co
 retryCheckout?: boolean;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L188)
+Defined in: [server/packages/server/src/commerce/types.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L211)
 
 True only when the provider can safely replay an ambiguous creation with the same input.
 
 ###### Inherited from
 
 [`CommerceProvider`](server.md#commerceprovider).[`retryCheckout`](server.md#retrycheckout)
-
-##### sweeps
-
-```ts
-readonly sweeps: string[][];
-```
-
-Defined in: [server/packages/server/src/testing.ts:171](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L171)
-
-Each sweep's requested ids, in order. Proves queue rotation.
 
 ##### transactions
 
@@ -246,7 +260,7 @@ readonly transactions: Map<string, Partial<VerifiedCommerceTransaction>>;
 
 Defined in: [server/packages/server/src/testing.ts:167](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L167)
 
-Current provider truth per transaction, returned by the next sweep.
+Current provider truth per transaction, returned by the next refresh.
 A transaction absent from here is one the provider will not answer for.
 
 #### Methods
@@ -257,7 +271,7 @@ A transaction absent from here is one the provider will not answer for.
 acknowledge?(env, transaction): Promise<void>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L184)
+Defined in: [server/packages/server/src/commerce/types.ts:207](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L207)
 
 Runs only after the normalized transaction and grants commit.
 
@@ -294,7 +308,7 @@ Defined in: [server/packages/server/src/testing.ts:176](https://github.com/eigen
 createCheckout?(env, input): Promise<CommerceCheckout>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:186](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L186)
+Defined in: [server/packages/server/src/commerce/types.ts:209](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L209)
 
 Open a session whose authorization deadline is at or before input.expiresAt.
 
@@ -333,15 +347,15 @@ Make every `acknowledge` throw until cleared.
 
 `void`
 
-##### failNextSweep()
+##### failNextRefresh()
 
 ```ts
-failNextSweep(message?): void;
+failNextRefresh(message?): void;
 ```
 
 Defined in: [server/packages/server/src/testing.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L173)
 
-Make the whole next `reconcile` call throw, as a provider outage does.
+Make the next `refresh` call throw, as a provider outage does.
 
 ###### Parameters
 
@@ -364,7 +378,7 @@ management?(
 ): Promise<CommerceManagement>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:189](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L189)
+Defined in: [server/packages/server/src/commerce/types.ts:212](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L212)
 
 ###### Parameters
 
@@ -389,7 +403,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:189](https://github.co
 products?(env, providerReferences): Promise<readonly CommerceProduct[]>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L173)
+Defined in: [server/packages/server/src/commerce/types.ts:195](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L195)
 
 ###### Parameters
 
@@ -406,30 +420,30 @@ Defined in: [server/packages/server/src/commerce/types.ts:173](https://github.co
 
 [`CommerceProvider`](server.md#commerceprovider).[`products`](server.md#products)
 
-##### reconcile()?
+##### refresh()?
 
 ```ts
-reconcile?(env, transactions): Promise<readonly VerifiedCommerceTransaction[]>;
+refresh?(env, transaction): Promise<VerifiedCommerceTransaction>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L182)
+Defined in: [server/packages/server/src/commerce/types.ts:205](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L205)
 
-Fetches current state for locally active or pending transaction refs.
+Re-read one due purchase. Failures are isolated per purchase.
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
 | `env` | `unknown` |
-| `transactions` | readonly [`CommerceTransactionReference`](server.md#commercetransactionreference)[] |
+| `transaction` | [`CommerceTransactionReference`](server.md#commercetransactionreference) |
 
 ###### Returns
 
-`Promise`\<readonly [`VerifiedCommerceTransaction`](server.md#verifiedcommercetransaction)[]\>
+`Promise`\<[`VerifiedCommerceTransaction`](server.md#verifiedcommercetransaction)\>
 
 ###### Inherited from
 
-[`CommerceProvider`](server.md#commerceprovider).[`reconcile`](server.md#reconcile-1)
+[`CommerceProvider`](server.md#commerceprovider).[`refresh`](server.md#refresh)
 
 ##### reportProviderAccount()
 
@@ -452,13 +466,51 @@ account's usual one, as a provider confusing two customers would.
 
 `void`
 
+##### resolveNotification()?
+
+```ts
+resolveNotification?(env, notification): Promise<
+  | "pending"
+  | VerifiedCommerceEvent
+  | {
+  reversal: string;
+}
+| null>;
+```
+
+Defined in: [server/packages/server/src/commerce/types.ts:201](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L201)
+
+Read current state. A pending operation needs another check. A reversal
+names a transaction whose one-time grant must end, even before a claim.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `env` | `unknown` |
+| `notification` | [`CommerceNotification`](server.md#commercenotification) |
+
+###### Returns
+
+`Promise`\<
+  \| `"pending"`
+  \| [`VerifiedCommerceEvent`](server.md#verifiedcommerceevent)
+  \| \{
+  `reversal`: `string`;
+\}
+  \| `null`\>
+
+###### Inherited from
+
+[`CommerceProvider`](server.md#commerceprovider).[`resolveNotification`](server.md#resolvenotification)
+
 ##### validateReference()?
 
 ```ts
 validateReference?(providerReference, kind): void;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L172)
+Defined in: [server/packages/server/src/commerce/types.ts:194](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L194)
 
 Throws when a catalog reference cannot name anything this provider sells as
 an offer of `kind`. Called for every offer at `createEngine`, so a
@@ -485,7 +537,7 @@ misspelt reference is a deploy failure rather than a refused purchase.
 verifyClaim(env, input): Promise<VerifiedCommerceTransaction>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:174](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L174)
+Defined in: [server/packages/server/src/commerce/types.ts:196](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L196)
 
 ###### Parameters
 
@@ -506,15 +558,13 @@ Defined in: [server/packages/server/src/commerce/types.ts:174](https://github.co
 
 ```ts
 verifyWebhook?(env, request): Promise<
-  | VerifiedCommerceEvent
+  | CommerceNotification
 | null>;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:180](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L180)
+Defined in: [server/packages/server/src/commerce/types.ts:198](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L198)
 
-Verifies the raw request and fetches current provider state when needed.
-Resolves null for an authentic notification that concerns no purchase, such
-as a console test message, so the provider is answered and stops resending.
+Authenticate before accepting a minimal notification for durable delivery.
 
 ###### Parameters
 
@@ -526,7 +576,7 @@ as a console test message, so the provider is answered and stops resending.
 ###### Returns
 
 `Promise`\<
-  \| [`VerifiedCommerceEvent`](server.md#verifiedcommerceevent)
+  \| [`CommerceNotification`](server.md#commercenotification)
   \| `null`\>
 
 ###### Inherited from
@@ -673,7 +723,7 @@ function testAccount(
 ): Promise<string>;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:327](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L327)
+Defined in: [server/packages/server/src/testing.ts:326](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L326)
 
 Provision the account a commerce test is about.
 
@@ -767,7 +817,7 @@ function withCreationId(
 ): unknown;
 ```
 
-Defined in: [server/packages/server/src/testing.ts:344](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L344)
+Defined in: [server/packages/server/src/testing.ts:343](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/testing.ts#L343)
 
 #### Parameters
 

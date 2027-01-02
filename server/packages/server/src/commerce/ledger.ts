@@ -39,7 +39,7 @@ function validateTransaction(transaction: VerifiedCommerceTransaction, kind: Com
   safeInstant(transaction.purchasedAt, "purchase instant");
   safeInstant(transaction.validFrom, "entitlement start");
   safeInstant(transaction.validUntil, "entitlement end");
-  if (transaction.validUntil !== undefined && transaction.validUntil <= transaction.validFrom) {
+  if (isServing(transaction.state) && transaction.validUntil !== undefined && transaction.validUntil <= transaction.validFrom) {
     throw new HttpError(502, "The provider returned an invalid entitlement period");
   }
   if (transaction.providerAccountId !== undefined && (transaction.providerAccountId.length === 0 || transaction.providerAccountId.length > 512)) {
@@ -89,6 +89,25 @@ export async function recordProviderAccount(d1: D1Database, provider: string, ac
     if (raced !== providerAccountId) {
       throw new HttpError(409, "This provider customer is associated with another account", "purchaseConflict");
     }
+  }
+}
+
+const HOUR = 3_600_000;
+
+/** Access expires at validUntil even while a refresh is delayed. */
+function nextCheck(transaction: VerifiedCommerceTransaction, now: number) {
+  switch (transaction.state) {
+    case "pending":
+      return now + Math.min(6 * HOUR, Math.max(300_000, Math.floor((now - transaction.purchasedAt) / 2)));
+    case "grace":
+      return Math.min(now + HOUR, transaction.validUntil && transaction.validUntil > now ? transaction.validUntil : Infinity);
+    case "suspended":
+      return now + 6 * HOUR;
+    case "active":
+      if (transaction.kind === "oneTime") return null;
+      return transaction.validUntil && transaction.validUntil > now ? transaction.validUntil : now + HOUR;
+    default:
+      return null;
   }
 }
 
@@ -189,6 +208,15 @@ export async function recordVerifiedTransaction(
   const finalRevocation = oneTime && input.transaction.state === "revoked";
   const acknowledgementState = existing?.acknowledgementState === "acknowledged" ? "acknowledged" : active && input.transaction.requiresAcknowledgement === true ? "pending" : "notRequired";
   const sealedProviderState = input.transaction.sealedProviderState ?? existing?.sealedProviderState ?? null;
+  const nextCheckAt = acknowledgementState === "pending" ? input.now + 300_000 : nextCheck(input.transaction, input.now);
+  // A full Play void or lost dispute can arrive before the first claim.
+  // Test inside the INSERT so a racing claim cannot resurrect it.
+  const reversed = exists(
+    db
+      .select({ id: commerceEvents.id })
+      .from(commerceEvents)
+      .where(and(eq(commerceEvents.provider, input.provider), eq(commerceEvents.reversal, input.transaction.providerTransactionId))),
+  );
   const transactionWrite =
     existing === undefined
       ? db.insert(commerceTransactions).values({
@@ -199,12 +227,13 @@ export async function recordVerifiedTransaction(
           providerReference: input.transaction.providerReference,
           offerKey,
           kind: input.transaction.kind,
-          state: input.transaction.state,
+          state: oneTime ? sql`case when ${reversed} then 'revoked' else ${input.transaction.state} end` : input.transaction.state,
+          nextCheckAt: oneTime ? sql`case when ${reversed} then null else ${nextCheckAt} end` : nextCheckAt,
           purchasedAt: input.transaction.purchasedAt,
           validFrom: input.transaction.validFrom,
           validUntil: input.transaction.validUntil ?? null,
           sealedProviderState,
-          acknowledgementState,
+          acknowledgementState: oneTime ? sql`case when ${reversed} then 'notRequired' else ${acknowledgementState} end` : acknowledgementState,
           lastReconciledAt: input.reconciled === true ? input.now : null,
           observedAt,
           revision,
@@ -225,7 +254,8 @@ export async function recordVerifiedTransaction(
             // acknowledgement that landed since the read must not be undone.
             acknowledgementState: sql`case when ${commerceTransactions.acknowledgementState} = 'acknowledged' then 'acknowledged' else ${acknowledgementState} end`,
             ...(input.reconciled === true ? { lastReconciledAt: input.now } : {}),
-            // A sweep clears its failures only after acknowledgement succeeds.
+            nextCheckAt,
+            // A refresh clears its failures only after acknowledgement succeeds.
             // A webhook or claim can clear backoff before the next sweep.
             ...(input.reconciled === true ? {} : { reconcileFailures: 0, reconcileError: null }),
             observedAt: sql`max(${commerceTransactions.observedAt}, ${observedAt})`,
@@ -266,7 +296,7 @@ export async function recordVerifiedTransaction(
               sourceTransactionId: commerceTransactions.id,
               validFrom: sql<number>`${input.transaction.validFrom}`.as("valid_from"),
               validUntil: sql<number | null>`${input.transaction.validUntil ?? null}`.as("valid_until"),
-              revokedAt: sql<number | null>`${active ? null : input.now}`.as("revoked_at"),
+              revokedAt: sql<number | null>`case when ${commerceTransactions.state} in ('active','grace') then null else ${input.now} end`.as("revoked_at"),
               createdAt: sql<number>`${input.now}`.as("created_at"),
               updatedAt: sql<number>`${input.now}`.as("updated_at"),
             })
@@ -294,7 +324,7 @@ export async function recordVerifiedTransaction(
     statements.push(
       db
         .update(commerceTransactions)
-        .set({ state: "expired", validUntil: sql`min(coalesce(${commerceTransactions.validUntil}, ${input.now}), ${input.now})`, updatedAt: input.now })
+        .set({ state: "expired", nextCheckAt: null, acknowledgementState: "notRequired", observedAt: sql`max(${commerceTransactions.observedAt}, ${input.now})`, revision: crypto.randomUUID(), validUntil: sql`min(coalesce(${commerceTransactions.validUntil}, ${input.now}), ${input.now})`, updatedAt: input.now })
         .where(and(eq(commerceTransactions.id, replaced.id), written(transactionId))),
       db
         .update(entitlementGrants)
@@ -333,7 +363,14 @@ export async function recordVerifiedTransaction(
     providerReference: input.transaction.providerReference,
     kind: input.transaction.kind,
     ...(sealedProviderState === null ? {} : { sealedProviderState }),
-    acknowledgementPending: !superseded && acknowledgementState === "pending",
+    acknowledgementPending:
+      !superseded &&
+      acknowledgementState === "pending" &&
+      !!(await db
+        .select({ id: commerceTransactions.id })
+        .from(commerceTransactions)
+        .where(and(eq(commerceTransactions.id, transactionId), eq(commerceTransactions.acknowledgementState, "pending")))
+        .get()),
   };
 }
 
@@ -378,11 +415,11 @@ async function attributedAccount(d1: D1Database, provider: string, transaction: 
 export async function markTransactionAcknowledged(d1: D1Database, provider: string, providerTransactionId: string, now: number): Promise<void> {
   await orm(d1)
     .update(commerceTransactions)
-    .set({ acknowledgementState: "acknowledged", updatedAt: now })
-    .where(and(eq(commerceTransactions.provider, provider), eq(commerceTransactions.providerTransactionId, providerTransactionId)));
+    .set({ acknowledgementState: "acknowledged", nextCheckAt: sql`case when ${commerceTransactions.kind} = 'subscription' then coalesce(${commerceTransactions.validUntil},${now + HOUR}) end`, reconcileFailures: 0, reconcileError: null, updatedAt: now })
+    .where(and(eq(commerceTransactions.provider, provider), eq(commerceTransactions.providerTransactionId, providerTransactionId), eq(commerceTransactions.acknowledgementState, "pending")));
 }
 
-/** Deduplicate one verified notification and converge it on transaction state. */
+/** Attribute a current provider observation. Delivery is tracked in the inbox. */
 export async function recordVerifiedEvent(
   d1: D1Database,
   input: {
@@ -394,28 +431,6 @@ export async function recordVerifiedEvent(
     observedAt?: number;
   },
 ): Promise<CommerceTransactionReference | null> {
-  const db = orm(d1);
-  const existing = await db
-    .select()
-    .from(commerceEvents)
-    .where(and(eq(commerceEvents.provider, input.provider), eq(commerceEvents.providerEventId, input.event.providerEventId)))
-    .get();
-  if (existing?.processedAt !== null && existing !== undefined) return null;
-
-  if (existing === undefined) {
-    await db
-      .insert(commerceEvents)
-      .values({
-        id: crypto.randomUUID(),
-        provider: input.provider,
-        providerEventId: input.event.providerEventId,
-        providerTransactionId: input.event.transaction.providerTransactionId,
-        receivedAt: input.now,
-        processedAt: null,
-      })
-      .onConflictDoNothing();
-  }
-
   // A purchase that names no account and continues nothing the ledger holds
   // has nobody to belong to yet. The player's own claim will attribute it --
   // a restore presents the token with an account attached -- so the
@@ -439,9 +454,5 @@ export async function recordVerifiedEvent(
           if (error instanceof ErasedAccountError) return null;
           throw error;
         });
-  await db
-    .update(commerceEvents)
-    .set({ processedAt: input.now })
-    .where(and(eq(commerceEvents.provider, input.provider), eq(commerceEvents.providerEventId, input.event.providerEventId)));
   return reference;
 }

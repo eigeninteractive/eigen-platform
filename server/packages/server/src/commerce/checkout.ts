@@ -2,6 +2,7 @@ import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { orm } from "../d1/orm.js";
 import { commerceCheckoutOperations, commerceTransactions } from "../d1/schema.js";
 import { HttpError } from "../http.js";
+import { enqueue } from "./inbox.js";
 import type { CommerceCheckout, CommerceOffer } from "./types.js";
 
 const CHECKOUT_WINDOW_MS = 60 * 60 * 1000;
@@ -18,7 +19,7 @@ export async function assertPurchasable(d1: D1Database, accountId: string, offer
   const active = await orm(d1)
     .select({ id: commerceTransactions.id })
     .from(commerceTransactions)
-    .where(and(eq(commerceTransactions.userId, accountId), eq(commerceTransactions.offerKey, offer.key), inArray(commerceTransactions.state, ["pending", "active", "grace"])))
+    .where(and(eq(commerceTransactions.userId, accountId), eq(commerceTransactions.offerKey, offer.key), inArray(commerceTransactions.state, ["pending", "active", "grace", "suspended"])))
     .get();
   if (active !== undefined) {
     throw new HttpError(409, "This account already has this non-repeatable purchase", "purchaseConflict");
@@ -125,7 +126,8 @@ export async function finishCheckout(d1: D1Database, checkout: Checkout, leaseUn
     throw new HttpError(502, "The provider returned an invalid checkout expiry");
   }
   const result = { url: response.url, ...(response.providerAccountId === undefined ? {} : { providerAccountId: response.providerAccountId }) };
-  const completed = await orm(d1).update(commerceCheckoutOperations).set({ result, expiresAt, leaseUntil: null }).where(ownsLease(checkout.id, leaseUntil)).returning({ id: commerceCheckoutOperations.id }).get();
+  const finish = orm(d1).update(commerceCheckoutOperations).set({ result, expiresAt, leaseUntil: null }).where(ownsLease(checkout.id, leaseUntil)).returning({ id: commerceCheckoutOperations.id });
+  const [completed] = response.recovery ? (await orm(d1).batch([finish, enqueue(d1, checkout.provider, response.recovery, now, now + 300_000)]))[0] : await finish.all();
   if (completed === undefined) throw checkoutPending();
   return result;
 }

@@ -26,7 +26,7 @@
  */
 
 import { basicAuth, hmacSha256Hex, ProviderRefusal, providerJson, requireSecret, timingSafeEqualHex } from "../provider-kit.js";
-import type { CommerceProvider, CommerceTransactionState, VerifiedCommerceEvent, VerifiedCommerceTransaction } from "../types.js";
+import type { CommerceNotification, CommerceProvider, CommerceTransactionState, VerifiedCommerceTransaction } from "../types.js";
 
 const API = "https://api.stripe.com/v1";
 const PROVIDER = "stripe";
@@ -62,6 +62,7 @@ interface StripeSubscriptionItem {
 }
 
 interface StripeSubscription {
+  metadata?: { eigenAccountId?: string };
   id: string;
   status: "incomplete" | "incomplete_expired" | "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "paused";
   customer: string;
@@ -91,7 +92,7 @@ interface StripeCharge {
   disputed?: boolean;
 }
 
-/** Stripe's subscription vocabulary, mapped onto the engine's five states. */
+/** Stripe's subscription vocabulary, mapped onto the engine states. */
 function subscriptionState(status: StripeSubscription["status"]): CommerceTransactionState {
   switch (status) {
     case "trialing":
@@ -105,6 +106,7 @@ function subscriptionState(status: StripeSubscription["status"]): CommerceTransa
       return "pending";
     case "paused":
     case "unpaid":
+      return "suspended";
     case "incomplete_expired":
       return "expired";
     case "canceled":
@@ -120,6 +122,33 @@ async function checkoutIdempotencyKey(accountId: string, operationId: string): P
   const identity = new TextEncoder().encode(JSON.stringify([accountId, operationId]));
   const digest = await crypto.subtle.digest("SHA-256", identity);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+interface StripeEvent {
+  id: string;
+  type: string;
+  data: { object: { id: string; payment_intent?: string } };
+}
+
+const eventTypes = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
+  "checkout.session.expired",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "customer.subscription.paused",
+  "customer.subscription.resumed",
+  "charge.refunded",
+  "charge.dispute.closed",
+];
+
+function notification(event: StripeEvent): CommerceNotification | null {
+  if (!eventTypes.includes(event.type)) return null;
+  const kind = event.type.startsWith("customer.") ? "subscription" : event.type.startsWith("checkout.") ? "session" : "payment";
+  const reference = kind === "payment" ? event.data.object.payment_intent : event.data.object.id;
+  return reference ? { providerEventId: event.id, kind, reference } : null;
 }
 
 export function stripeCommerceProvider<TEnv>(config: StripeCommerceConfig<TEnv>): CommerceProvider<TEnv> {
@@ -262,53 +291,41 @@ export function stripeCommerceProvider<TEnv>(config: StripeCommerceConfig<TEnv>)
         .map(([, value]) => value ?? "");
       if (!signatures.some((signature) => timingSafeEqualHex(expected, signature))) throw new Error("stripe signature did not verify");
 
-      const event = JSON.parse(body) as { id: string; type: string; data: { object: Record<string, unknown> } };
-      const object = event.data.object;
-      const transaction = await (async (): Promise<VerifiedCommerceTransaction | undefined> => {
-        if (event.type.startsWith("customer.subscription.")) {
-          // Re-read rather than trust: the notification is a change signal, and
-          // an out-of-order delivery would otherwise resurrect a dead state.
-          return fromSubscription(await call<StripeSubscription>(env, `/subscriptions/${object.id as string}`));
-        }
-        if (event.type.startsWith("checkout.session.")) {
-          const session = await call<StripeCheckoutSession>(env, `/checkout/sessions/${object.id as string}`);
-          if (session.mode === "setup" || (session.mode === "subscription" && session.subscription === null)) return undefined;
-          return await fromSession(env, session);
-        }
-        if (event.type === "charge.refunded" || event.type === "charge.dispute.closed") {
-          // Both name the payment; the session that took it is the
-          // transaction. A charge no Checkout Session took -- a subscription
-          // invoice's -- is about no purchase this adapter records.
-          const paymentIntent = object.payment_intent;
-          if (typeof paymentIntent !== "string") return undefined;
-          const sessions = await call<{ data: StripeCheckoutSession[] }>(env, `/checkout/sessions?payment_intent=${encodeURIComponent(paymentIntent)}`);
-          const session = sessions.data[0];
-          return session?.mode === "payment" ? await fromSession(env, session) : undefined;
-        }
-        return undefined;
-      })();
-      // An endpoint subscribed to more than the lifecycle events is told about
-      // invoices, customers and the rest. Authentic, and about no purchase.
-      if (transaction === undefined) return null;
-      const accountId = (object.client_reference_id ?? object.metadata) as string | { eigenAccountId?: string } | undefined;
-      const resolved = typeof accountId === "string" ? accountId : accountId?.eigenAccountId;
-      return { providerEventId: event.id, ...(resolved === undefined ? {} : { accountId: resolved }), transaction } satisfies VerifiedCommerceEvent;
+      return notification(JSON.parse(body));
     },
 
-    reconcile: async (env, transactions) => {
-      const results: VerifiedCommerceTransaction[] = [];
-      for (const reference of transactions) {
-        // One failure is that transaction's failure. The sweep counts it and
-        // moves on, so a single dead object cannot hold up the batch.
-        try {
-          results.push(reference.kind === "subscription" ? fromSubscription(await call<StripeSubscription>(env, `/subscriptions/${reference.providerTransactionId}`)) : await fromSession(env, await call<StripeCheckoutSession>(env, `/checkout/sessions/${reference.providerTransactionId}`)));
-        } catch {
-          // Deliberately swallowed: the engine treats an unanswered reference
-          // as a failure for that row, which is exactly what this is.
-        }
+    resolveNotification: async (env, { kind, reference }) => {
+      const id = encodeURIComponent(reference);
+      if (kind === "subscription") {
+        const subscription = await call<StripeSubscription>(env, `/subscriptions/${id}`);
+        return { accountId: subscription.metadata?.eigenAccountId, transaction: fromSubscription(subscription) };
       }
-      return results;
+      const session = kind === "payment" ? (await call<{ data: StripeCheckoutSession[] }>(env, `/checkout/sessions?payment_intent=${id}`)).data[0] : await call<StripeCheckoutSession>(env, `/checkout/sessions/${id}`);
+      if (!session || session.mode === "setup" || (kind === "payment" && session.mode !== "payment")) return null;
+      if (session.status === "open") return "pending";
+      if (session.mode === "subscription" && !session.subscription) return session.status === "expired" ? null : "pending";
+      return { accountId: session.client_reference_id ?? undefined, transaction: await fromSession(env, session) };
     },
+
+    recovery: {
+      events: async (env, { from, until, cursor }) => {
+        const earliest = now() - 30 * 86_400_000 + 60_000;
+        if (from < earliest) {
+          console.error("Stripe event recovery gap", { from, earliest });
+          if (until < earliest) return { notifications: [] };
+          from = earliest;
+        }
+        const params = new URLSearchParams({ "created[gte]": String(Math.floor(from / 1000)), "created[lte]": String(Math.floor(until / 1000)), limit: "100" });
+        for (const type of eventTypes) params.append("types[]", type);
+        if (cursor) params.set("starting_after", cursor);
+        const page = await call<{ data: StripeEvent[]; has_more: boolean }>(env, `/events?${params}`);
+        const next = page.has_more ? page.data.at(-1)?.id : undefined;
+        if (page.has_more && !next) throw new Error("Stripe returned no continuation");
+        return { notifications: page.data.flatMap((event) => notification(event) ?? []), next };
+      },
+    },
+
+    refresh: async (env, ref) => (ref.kind === "subscription" ? fromSubscription(await call<StripeSubscription>(env, `/subscriptions/${ref.providerTransactionId}`)) : await fromSession(env, await call<StripeCheckoutSession>(env, `/checkout/sessions/${ref.providerTransactionId}`))),
 
     createCheckout: async (env, input) => {
       const mode = input.offer.kind === "subscription" ? "subscription" : "payment";
@@ -350,6 +367,7 @@ export function stripeCommerceProvider<TEnv>(config: StripeCommerceConfig<TEnv>)
       if (session.url === undefined) throw new Error("stripe checkout session has no url");
       return {
         url: session.url,
+        recovery: { providerEventId: `checkout:${session.id}`, kind: "session", reference: session.id },
         ...(session.customer === null ? {} : { providerAccountId: session.customer }),
         ...(session.expires_at === undefined ? {} : { expiresAt: session.expires_at * 1000 }),
       };

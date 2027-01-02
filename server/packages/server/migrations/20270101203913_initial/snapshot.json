@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "874bb101-a2e3-4ee5-84f3-0f671d569056",
+  "id": "6bc74157-7e66-4a47-b1c6-dac9181d5bf8",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -24,6 +24,10 @@
     },
     {
       "name": "commerce_provider_accounts",
+      "entityType": "tables"
+    },
+    {
+      "name": "commerce_recovery",
       "entityType": "tables"
     },
     {
@@ -414,7 +418,17 @@
     },
     {
       "table": "commerce_events",
-      "name": "provider_transaction_id",
+      "name": "notification",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_events",
+      "name": "reversal",
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -436,6 +450,36 @@
       "table": "commerce_events",
       "name": "processed_at",
       "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_events",
+      "name": "next_attempt_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_events",
+      "name": "failures",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_events",
+      "name": "error",
+      "type": "text",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -499,6 +543,76 @@
       "notNull": true,
       "autoincrement": false,
       "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "provider",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "feed",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "since",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "until",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "cursor",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "next_attempt_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "failures",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
       "generated": null,
       "entityType": "columns"
     },
@@ -627,6 +741,16 @@
       "name": "acknowledgement_state",
       "type": "text",
       "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "commerce_transactions",
+      "name": "next_check_at",
+      "type": "integer",
+      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -2325,6 +2449,42 @@
       "entityType": "indexes"
     },
     {
+      "table": "commerce_events",
+      "name": "idx_commerce_events_due",
+      "columns": [
+        {
+          "value": "provider",
+          "isExpression": false
+        },
+        {
+          "value": "next_attempt_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": "\"commerce_events\".\"next_attempt_at\" is not null",
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "commerce_events",
+      "name": "idx_commerce_events_reversal",
+      "columns": [
+        {
+          "value": "provider",
+          "isExpression": false
+        },
+        {
+          "value": "reversal",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": "\"commerce_events\".\"reversal\" is not null",
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "commerce_provider_accounts",
       "name": "idx_commerce_provider_accounts_user",
       "columns": [
@@ -2394,23 +2554,19 @@
     },
     {
       "table": "commerce_transactions",
-      "name": "idx_commerce_transactions_sweep",
+      "name": "idx_commerce_transactions_due",
       "columns": [
         {
           "value": "provider",
           "isExpression": false
         },
         {
-          "value": "reconcile_failures",
-          "isExpression": false
-        },
-        {
-          "value": "reconcile_attempted_at",
+          "value": "next_check_at",
           "isExpression": false
         }
       ],
       "isUnique": false,
-      "where": null,
+      "where": "\"commerce_transactions\".\"next_check_at\" is not null",
       "origin": "manual",
       "entityType": "indexes"
     },
@@ -3010,6 +3166,16 @@
       "name": "commerce_provider_accounts_pk",
       "columns": [
         "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "commerce_recovery",
+      "name": "commerce_recovery_pk",
+      "columns": [
+        "provider",
+        "feed"
       ],
       "nameExplicit": false,
       "entityType": "pks"

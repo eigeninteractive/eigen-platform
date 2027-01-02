@@ -23,7 +23,7 @@ import type { GameStatus, Seat } from "@eigeninteractive/kernel";
 import type { GameAccess, JsonObject, OutcomeEntry } from "@eigeninteractive/rules";
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, real, snakeCase, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { CreateCheckoutInput } from "../commerce/types.js";
+import type { CommerceNotification, CommerceTransactionState, CreateCheckoutInput } from "../commerce/types.js";
 import type { GameOrigin } from "../protocol.js";
 
 /** One row per identity, public and private fields together; authorization is
@@ -344,21 +344,16 @@ export const commerceTransactions = snakeCase.table(
     providerReference: text().notNull(),
     offerKey: text().notNull(),
     kind: text().$type<"oneTime" | "subscription">().notNull(),
-    state: text().$type<"pending" | "active" | "grace" | "expired" | "revoked">().notNull(),
+    state: text().$type<CommerceTransactionState>().notNull(),
     purchasedAt: integer().notNull(),
     validFrom: integer().notNull(),
     validUntil: integer(),
     sealedProviderState: text(),
     acknowledgementState: text().$type<"notRequired" | "pending" | "acknowledged">().notNull(),
-    /** When the provider last ANSWERED for this transaction. Staleness. */
+    /** Null for settled purchases. A pending acknowledgement has priority. */
+    nextCheckAt: integer(),
     lastReconciledAt: integer(),
-    /** When reconciliation last LOOKED at it, answered or not. This is what
-     * orders the sweep, so a transaction the provider will not answer for
-     * rotates to the back of the queue instead of holding the front of it. */
     reconcileAttemptedAt: integer(),
-    /** Consecutive failed attempts. Reset by any successful record, from a
-     * sweep, a webhook or a claim. At the configured ceiling the row stops
-     * being swept and becomes an operator problem rather than a hot loop. */
     reconcileFailures: integer().notNull().default(0),
     /** Why the last attempt failed, truncated, for the operator surface.
      * Adapters must keep provider tokens out of their error messages. */
@@ -374,7 +369,7 @@ export const commerceTransactions = snakeCase.table(
     createdAt: integer().notNull(),
     updatedAt: integer().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.id] }), uniqueIndex("idx_commerce_transactions_provider_id").on(t.provider, t.providerTransactionId), index("idx_commerce_transactions_user").on(t.userId), index("idx_commerce_transactions_sweep").on(t.provider, t.reconcileFailures, t.reconcileAttemptedAt)],
+  (t) => [primaryKey({ columns: [t.id] }), uniqueIndex("idx_commerce_transactions_provider_id").on(t.provider, t.providerTransactionId), index("idx_commerce_transactions_user").on(t.userId), index("idx_commerce_transactions_due").on(t.provider, t.nextCheckAt).where(sql`${t.nextCheckAt} is not null`)],
 );
 
 /** Stable account binding used by hosted checkout, customer portals, and
@@ -436,19 +431,42 @@ export const entitlementGrants = snakeCase.table(
   (t) => [primaryKey({ columns: [t.id] }), uniqueIndex("idx_entitlement_grants_source_key").on(t.sourceTransactionId, t.entitlementKey), index("idx_entitlement_grants_user").on(t.userId, t.entitlementKey)],
 );
 
-/** Accepted provider notification identities. Payloads and purchase evidence
- * are deliberately absent; adapters re-fetch current provider state. */
+/** Durable inbox. Drop the work (including sealed tokens) on completion.
+ * Retain deduplication keys and definitive reversals that can precede a claim. */
 export const commerceEvents = snakeCase.table(
   "commerce_events",
   {
     id: text().notNull(),
     provider: text().notNull(),
     providerEventId: text().notNull(),
-    providerTransactionId: text(),
+    notification: text({ mode: "json" }).$type<CommerceNotification>(),
+    reversal: text(),
     receivedAt: integer().notNull(),
     processedAt: integer(),
+    nextAttemptAt: integer(),
+    failures: integer().notNull().default(0),
+    error: text(),
   },
-  (t) => [primaryKey({ columns: [t.id] }), uniqueIndex("idx_commerce_events_provider_id").on(t.provider, t.providerEventId)],
+  (t) => [
+    primaryKey({ columns: [t.id] }),
+    uniqueIndex("idx_commerce_events_provider_id").on(t.provider, t.providerEventId),
+    index("idx_commerce_events_due").on(t.provider, t.nextAttemptAt).where(sql`${t.nextAttemptAt} is not null`),
+    index("idx_commerce_events_reversal").on(t.provider, t.reversal).where(sql`${t.reversal} is not null`),
+  ],
+);
+
+export const commerceRecovery = snakeCase.table(
+  "commerce_recovery",
+  {
+    provider: text().notNull(),
+    feed: text().notNull(),
+    since: integer().notNull(),
+    until: integer(),
+    cursor: text(),
+    nextAttemptAt: integer().notNull(),
+    failures: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.feed] })],
 );
 
 /** Successful commercial metric uses. `slot` is unique within a policy

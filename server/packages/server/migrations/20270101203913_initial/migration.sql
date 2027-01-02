@@ -41,9 +41,13 @@ CREATE TABLE `commerce_events` (
 	`id` text PRIMARY KEY NOT NULL,
 	`provider` text NOT NULL,
 	`provider_event_id` text NOT NULL,
-	`provider_transaction_id` text,
+	`notification` text,
+	`reversal` text,
 	`received_at` integer NOT NULL,
-	`processed_at` integer
+	`processed_at` integer,
+	`next_attempt_at` integer,
+	`failures` integer DEFAULT 0 NOT NULL,
+	`error` text
 );
 --> statement-breakpoint
 CREATE TABLE `commerce_provider_accounts` (
@@ -53,6 +57,17 @@ CREATE TABLE `commerce_provider_accounts` (
 	`provider_account_id` text NOT NULL,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `commerce_recovery` (
+	`provider` text NOT NULL,
+	`feed` text NOT NULL,
+	`since` integer NOT NULL,
+	`until` integer,
+	`cursor` text,
+	`next_attempt_at` integer NOT NULL,
+	`failures` integer DEFAULT 0 NOT NULL,
+	CONSTRAINT `commerce_recovery_pk` PRIMARY KEY(`provider`, `feed`)
 );
 --> statement-breakpoint
 CREATE TABLE `commerce_transactions` (
@@ -69,6 +84,7 @@ CREATE TABLE `commerce_transactions` (
 	`valid_until` integer,
 	`sealed_provider_state` text,
 	`acknowledgement_state` text NOT NULL,
+	`next_check_at` integer,
 	`last_reconciled_at` integer,
 	`reconcile_attempted_at` integer,
 	`reconcile_failures` integer DEFAULT 0 NOT NULL,
@@ -293,11 +309,13 @@ CREATE INDEX `idx_commerce_capacity_user` ON `commerce_capacity` (`user_id`,`met
 CREATE UNIQUE INDEX `idx_commerce_checkout_operations_identity` ON `commerce_checkout_operations` (`provider`,`user_id`,`operation_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_checkout_operations_slot` ON `commerce_checkout_operations` (`user_id`,`reserved_offer_key`);--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_events_provider_id` ON `commerce_events` (`provider`,`provider_event_id`);--> statement-breakpoint
+CREATE INDEX `idx_commerce_events_due` ON `commerce_events` (`provider`,`next_attempt_at`) WHERE "commerce_events"."next_attempt_at" is not null;--> statement-breakpoint
+CREATE INDEX `idx_commerce_events_reversal` ON `commerce_events` (`provider`,`reversal`) WHERE "commerce_events"."reversal" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_provider_accounts_user` ON `commerce_provider_accounts` (`provider`,`user_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_provider_accounts_provider_id` ON `commerce_provider_accounts` (`provider`,`provider_account_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_transactions_provider_id` ON `commerce_transactions` (`provider`,`provider_transaction_id`);--> statement-breakpoint
 CREATE INDEX `idx_commerce_transactions_user` ON `commerce_transactions` (`user_id`);--> statement-breakpoint
-CREATE INDEX `idx_commerce_transactions_sweep` ON `commerce_transactions` (`provider`,`reconcile_failures`,`reconcile_attempted_at`);--> statement-breakpoint
+CREATE INDEX `idx_commerce_transactions_due` ON `commerce_transactions` (`provider`,`next_check_at`) WHERE "commerce_transactions"."next_check_at" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_usage_operation` ON `commerce_usage` (`user_id`,`metric`,`operation_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `idx_commerce_usage_slot` ON `commerce_usage` (`user_id`,`metric`,`period_key`,`slot`);--> statement-breakpoint
 CREATE INDEX `idx_commerce_usage_window` ON `commerce_usage` (`user_id`,`metric`,`period_key`);--> statement-breakpoint

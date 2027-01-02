@@ -161,14 +161,19 @@ failures and usage through a long connected game.
 
 Keep the server responsible for granting access. Store tests cover available
 products, trials and purchase recovery. Local play cannot mint a grant or
-bypass server checks on upload. Scheduled reads now revisit active one-time
-purchases after a day in the same bounded queue. Missing evidence remains
-a pilot risk. Keep authenticated void notifications enabled and investigate
-missing quantities or repeated failed reads with the storefront. Test full and partial refunds, delayed delivery, duplicate
-notifications, restoration, ownership conflicts and offline expiry against
-the [provider checklist](https://github.com/eigeninteractive/eigen-platform/issues/87)
-with a game operator. Confirm that an actual Play refund reports zero
-remaining quantity even when purchase state still says purchased.
+bypass server checks on upload. The D1 inbox retries incomplete work. Separate
+checks cover Play acknowledgements, subscription boundaries and missed
+changes through each provider's APIs. Settled purchases have no periodic
+read. [Recovery and operator checks](../../web/docs/build-a-game/monetization.md#recover-missed-purchases-and-changes)
+describe the schedule and retention limits.
+
+For the [storefront pilot](https://github.com/eigeninteractive/eigen-platform/issues/87),
+close checkout before the return, interrupt delivery, verify a delayed Play
+acknowledgement and restore on another device. Test Play refund with and
+without revocation, partial voids, missing quantities, duplicate events,
+suspension and recovery, Razorpay dispute resolution, subscription invoice
+refunds, ownership conflicts and offline expiry. Check the deployed cron,
+feed permissions, backlog and alerting with an operator.
 
 ## 8. Releases
 

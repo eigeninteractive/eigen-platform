@@ -80,7 +80,7 @@ async function purgeD1(d1: D1Database, userId: string): Promise<void> {
     db.delete(commerceProviderAccounts).where(eq(commerceProviderAccounts.userId, userId)),
     db.delete(creationOperations).where(eq(creationOperations.creatorId, userId)),
     db.delete(entitlementGrants).where(eq(entitlementGrants.userId, userId)),
-    db.update(commerceTransactions).set({ userId: null, sealedProviderState: null, updatedAt: Date.now() }).where(eq(commerceTransactions.userId, userId)),
+    db.update(commerceTransactions).set({ userId: null, sealedProviderState: null, nextCheckAt: null, acknowledgementState: "notRequired", updatedAt: Date.now() }).where(eq(commerceTransactions.userId, userId)),
     db.delete(users).where(eq(users.id, userId)),
   ]);
 }

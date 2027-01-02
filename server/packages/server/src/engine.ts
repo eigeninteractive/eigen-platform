@@ -549,15 +549,11 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
   });
   return {
     fetch: (request, env, executionCtx) => app.fetch(request, env, executionCtx),
-    // The cron backstop: stale-guest purge + abandoned-game reap. No
-    // timeout sweep, since the DO deadline alarm owns every turn deadline. Runs
-    // in-band; the platform keeps the invocation alive while the promise
-    // pends, so no waitUntil is needed.
-    scheduled: async (_controller, env) => {
-      await runScheduled(ops(env), cfg.lifecycle);
-      if (ctx.commerce !== null) {
-        await reconcileCommerce(ctx.d1(env), ctx.commerce, env).catch((error) => console.error("cron: commerce reconciliation failed", error));
-      }
+    // Only the commerce trigger runs frequently. Keep lifecycle work independent.
+    scheduled: async (controller, env) => {
+      if (controller.cron === "*/5 * * * *") {
+        if (ctx.commerce) await reconcileCommerce(ctx.d1(env), ctx.commerce, env);
+      } else await runScheduled(ops(env), cfg.lifecycle);
     },
   };
 }

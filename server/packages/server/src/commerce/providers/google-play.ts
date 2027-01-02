@@ -6,7 +6,7 @@
  * automatically refunded, and the acknowledgement must happen only after the
  * entitlement is durable -- which is exactly the order
  * `acknowledgeIfNeeded` enforces: ledger first, provider second, and the
- * reconciliation sweep repairs an acknowledgement lost in between.
+ * scheduled retry repairs an acknowledgement lost in between.
  *
  * Play-specific facts shape the rest:
  *
@@ -40,25 +40,18 @@
  *   `productsv2` and `subscriptionsv2` but acknowledged at the v1
  *   `products/{productId}/tokens` and `subscriptions/{productId}/tokens`,
  *   which have no v2 counterpart.
- * - **Full refunds revoke access.** Play may still report a purchased
- *   state. Check the refundable quantity on reads and honor full voids
- *   immediately on authenticated notifications.
- * - **Notifications are authenticated by their delivery, not their body.**
- *   Google signs nothing in a Real-time Developer Notification. Pub/Sub push
- *   attaches a Google-signed token naming the service account it delivers as
- *   and the endpoint it delivers to, so a notification is read only when that
- *   token verifies, names this game's service account, and was minted for the
- *   URL it arrived at.
- *
- * There is no `createCheckout`: Play checkout is launched by the Billing
- * library on the device, and the engine answers that plainly for this provider.
+ * - A full void is definitive. A developer can issue a goodwill refund
+ *   without revoking access, so refundable quantity alone on a claim cannot
+ *   prove that Play took the product back.
+ * - Verify Pub/Sub delivery as this game's service account for this URL.
+ *   Play checkout runs through the device Billing Library.
  *
  * @module @eigeninteractive/server/commerce/google-play
  */
 
 import { base64url, CompactEncrypt, compactDecrypt, createRemoteJWKSet, importPKCS8, type JWTPayload, jwtVerify, SignJWT } from "jose";
 import { ProviderRefusal, providerJson, requireSecret } from "../provider-kit.js";
-import type { CommerceProvider, CommerceTransactionReference, CommerceTransactionState, VerifiedCommerceEvent, VerifiedCommerceTransaction } from "../types.js";
+import type { CommerceNotification, CommerceProvider, CommerceTransactionReference, CommerceTransactionState, VerifiedCommerceTransaction } from "../types.js";
 
 const API = "https://androidpublisher.googleapis.com/androidpublisher/v3";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -101,6 +94,7 @@ interface SubscriptionPurchaseV2 {
 
 /** A Real-time Developer Notification, decoded from its Pub/Sub envelope. */
 interface DeveloperNotification {
+  packageName?: string;
   subscriptionNotification?: { purchaseToken?: string };
   oneTimeProductNotification?: { purchaseToken?: string };
   /** `productType` 1 is a subscription and 2 a one-time product; `refundType`
@@ -171,7 +165,7 @@ function servingLine(items: readonly SubscriptionLineItem[], now: number): Subsc
   return serving[0] ?? items.reduce((latest, item) => ((expiry(item) ?? 0) > (expiry(latest) ?? 0) ? item : latest));
 }
 
-/** Play's subscription vocabulary, mapped onto the engine's five states. */
+/** Play's subscription vocabulary, mapped onto the engine states. */
 function subscriptionState(state: string | undefined, paidThrough: boolean): CommerceTransactionState {
   switch (state) {
     case "SUBSCRIPTION_STATE_ACTIVE":
@@ -184,13 +178,14 @@ function subscriptionState(state: string | undefined, paidThrough: boolean): Com
     // paid access ends, which can already be past after an account hold.
     case "SUBSCRIPTION_STATE_CANCELED":
       return paidThrough ? "active" : "expired";
-    case "SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED":
     case "SUBSCRIPTION_STATE_ON_HOLD":
     case "SUBSCRIPTION_STATE_PAUSED":
+      return "suspended";
+    case "SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED":
     case "SUBSCRIPTION_STATE_EXPIRED":
       return "expired";
     default:
-      return "expired";
+      throw new Error("google play subscription has an unknown state");
   }
 }
 
@@ -224,7 +219,7 @@ export function googlePlayCommerceProvider<TEnv>(config: GooglePlayCommerceConfi
     sealedProviderState: await new CompactEncrypt(encoder.encode(token)).setProtectedHeader(tokenEncryption).encrypt(tokenKey(env)),
   });
 
-  const openPurchaseToken = async (env: TEnv, reference: CommerceTransactionReference): Promise<string> => {
+  const openPurchaseToken = async (env: TEnv, reference: Pick<CommerceTransactionReference, "providerTransactionId" | "sealedProviderState">): Promise<string> => {
     if (reference.sealedProviderState === undefined) throw new Error("google play purchase has no sealed token");
     const { plaintext } = await compactDecrypt(reference.sealedProviderState, tokenKey(env), {
       keyManagementAlgorithms: [tokenEncryption.alg],
@@ -288,8 +283,8 @@ export function googlePlayCommerceProvider<TEnv>(config: GooglePlayCommerceConfi
     // Absent until a pending purchase is paid for.
     const purchasedAt = purchase.purchaseCompletionTime === undefined ? now() : Date.parse(purchase.purchaseCompletionTime);
     const reported = purchase.purchaseStateContext?.purchaseState;
-    const refunded = lines[0]?.productOfferDetails?.refundableQuantity === 0;
-    const state: CommerceTransactionState = reported === "PENDING" ? "pending" : reported === "PURCHASED" && !refunded ? "active" : "revoked";
+    if (!reported) throw new Error("google play product has no purchase state");
+    const state: CommerceTransactionState = reported === "PENDING" ? "pending" : reported === "PURCHASED" ? "active" : "revoked";
     return {
       ...(await purchaseIdentity(env, token)),
       providerReference: productId,
@@ -306,14 +301,11 @@ export function googlePlayCommerceProvider<TEnv>(config: GooglePlayCommerceConfi
 
   const readProduct = async (env: TEnv, token: string): Promise<VerifiedCommerceTransaction> => productTransaction(env, await fetchProduct(env, token), token);
 
-  /** A one-time purchase a voided notification names. A full refund ends it
-   * whatever the read says; a partial one only once nothing is left. */
-  const readVoidedProduct = async (env: TEnv, token: string, refundType: number | undefined): Promise<VerifiedCommerceTransaction> => {
-    const transaction = await readProduct(env, token);
-    // Only a full void overrides the provider read. A missing quantity on a
-    // partial refund cannot establish permanent revocation.
-    return refundType === 1 ? { ...transaction, state: "revoked", requiresAcknowledgement: false } : transaction;
-  };
+  async function notice(env: TEnv, providerEventId: string, kind: string, token: string): Promise<CommerceNotification> {
+    const reference = await transactionId(token);
+    if (kind === "void") return { providerEventId, kind, reference };
+    return { providerEventId, kind, reference, sealedProviderState: (await purchaseIdentity(env, token)).sealedProviderState };
+  }
 
   const readSubscription = async (env: TEnv, token: string): Promise<VerifiedCommerceTransaction> => {
     const purchase = (await call<SubscriptionPurchaseV2>(env, `/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`)) as SubscriptionPurchaseV2;
@@ -406,8 +398,7 @@ export function googlePlayCommerceProvider<TEnv>(config: GooglePlayCommerceConfi
     /**
      * Real-time Developer Notifications, delivered by Pub/Sub push.
      *
-     * The message is a change signal and nothing more -- it carries a token, not
-     * a state -- so the current purchase is always read back from the API.
+     * A full void is definitive. Other notifications trigger a current read.
      * Nothing is read until the delivery itself verifies: Google does not sign
      * the body, so the Pub/Sub token is the only proof it came from Play.
      */
@@ -417,40 +408,54 @@ export function googlePlayCommerceProvider<TEnv>(config: GooglePlayCommerceConfi
       const encoded = envelope.message?.data;
       if (typeof encoded !== "string") throw new Error("google play notification has no message data");
       const notification = JSON.parse(atob(encoded)) as DeveloperNotification;
-      const transaction = await (async (): Promise<VerifiedCommerceTransaction | undefined> => {
-        const voided = notification.voidedPurchaseNotification;
-        if (voided?.purchaseToken !== undefined) {
-          return voided.productType === 2 ? await readVoidedProduct(env, voided.purchaseToken, voided.refundType) : await readSubscription(env, voided.purchaseToken);
-        }
-        const oneTime = notification.oneTimeProductNotification?.purchaseToken;
-        if (oneTime !== undefined) return await readProduct(env, oneTime);
-        const subscription = notification.subscriptionNotification?.purchaseToken;
-        return subscription === undefined ? undefined : await readSubscription(env, subscription);
-      })();
-      // A test notification sent from the Play Console, or one about no
-      // purchase this adapter reads: authentic, and about nothing to record.
-      if (transaction === undefined) return null;
-      return {
-        providerEventId: envelope.message?.messageId ?? `${transaction.providerTransactionId}:${transaction.state}`,
-        // A resubscription from the Play Store carries no account id; the
-        // ledger attributes it through the token it replaced.
-        ...(transaction.providerAccountId === undefined ? {} : { accountId: transaction.providerAccountId }),
-        transaction,
-      } satisfies VerifiedCommerceEvent;
+      if (notification.packageName !== config.packageName(env)) throw new Error("google play notification for another package");
+      const voided = notification.voidedPurchaseNotification;
+      const token = voided?.purchaseToken ?? notification.subscriptionNotification?.purchaseToken ?? notification.oneTimeProductNotification?.purchaseToken;
+      if (!token) return null;
+      const id = envelope.message?.messageId;
+      if (!id) throw new Error("google play notification has no message id");
+      const kind = notification.subscriptionNotification || voided?.productType === 1 ? "subscription" : voided?.refundType === 1 ? "void" : voided?.refundType === 2 ? "partial" : "product";
+      return notice(env, id, kind, token);
     },
 
-    reconcile: async (env, transactions) => {
-      const results: VerifiedCommerceTransaction[] = [];
-      for (const reference of transactions) {
-        if (reference.sealedProviderState === undefined) continue;
-        try {
-          const token = await openPurchaseToken(env, reference);
-          results.push(reference.kind === "subscription" ? await readSubscription(env, token) : await readProduct(env, token));
-        } catch {
-          // Unanswered: the engine counts it against that row and moves on.
-        }
+    resolveNotification: async (env, work) => {
+      if (work.kind === "void") return { reversal: work.reference };
+      const token = await openPurchaseToken(env, { providerTransactionId: work.reference, sealedProviderState: work.sealedProviderState });
+      if (work.kind === "partial") {
+        const purchase = await fetchProduct(env, token);
+        const left = purchase.productLineItem?.[0]?.productOfferDetails?.refundableQuantity;
+        if (left === undefined) throw new Error("Play partial void has no remaining quantity");
+        return left === 0 ? { reversal: work.reference } : null;
       }
-      return results;
+      const transaction = work.kind === "subscription" ? await readSubscription(env, token) : await readProduct(env, token);
+      return { ...(transaction.providerAccountId ? { accountId: transaction.providerAccountId } : {}), transaction };
+    },
+
+    recovery: {
+      voids: async (env, { from, until, cursor }) => {
+        const earliest = now() - 30 * 86_400_000 + 60_000;
+        if (from < earliest) {
+          console.error("Play void recovery gap", { from, earliest });
+          if (until < earliest) return { notifications: [] };
+          from = earliest;
+        }
+        const params = new URLSearchParams({ type: "1", includeQuantityBasedPartialRefund: "true", maxResults: "100" });
+        if (cursor) params.set("token", cursor);
+        else {
+          params.set("startTime", String(from));
+          params.set("endTime", String(until));
+        }
+        type Void = { purchaseToken: string; voidedTimeMillis: string; orderId: string; voidedQuantity?: number };
+        const page = await call<{ voidedPurchases?: Void[]; tokenPagination?: { nextPageToken?: string } }>(env, `/purchases/voidedpurchases?${params}`);
+        if (!page) throw new Error("Play returned no void page");
+        const notifications = await Promise.all((page.voidedPurchases ?? []).map((v) => notice(env, `void:${v.orderId}:${v.voidedTimeMillis}`, v.voidedQuantity === undefined ? "void" : "partial", v.purchaseToken)));
+        return { notifications, next: page.tokenPagination?.nextPageToken };
+      },
+    },
+
+    refresh: async (env, reference) => {
+      const token = await openPurchaseToken(env, reference);
+      return reference.kind === "subscription" ? readSubscription(env, token) : readProduct(env, token);
     },
 
     acknowledge: async (env, transaction) => {

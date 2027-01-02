@@ -1,5 +1,6 @@
 /** Commerce contract tests through the deployed Worker shape. */
 
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -8,10 +9,18 @@ import { orm } from "../src/d1/orm.js";
 import { bots, commerceEvents, commerceProviderAccounts, commerceTransactions, commerceUsage, entitlementGrants, gameContent } from "../src/d1/schema.js";
 import { createEngine } from "../src/engine.js";
 import { testBearer as bearer, fakeCommerceProvider, testMutationHeaders as mutationHeaders, testFirebaseAdmin, testVerifier } from "../src/testing.js";
-import { commerceProvider, contentForCreateArguments, productLookups, testGame } from "./worker.js";
+import worker, { commerceProvider, contentForCreateArguments, productLookups, testGame } from "./worker.js";
 
 const db = orm(env.DB);
 const uid = (tag: string) => `${tag}-${crypto.randomUUID()}`;
+
+async function webhookRequest(init: { method: string; headers: Record<string, string>; body: string }) {
+  const ctx = createExecutionContext();
+  if (!worker.fetch) throw new Error("missing handler");
+  const response = await worker.fetch(new Request("https://x/api/commerce/fake/webhook", init), env, ctx);
+  await waitOnExecutionContext(ctx);
+  return response;
+}
 
 async function api(userId: string, method: string, path: string, body?: unknown, anonymous = false): Promise<Response> {
   return await exports.default.fetch(`https://x/api/engine${path}`, {
@@ -677,7 +686,7 @@ describe("provider webhooks", () => {
     };
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+      const response = await webhookRequest({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(notification),
@@ -692,7 +701,7 @@ describe("provider webhooks", () => {
     const active = await json<{ entitlements: { key: string }[] }>(await api(accountId, "GET", "/commerce/access"));
     expect(active.entitlements).toEqual([expect.objectContaining({ key: "supporter" })]);
 
-    const revoked = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+    const revoked = await webhookRequest({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -706,7 +715,7 @@ describe("provider webhooks", () => {
     expect(after.entitlements).toEqual([]);
   });
 
-  const notify = async (body: Record<string, unknown>) => await exports.default.fetch("https://x/api/commerce/fake/webhook", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eventId: crypto.randomUUID(), ...body }) });
+  const notify = async (body: Record<string, unknown>) => await webhookRequest({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eventId: crypto.randomUUID(), ...body }) });
 
   it("answers a notification about no purchase without recording anything", async () => {
     const eventId = crypto.randomUUID();
@@ -729,7 +738,7 @@ describe("provider webhooks", () => {
   });
 
   it("rejects malformed notification evidence without a player session", async () => {
-    const response = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+    const response = await webhookRequest({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ eventId: crypto.randomUUID() }),
@@ -1104,7 +1113,7 @@ describe("erasure outlives the provider", () => {
     const accountId = await provisioned(uid("erased"));
     const transactionId = crypto.randomUUID();
     const notify = async (state: string, eventId: string) =>
-      await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+      await webhookRequest({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ eventId, accountId, transactionId, providerReference: "supporter_once", state }),
@@ -1129,7 +1138,7 @@ describe("erasure outlives the provider", () => {
     // account must not conjure a ledger row for it.
     const accountId = uid("never-existed");
     const transactionId = crypto.randomUUID();
-    const response = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+    const response = await webhookRequest({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ eventId: crypto.randomUUID(), accountId, transactionId, providerReference: "supporter_once", state: "active" }),
@@ -1188,7 +1197,7 @@ describe("boundaries commerce must not cross", () => {
     const accountId = await provisioned(uid("expiry-holder"));
     const transactionId = crypto.randomUUID();
     const webhook = async (state: string) =>
-      await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+      await webhookRequest({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ eventId: crypto.randomUUID(), accountId, transactionId, providerReference: "supporter_once", state }),

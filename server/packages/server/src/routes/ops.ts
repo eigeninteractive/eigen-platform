@@ -21,7 +21,7 @@
  */
 
 import { Hono } from "hono";
-import { RECONCILE_FAILURE_THRESHOLD, stalledTransactions } from "../commerce/reconcile.js";
+import { RECONCILE_FAILURE_THRESHOLD, recoveryStatus, stalledTransactions } from "../commerce/reconcile.js";
 import { readGame } from "../d1/reads.js";
 import type { RouteContext } from "../engine.js";
 import { HttpError } from "../http.js";
@@ -112,14 +112,11 @@ export function buildOpsApp(ctx: RouteContext) {
     return c.json(report);
   });
 
-  // Commerce reconciliation gives up on a transaction rather than sweeping it
-  // forever, which keeps the queue live but means something must say so out
-  // loud. This is that. Provider transaction identifiers are operator data and
-  // never leave this token-gated surface.
+  // Provider IDs and failure diagnostics stay on the authenticated ops surface.
   ops.get("/commerce/stalled", async (c) => {
     if (ctx.commerce === null) throw new HttpError(404, "Commerce is not configured");
     const stalled = await stalledTransactions(ctx.d1(c.env));
-    return c.json({ threshold: RECONCILE_FAILURE_THRESHOLD, count: stalled.length, transactions: stalled });
+    return c.json({ threshold: RECONCILE_FAILURE_THRESHOLD, count: stalled.length, transactions: stalled, ...(await recoveryStatus(ctx.d1(c.env))) });
   });
 
   return ops;

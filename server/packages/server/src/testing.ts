@@ -162,15 +162,15 @@ export interface FakeCommerceEvidence {
  * stall, or refuse to answer cannot prove either of them works.
  */
 export interface FakeCommerceProvider extends CommerceProvider<unknown> {
-  /** Current provider truth per transaction, returned by the next sweep.
+  /** Current provider truth per transaction, returned by the next refresh.
    * A transaction absent from here is one the provider will not answer for. */
   readonly transactions: Map<string, Partial<VerifiedCommerceTransaction>>;
   /** Every transaction this provider was asked to acknowledge, in order. */
   readonly acknowledged: string[];
-  /** Each sweep's requested ids, in order. Proves queue rotation. */
-  readonly sweeps: string[][];
-  /** Make the whole next `reconcile` call throw, as a provider outage does. */
-  failNextSweep(message?: string): void;
+  /** Requested transaction identities in order. */
+  readonly refreshes: string[];
+  /** Make the next `refresh` call throw, as a provider outage does. */
+  failNextRefresh(message?: string): void;
   /** Make every `acknowledge` throw until cleared. */
   failAcknowledgement(message?: string): void;
   clearFailures(): void;
@@ -191,11 +191,12 @@ export function fakeCommerceProvider(
   key = "fake",
 ): FakeCommerceProvider {
   const registered = new Map(products.map((product) => [product.providerReference, product] as const));
+  const events = new Map<string, VerifiedCommerceEvent>();
   const transactions = new Map<string, Partial<VerifiedCommerceTransaction>>();
   const acknowledged: string[] = [];
-  const sweeps: string[][] = [];
+  const refreshes: string[] = [];
   const checkouts: { accountId: string; providerReference: string; operationId: string; url: string }[] = [];
-  let sweepFailure: string | null = null;
+  let refreshFailure: string | null = null;
   let acknowledgementFailure: string | null = null;
   let providerAccountOverride: string | null = null;
   // The evidence names what was bought, as a Play token does, and the claim's
@@ -222,46 +223,42 @@ export function fakeCommerceProvider(
     key,
     transactions,
     acknowledged,
-    sweeps,
-    failNextSweep(message = "fake provider is unavailable") {
-      sweepFailure = message;
+    refreshes,
+    failNextRefresh(message = "fake provider is unavailable") {
+      refreshFailure = message;
     },
     failAcknowledgement(message = "fake provider refused the acknowledgement") {
       acknowledgementFailure = message;
     },
     clearFailures() {
-      sweepFailure = null;
+      refreshFailure = null;
       acknowledgementFailure = null;
     },
     checkouts,
     reportProviderAccount(providerAccountId: string) {
       providerAccountOverride = providerAccountId;
     },
-    reconcile: async (_env, requested): Promise<readonly VerifiedCommerceTransaction[]> => {
-      sweeps.push(requested.map((reference) => reference.providerTransactionId));
-      if (sweepFailure !== null) {
-        const message = sweepFailure;
-        sweepFailure = null;
+    refresh: async (_env, reference) => {
+      refreshes.push(reference.providerTransactionId);
+      if (refreshFailure !== null) {
+        const message = refreshFailure;
+        refreshFailure = null;
         throw new Error(message);
       }
-      return requested.flatMap((reference) => {
-        const current = transactions.get(reference.providerTransactionId);
-        if (current === undefined) return [];
-        const instant = now();
-        return [
-          {
-            providerTransactionId: reference.providerTransactionId,
-            providerReference: current.providerReference ?? reference.providerReference,
-            kind: current.kind ?? reference.kind,
-            state: current.state ?? "active",
-            purchasedAt: current.purchasedAt ?? instant,
-            validFrom: current.validFrom ?? instant,
-            ...(current.validUntil === undefined ? {} : { validUntil: current.validUntil }),
-            ...(current.requiresAcknowledgement === undefined ? {} : { requiresAcknowledgement: current.requiresAcknowledgement }),
-            ...(current.sealedProviderState === undefined ? {} : { sealedProviderState: current.sealedProviderState }),
-          } satisfies VerifiedCommerceTransaction,
-        ];
-      });
+      const current = transactions.get(reference.providerTransactionId);
+      if (!current) throw new Error("Unknown purchase");
+      const instant = now();
+      return {
+        providerTransactionId: reference.providerTransactionId,
+        providerReference: current.providerReference ?? reference.providerReference,
+        kind: current.kind ?? reference.kind,
+        state: current.state ?? "active",
+        purchasedAt: current.purchasedAt ?? instant,
+        validFrom: current.validFrom ?? instant,
+        ...(current.validUntil === undefined ? {} : { validUntil: current.validUntil }),
+        ...(current.requiresAcknowledgement === undefined ? {} : { requiresAcknowledgement: current.requiresAcknowledgement }),
+        ...(current.sealedProviderState === undefined ? {} : { sealedProviderState: current.sealedProviderState }),
+      };
     },
     acknowledge: async (_env, transaction): Promise<void> => {
       if (acknowledgementFailure !== null) throw new Error(acknowledgementFailure);
@@ -277,15 +274,17 @@ export function fakeCommerceProvider(
     /** The body is the evidence plus an `eventId`. `accountId` may be left
      * out, as Play leaves it out of a resubscription made in the Play Store,
      * and `ignore: true` is a notification about no purchase at all. */
-    verifyWebhook: async (_env, request): Promise<VerifiedCommerceEvent | null> => {
+    verifyWebhook: async (_env, request) => {
       const body = (await request.json()) as Partial<FakeCommerceEvidence> & { eventId?: string; ignore?: boolean };
       if (typeof body.eventId !== "string" || body.eventId.length === 0) {
         throw new Error("fake commerce webhook needs an eventId");
       }
       if (body.ignore === true) return null;
       const transaction = verified(body, false);
-      return { providerEventId: body.eventId, ...(typeof body.accountId === "string" ? { accountId: body.accountId } : {}), transaction };
+      events.set(body.eventId, { ...(typeof body.accountId === "string" ? { accountId: body.accountId } : {}), transaction });
+      return { providerEventId: body.eventId, kind: "fake", reference: body.eventId };
     },
+    resolveNotification: async (_env, notice) => events.get(notice.reference) ?? null,
     createCheckout: async (_env, input) => {
       // A real storefront opens a NEW session per call. Keeping that true here
       // is what lets a test tell a replayed operation identity from a second

@@ -1,3 +1,4 @@
+import { deliverCommerce } from "./deliver-commerce.js";
 /**
  * The Stripe adapter against a scripted API.
  *
@@ -37,6 +38,7 @@ async function sign(body: string, timestamp: number, secret = SECRET): Promise<s
 /** Basil (2025-03-31) and later: the billing period lives on the line item. */
 const subscription = (status: string) => ({
   id: "sub_1",
+  metadata: { eigenAccountId: "alice" },
   status,
   customer: "cus_1",
   start_date: 1_699_000_000,
@@ -51,24 +53,24 @@ describe("stripe subscriptions", () => {
     ["trialing", "active"],
     ["past_due", "grace"],
     ["incomplete", "pending"],
-    ["unpaid", "expired"],
-    ["paused", "expired"],
+    ["unpaid", "suspended"],
+    ["paused", "suspended"],
     ["canceled", "revoked"],
   ])("maps %s onto %s", async (stripeStatus, expected) => {
     scriptFetch({ "/v1/subscriptions/sub_1": subscription(stripeStatus) });
-    const verified = await provider.reconcile?.(null, [{ providerTransactionId: "sub_1", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false }]);
-    expect(verified?.[0]?.state).toBe(expected);
-    expect(verified?.[0]?.providerReference).toBe("price_pro");
-    expect(verified?.[0]?.providerAccountId).toBe("cus_1");
+    const verified = await provider.refresh?.(null, { providerTransactionId: "sub_1", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false });
+    expect(verified?.state).toBe(expected);
+    expect(verified?.providerReference).toBe("price_pro");
+    expect(verified?.providerAccountId).toBe("cus_1");
   });
 
   it("reads the billing period from the purchased line item", async () => {
     scriptFetch({ "/v1/subscriptions/sub_1": subscription("active") });
-    const verified = await provider.reconcile?.(null, [{ providerTransactionId: "sub_1", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false }]);
+    const verified = await provider.refresh?.(null, { providerTransactionId: "sub_1", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false });
     // Without this, validUntil is absent and the grant never expires: a
     // cancelled subscription would keep paying out forever.
-    expect(verified?.[0]?.validUntil).toBe(1_701_000_000_000);
-    expect(verified?.[0]?.validFrom).toBe(1_699_000_000_000);
+    expect(verified?.validUntil).toBe(1_701_000_000_000);
+    expect(verified?.validFrom).toBe(1_699_000_000_000);
   });
 
   it("pins the API version on every request, so the merchant's dashboard cannot reshape the response", async () => {
@@ -77,17 +79,8 @@ describe("stripe subscriptions", () => {
       versions.push(request.headers.get("stripe-version") ?? "(none)");
       return new Response(JSON.stringify(subscription("active")), { headers: { "content-type": "application/json" } });
     });
-    await provider.reconcile?.(null, [{ providerTransactionId: "sub_1", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false }]);
+    await provider.refresh?.(null, { providerTransactionId: "sub_1", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false });
     expect(versions).toEqual(["2026-08-26.dahlia"]);
-  });
-
-  it("leaves a transaction unanswered rather than failing the whole sweep", async () => {
-    scriptFetch({ "/v1/subscriptions/sub_1": subscription("active") });
-    const verified = await provider.reconcile?.(null, [
-      { providerTransactionId: "sub_gone", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false },
-      { providerTransactionId: "sub_1", accountId: "a", providerReference: "price_pro", kind: "subscription", acknowledgementPending: false },
-    ]);
-    expect(verified?.map((entry) => entry.providerTransactionId)).toEqual(["sub_1"]);
   });
 
   it("refuses a subscription whose items represent more than one purchase", async () => {
@@ -149,7 +142,7 @@ describe("stripe webhook signatures", () => {
   it("accepts a current signature and re-reads the object", async () => {
     scriptFetch({ "/v1/subscriptions/sub_1": subscription("active") });
     const timestamp = Math.floor(config.now() / 1000);
-    const verified = await provider.verifyWebhook?.(null, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${await sign(event, timestamp)}` }, body: event }));
+    const verified = await deliverCommerce(provider, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${await sign(event, timestamp)}` }, body: event }));
     expect(verified).toMatchObject({ providerEventId: "evt_1", accountId: "alice" });
     expect(verified?.transaction.state).toBe("active");
   });
@@ -158,26 +151,26 @@ describe("stripe webhook signatures", () => {
     const seen = scriptFetch({});
     const invoice = JSON.stringify({ id: "evt_2", type: "invoice.paid", data: { object: { id: "in_1" } } });
     const timestamp = Math.floor(config.now() / 1000);
-    expect(await provider.verifyWebhook?.(null, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${await sign(invoice, timestamp)}` }, body: invoice }))).toBeNull();
+    expect(await deliverCommerce(provider, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${await sign(invoice, timestamp)}` }, body: invoice }))).toBeNull();
     expect(seen).toEqual([]);
   });
 
   it("refuses a forged signature", async () => {
     scriptFetch({ "/v1/subscriptions/sub_1": subscription("active") });
     const timestamp = Math.floor(config.now() / 1000);
-    await expect(provider.verifyWebhook?.(null, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${"0".repeat(64)}` }, body: event }))).rejects.toThrow(/did not verify/);
+    await expect(deliverCommerce(provider, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${"0".repeat(64)}` }, body: event }))).rejects.toThrow(/did not verify/);
   });
 
   it("refuses a correctly signed payload that is too old to be fresh", async () => {
     scriptFetch({ "/v1/subscriptions/sub_1": subscription("active") });
     const stale = Math.floor(config.now() / 1000) - 3600;
-    await expect(provider.verifyWebhook?.(null, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${stale},v1=${await sign(event, stale)}` }, body: event }))).rejects.toThrow(/tolerance/);
+    await expect(deliverCommerce(provider, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${stale},v1=${await sign(event, stale)}` }, body: event }))).rejects.toThrow(/tolerance/);
   });
 
   it("ignores a v0 scheme rather than accepting a downgrade", async () => {
     scriptFetch({ "/v1/subscriptions/sub_1": subscription("active") });
     const timestamp = Math.floor(config.now() / 1000);
-    await expect(provider.verifyWebhook?.(null, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v0=${await sign(event, timestamp)}` }, body: event }))).rejects.toThrow(/did not verify/);
+    await expect(deliverCommerce(provider, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v0=${await sign(event, timestamp)}` }, body: event }))).rejects.toThrow(/did not verify/);
   });
 });
 
@@ -299,7 +292,7 @@ describe("stripe refunds", () => {
   async function deliver(type: string, object: Record<string, unknown>) {
     const body = JSON.stringify({ id: "evt_refund", type, data: { object } });
     const timestamp = Math.floor(config.now() / 1000);
-    return await provider.verifyWebhook?.(null, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${await sign(body, timestamp)}` }, body }));
+    return await deliverCommerce(provider, new Request("https://x/hook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${await sign(body, timestamp)}` }, body }));
   }
 
   it("revokes a one-time purchase whose charge was fully refunded", async () => {
@@ -336,4 +329,16 @@ describe("stripe refunds", () => {
     scriptFetch({ "/v1/checkout/sessions": { data: [] } });
     expect(await deliver("charge.refunded", { id: "ch_2", payment_intent: "pi_invoice", metadata: {} })).toBeNull();
   });
+});
+
+it("recovers the same event id and follows a session after a browser closes", async () => {
+  scriptFetch({ "/v1/events": { has_more: true, data: [{ id: "evt_repair", type: "checkout.session.completed", data: { object: { id: "cs_1" } } }] }, "/v1/checkout/sessions/cs_1": { id: "cs_1", status: "open", mode: "payment" } });
+  const page = await provider.recovery?.events(null, { from: config.now() - 3600_000, until: config.now() });
+  expect(page?.next).toBe("evt_repair");
+  const notice = page?.notifications[0];
+  if (!notice) throw new Error("expected session");
+  expect(notice.providerEventId).toBe("evt_repair");
+  expect(await provider.resolveNotification?.(null, notice)).toBe("pending");
+  scriptFetch({ "/v1/checkout/sessions/cs_1": { id: "cs_1", status: "complete", mode: "payment", payment_status: "paid", customer: null, client_reference_id: "alice", created: 1_699_000_000, line_items: { data: [{ price: { id: "price_supporter" } }] } } });
+  expect(await provider.resolveNotification?.(null, notice)).toMatchObject({ accountId: "alice", transaction: { state: "active" } });
 });

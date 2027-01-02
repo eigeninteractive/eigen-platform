@@ -165,9 +165,8 @@ export function resolveCommerce<TEnv>(config: CommerceConfig<TEnv>): ResolvedCom
     }
   }
 
-  const reconcileBatch = config.reconcileBatch ?? 100;
-  if (!Number.isSafeInteger(reconcileBatch) || reconcileBatch < 1 || reconcileBatch > 1000) {
-    throw new Error("createEngine: commerce.reconcileBatch must be an integer from 1 to 1000");
+  for (const adapter of providers.values()) {
+    if ((adapter.verifyWebhook || adapter.recovery) && !adapter.resolveNotification) throw new Error(`${adapter.key} must resolve its notifications`);
   }
-  return { catalog, providers, now: config.now ?? Date.now, reconcileBatch };
+  return { catalog, providers, now: config.now ?? Date.now };
 }
