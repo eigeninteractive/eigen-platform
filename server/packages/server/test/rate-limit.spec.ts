@@ -4,7 +4,7 @@
  * refusal). The local runtime does not implement the `ratelimit` binding, so
  * there is nothing real to integration-test, so these unit-test the logic
  * directly with a fake limiter, which is exactly what the routes and
- * `createEngine` call.
+ * `createWorker` call.
  */
 
 import { describe, expect, it } from "vitest";

@@ -12,7 +12,7 @@
  */
 
 import type { Rating } from "openskill";
-import { rate, rating } from "openskill";
+import { ordinal, rate, rating } from "openskill";
 
 /** OpenSkill Gaussian rating parameters (`mu`, `sigma`): openskill's own
  * type, re-exported (type-only, erased at runtime) so the seat types below
@@ -63,10 +63,10 @@ export interface RatingDelta {
   displayChange: number;
 }
 
-/** max(0, round((mu − 3σ) · 40)): the one server-side home of the display
- * formula (the client mirrors it for optimistic display only). */
-export function displayRating(mu: number, sigma: number): number {
-  return Math.max(0, Math.round((mu - 3 * sigma) * 40));
+/** Show 40 points per unit of conservative skill (mu − 3σ),
+ * rounded to whole points and floored at zero. */
+export function displayRating(value: Rating): number {
+  return Math.max(0, Math.round(ordinal(value, { z: 3, alpha: 40 })));
 }
 
 /** The OpenSkill prior for a never-rated identity. */
@@ -97,26 +97,11 @@ function identityOf(player: PlayerInput): RatingIdentity {
   throw new Error(`Player ${player.playerIndex} has no identity`);
 }
 
-/** Group items into buckets sharing the same key, preserving first-seen
- * order. Every returned bucket is non-empty by construction. */
-function groupBy<T>(items: T[], keyOf: (item: T) => string | number): T[][] {
-  const groups = new Map<string | number, T[]>();
-  for (const item of items) {
-    const group = groups.get(keyOf(item));
-    if (group) group.push(item);
-    else groups.set(keyOf(item), [item]);
-  }
-  return [...groups.values()];
-}
-
 /** Rate one field of seats and return each seat's posterior by playerIndex.
  * Seats sharing a teamIndex are rated as a single team. */
 function rateField(field: PlayerInput[]) {
-  const teams = groupBy(field, (p) => p.teamIndex);
-  const posteriors = rate(
-    teams.map((team) => team.map((p) => rating({ mu: p.mu, sigma: p.sigma }))),
-    { rank: teams.map((team) => team[0].placement) },
-  );
+  const teams = [...Map.groupBy(field, (p) => p.teamIndex).values()];
+  const posteriors = rate(teams, { rank: teams.map((team) => team[0].placement) });
   const bySeat = new Map<number, Rating>();
   teams.forEach((team, t) => {
     team.forEach((p, s) => {
@@ -195,7 +180,5 @@ function multiSeatUpdate(seats: PlayerInput[], field: PlayerInput[]): RatingResu
  */
 export function computeRatings(players: PlayerInput[]): RatingResult[] {
   const fieldPosteriors = rateField(players);
-  return groupBy(players, keyOf)
-    .filter((seats) => hasIdentity(seats[0]))
-    .map((seats) => (seats.length === 1 ? singleSeatUpdate(seats[0], fieldPosteriors) : multiSeatUpdate(seats, players)));
+  return [...Map.groupBy(players, keyOf).values()].filter((seats) => hasIdentity(seats[0])).map((seats) => (seats.length === 1 ? singleSeatUpdate(seats[0], fieldPosteriors) : multiSeatUpdate(seats, players)));
 }

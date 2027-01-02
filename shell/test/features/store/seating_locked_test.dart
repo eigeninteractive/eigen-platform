@@ -1,5 +1,5 @@
 import 'package:eigen_client/eigen_client.dart';
-import 'package:eigen_shell/features/store/providers/store_providers.dart';
+import 'package:eigen_shell/src/features/store/providers/store_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AccessSnapshot _access(List<AccessCapability> permissions) => AccessSnapshot(

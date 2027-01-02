@@ -11,12 +11,11 @@ Game implementors normally depend on
 package with Flutter presentation adapters. Depend on `eigen_client` directly
 for a non-Flutter client or for pure Dart tests and tooling.
 
-Import `package:eigen_client/eigen_client.dart` for the game contract and
-`EigenClient`. Adapter packages use `runtime.dart` for the underlying socket,
-Drift replica and repository implementations. Keep those details out of game
-rules and boards.
+Import `package:eigen_client/eigen_client.dart` for `EigenClient`, its repository
+types and `GamesPage`. The underlying socket, replica and synchronization
+machinery in `runtime.dart` are internal to Eigen adapters.
 
-Configure authentication and transport once, then use `EigenClient`.
+Configure the origin once on Dio. `EigenClient` uses it for HTTP and live sessions.
 
 ```dart
 final clock = ServerClock();
@@ -25,7 +24,7 @@ http.interceptors
   ..add(BearerTokenInterceptor(accessTokenProvider))
   ..add(clock.interceptor);
 
-final client = EigenClient(http: http, baseUrl: engineOrigin);
+final client = EigenClient(http: http);
 final lobby = await client.games.getLobby();
 final profile = await client.account.getProfile();
 ```
@@ -33,3 +32,7 @@ final profile = await client.account.getProfile();
 The caller owns the Dio instance, including its timeouts, retry policy, token
 provider, and lifecycle. `EigenClient` owns HTTP resource composition and
 obtains a short-lived, game-scoped ticket before each live socket connection.
+
+Use `newGameCreationId()` for a game or `newCheckoutOperationId()` for a hosted
+checkout. Reuse the same ID when retrying an uncertain result with the same
+inputs. Generate a new one for a different operation.

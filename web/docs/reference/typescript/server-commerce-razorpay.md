@@ -125,7 +125,7 @@ The secret configured on the webhook, not the API key secret.
 function razorpayCommerceProvider<TEnv>(config): CommerceProvider<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/razorpay.ts:102](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/razorpay.ts#L102)
+Defined in: [server/packages/server/src/commerce/providers/razorpay.ts:104](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/razorpay.ts#L104)
 
 #### Type Parameters
 
@@ -141,4 +141,4 @@ Defined in: [server/packages/server/src/commerce/providers/razorpay.ts:102](http
 
 #### Returns
 
-[`CommerceProvider`](server.md#commerceprovider)\<`TEnv`\>
+[`CommerceProvider`](server-commerce-kit.md#commerceprovider)\<`TEnv`\>

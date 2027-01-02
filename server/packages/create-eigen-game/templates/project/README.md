@@ -25,14 +25,18 @@ Module changes regenerate the contract during `dev` and `dev:android`. Press
 
 Release builds offer guest play by default. See [configuration](https://eigeninteractive.com/docs/ship-it/configure)
 for Google and email sign-in. The optional
-`{{PACKAGE_MANAGER}} run firebase:configure` command adds push and telemetry.
-Review the collection policy and configure web push before enabling it.
+`{{PACKAGE_MANAGER}} run firebase:configure` command installs the adapter.
+Choose [push, Analytics and Crashlytics](https://eigeninteractive.com/docs/ship-it/push) independently. All start off.
 
 ## Shipping
 
-Replace the [placeholder branding](https://eigeninteractive.com/docs/ship-it/branding).
+Edit `branding.json` and the images in `app/assets/icon/`. Run
+`{{PACKAGE_MANAGER}} run assets generate` and commit the result. See
+[branding and screenshots](https://eigeninteractive.com/docs/ship-it/branding)
+for custom themes, the public site and store artwork.
 Run `{{PACKAGE_MANAGER}} run deploy` after [configuring the Worker](https://eigeninteractive.com/docs/ship-it/deploy-the-worker).
 
-To add Android CI later, run `npx create-eigen-game add workflows`.
+Run `npx create-eigen-game add workflows` to add pull request checks.
+To upload to Play internal testing on every main push, add `npx create-eigen-game add play-release` separately.
 Follow [store release](https://eigeninteractive.com/docs/ship-it/store-release)
 to configure signing and Play uploads before pushing to `main`.

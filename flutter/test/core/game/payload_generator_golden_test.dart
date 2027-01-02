@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:eigen_client/eigen_client.dart' show Frame, FrameTypeEnum;
 import 'package:eigen_codegen/eigen_codegen.dart';
 import 'package:eigen_flutter/eigen_flutter.dart';
 import 'package:flutter/widgets.dart';
@@ -23,14 +24,8 @@ class _SecondVersion extends Game2048ArenaV2RulesBase {
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
-  Map<String, TimingModeConfig> timingOptions(Game2048ArenaV2Config config) =>
-      const {'Untimed': UntimedConfig()};
-
-  @override
-  String? ratingPool(RatingPoolArgs<Game2048ArenaV2Config> args) => null;
-
-  @override
-  bool botSeatable(BotSeatableArgs<Game2048ArenaV2Config> args) => true;
+  Game2048ArenaV2Config get defaultConfig =>
+      Game2048ArenaV2Config(boardSize: 4);
 
   @override
   bool isValidAction({
@@ -39,7 +34,7 @@ class _SecondVersion extends Game2048ArenaV2RulesBase {
     required Game2048ArenaV2Action data,
     required int playerIndex,
     required Game2048ArenaV2Config config,
-  }) => true;
+  }) => data is Game2048ArenaV2ActionPass;
 }
 
 void main() {
@@ -150,7 +145,8 @@ void main() {
     final v2 = _SecondVersion();
     final versions = <int, GameRules>{1: const ExampleRules(), 2: v2};
     final rules = versions[2]!;
-    final config = rules.parseConfig({'board-size': 4});
+    final config = rules.defaultConfig;
+    expect(rules.serializeConfig(config), {'board-size': 4});
     final clock = ServerClock();
     GameFrame frame(int version) => rules.decodeFrame(
       Frame(
@@ -166,6 +162,7 @@ void main() {
       clock,
     );
     Map<String, dynamic>? submitted;
+    var invalid = 0;
     rules.render(
       config: config,
       frame: frame(7),
@@ -174,7 +171,7 @@ void main() {
       outcomes: const [],
       playersContext: const PlayersContext(mySeat: Seated(0), players: {}),
       actionPending: false,
-      onInvalidAction: () {},
+      onInvalidAction: () => invalid++,
       submit: (action) async {
         submitted = action;
         return ActionSubmitResult.committed;
@@ -184,6 +181,17 @@ void main() {
     expect(v2.board.config.boardSize, 4);
     expect(v2.board.transition!.from.observation.turn, 6);
     expect(v2.board.frame.observation.turn, 7);
+    final bid = Game2048ArenaV2Action.fromJson({
+      'kind': 'bid',
+      'suit': 'S',
+      'amount': 2.03,
+    });
+    expect(v2.board.canSubmit(bid), isFalse);
+    expect(invalid, 0);
+    expect(await v2.board.onAction(bid), ActionSubmitResult.rejected);
+    expect(invalid, 1);
+    expect(submitted, isNull);
+    expect(v2.board.canSubmit(Game2048ArenaV2ActionPass()), isTrue);
     await v2.board.onAction(Game2048ArenaV2ActionPass());
     expect(submitted, {'kind': 'pass'});
   });

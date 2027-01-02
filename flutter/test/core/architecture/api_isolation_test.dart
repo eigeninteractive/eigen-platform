@@ -47,9 +47,9 @@ void main() {
     check(sources).not(.it()..contains('package:eigen_shell/'));
     check(sources).not(.it()..contains("import 'package:go_router/"));
     check(File('lib/app_runner.dart').existsSync()).isFalse;
-    check(Directory('lib/features/profile').existsSync()).isFalse;
-    check(Directory('lib/features/rating').existsSync()).isFalse;
-    check(Directory('lib/features/social').existsSync()).isFalse;
+    check(Directory('lib/src/features/profile').existsSync()).isFalse;
+    check(Directory('lib/src/features/rating').existsSync()).isFalse;
+    check(Directory('lib/src/features/social').existsSync()).isFalse;
   });
 
   test('the Flutter barrel delegates its pure surface to eigen_client', () {
@@ -59,7 +59,7 @@ void main() {
       because:
           'game apps should receive the pure domain vocabulary transitively',
       barrel,
-    ).contains("export 'package:eigen_client/eigen_client.dart';");
+    ).contains("export 'package:eigen_client/eigen_client.dart'");
 
     check(
       because:
@@ -69,7 +69,7 @@ void main() {
   });
 
   test('the public auth contract is provider neutral', () {
-    final domain = Directory('lib/features/auth/domain')
+    final domain = Directory('lib/src/features/auth/domain')
         .listSync()
         .whereType<File>()
         .where((file) => file.path.endsWith('.dart'))
@@ -79,9 +79,11 @@ void main() {
     check(domain).not(.it()..contains('package:firebase_'));
     check(domain).not(.it()..contains('package:google_sign_in/'));
 
-    final barrel = File('lib/eigen_flutter.dart').readAsStringSync();
-    check(barrel).contains("export 'features/auth/domain/auth_gateway.dart';");
-    check(barrel).contains("export 'features/auth/domain/auth_user.dart';");
+    final adapters = File('lib/adapters.dart').readAsStringSync();
+    check(adapters)
+        .contains("export 'src/features/auth/domain/auth_gateway.dart';");
+    check(adapters)
+        .contains("export 'src/features/auth/domain/auth_user.dart';");
   });
 
   test('the Flutter package has no Firebase implementation dependency', () {
@@ -95,7 +97,7 @@ void main() {
               source.contains("package:google_sign_in/") ||
               source.contains("package:flutter_local_notifications/");
         })
-        .map((file) => file.path.replaceFirst(RegExp(r'^lib/'), ''))
+        .map((file) => file.path.replaceFirst(RegExp(r'^lib/src/'), ''))
         .toList();
 
     check(
@@ -125,7 +127,7 @@ void main() {
       if (hits.isEmpty) continue;
 
       final relative = file.path
-          .replaceFirst(RegExp(r'^lib/'), '')
+          .replaceFirst(RegExp(r'^lib/src/'), '')
           .replaceAll(r'\', '/');
       if (_allowedCallers.any((p) => p.hasMatch(relative))) continue;
       violations.add(relative);

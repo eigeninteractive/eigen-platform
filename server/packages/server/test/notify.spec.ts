@@ -1,7 +1,7 @@
 /** Optional FCM configuration and message formatting without live delivery. */
 
 import { describe, expect, it } from "vitest";
-import { createEngine } from "../src/engine.js";
+import { createWorker } from "../src/engine.js";
 import { fcmMessageForTarget, readServiceAccount } from "../src/notify/fcm.js";
 
 describe("readServiceAccount", () => {
@@ -51,7 +51,7 @@ describe("fcmMessageForTarget", () => {
   });
 });
 
-describe("createEngine browser-origin convention", () => {
+describe("createWorker browser-origin convention", () => {
   const baseConfig = {
     gameModule: { versions: {} },
     appName: "Origin Test",
@@ -63,9 +63,9 @@ describe("createEngine browser-origin convention", () => {
     },
   };
 
-  async function preflight(handler: ReturnType<typeof createEngine>, env: object, origin: string): Promise<Response> {
+  async function preflight(handler: ReturnType<typeof createWorker>, env: object, origin: string): Promise<Response> {
     const fetch = handler.fetch;
-    if (fetch === undefined) throw new Error("createEngine returned no fetch");
+    if (fetch === undefined) throw new Error("createWorker returned no fetch");
     return await fetch(
       new Request("https://worker.example/api/engine/me", {
         method: "OPTIONS",
@@ -80,13 +80,13 @@ describe("createEngine browser-origin convention", () => {
   }
 
   it("trusts WEB_APP_ORIGIN when clientOrigins is omitted", async () => {
-    const response = await preflight(createEngine(baseConfig), { WEB_APP_ORIGIN: "https://app.example/" }, "https://app.example");
+    const response = await preflight(createWorker(baseConfig), { WEB_APP_ORIGIN: "https://app.example/" }, "https://app.example");
 
     expect(response.headers.get("access-control-allow-origin")).toBe("https://app.example");
   });
 
   it("lets an explicit clientOrigins list replace the convention", async () => {
-    const handler = createEngine({ ...baseConfig, clientOrigins: ["https://preview.example"] });
+    const handler = createWorker({ ...baseConfig, clientOrigins: ["https://preview.example"] });
     const env = { WEB_APP_ORIGIN: "https://app.example" };
 
     const conventional = await preflight(handler, env, "https://app.example");

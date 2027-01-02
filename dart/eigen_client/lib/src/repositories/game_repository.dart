@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:eigen_api/eigen_api.dart';
+import 'package:meta/meta.dart';
 
 import '../api/engine_call.dart';
 import '../api/engine_exception.dart';
@@ -22,6 +23,8 @@ const profileGamesPageSize = 10;
 /// Commands all travel over HTTP even while a socket is open - the socket is a
 /// one-way feed. A lost response triggers a read, never an automatic resend.
 class GameRepository {
+  /// Use EigenClient.games so commands and live updates share one session.
+  @internal
   GameRepository(Dio http, this._socket)
     : _api = GamesApi(http),
       _bots = BotsApi(http),

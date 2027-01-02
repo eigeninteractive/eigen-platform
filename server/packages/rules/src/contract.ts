@@ -57,9 +57,9 @@ export interface Rng {
 // ── Game outcome / envelope / observation ─────────────────────────────────────
 
 /**
- * One participant's result, recorded when the game ends. `placement`
- * (1 = best, ties share a value) feeds OpenSkill directly; `teamIndex`
- * groups players rated together (use `playerIndex` for individual games).
+ * OpenSkill ranks teams by `placement` (1 = best, ties share a value).
+ * All players with the same `teamIndex` must share one placement.
+ * In individual games use each player's `playerIndex` as their `teamIndex`.
  *
  * A `type` alias, not an `interface`, on purpose: outcomes are JSON payloads
  * (persisted, compared by fixture runners), and only a type alias gets the
@@ -362,29 +362,29 @@ export interface GameRules<TState extends JsonObject = JsonObject, TObservation 
    * This is the authority for a number the rules alone know: `initialState`
    * receives `playerCount` seats and every hook indexes seats by it, so a game
    * whose state is a fixed-arity shape MUST bound it here rather than trust the
-   * caller. The Dart `GameModule.playersForConfig` is the twin, used to render
+   * caller. The Dart `GameRules.playerLimits` is the twin, used to render
    * the create dialog; a disagreement is refused rather than coerced. */
   playerLimits(args: PlayerLimitsArgs<TConfig>): PlayerLimits;
 
   /** Declare every timing band this config accepts. The engine validates a
    * create against these versioned rules after parsing config; the Flutter
    * creation spec may mirror the same ranges for immediate UI feedback, but it
-   * is never authoritative. Return at least one option. */
-  timingOptions(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
+   * is never authoritative. Defaults to untimed. When supplied, return at least one option. */
+  timingOptions?(args: TimingOptionsArgs<TConfig>): readonly TimingOption[];
 
   /** Decide whether, and in which pool, a game with these settings is
-   * rated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
+   * rated. Defaults to unrated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
    * engine computes `canBeRated = pool != null && !guest` and validates the
    * client's concrete `rated` assertion against it (rejecting a mismatch).
    * The Dart `GameRules` keeps a twin of this so the create dialog can gate
    * the Rated/Casual toggle and send the same value. */
-  ratingPool(args: RatingPoolArgs<TConfig>): string | null;
+  ratingPool?(args: RatingPoolArgs<TConfig>): string | null;
 
   /** Decide whether a bot's declared capabilities (`botConfig`) support a
    * game with `gameConfig`. The engine gates seating on this before
    * committing; the Dart `GameRules` twin filters the bot pickers locally.
-   * Return `true` to allow. */
-  botSeatable(args: BotSeatableArgs<TConfig>): boolean;
+   * Omit to allow any otherwise eligible bot. */
+  botSeatable?(args: BotSeatableArgs<TConfig>): boolean;
 
   /** Optional commercial content selected by this version's validated config.
    * The engine resolves ownership; this hook never sees accounts, purchases,

@@ -1,8 +1,8 @@
 import 'package:eigen_client/eigen_client.dart' show Friend, Player;
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/rating/providers/rating_providers.dart';
-import 'package:eigen_shell/features/social/providers/social_providers.dart';
-import 'package:eigen_shell/features/social/presentation/social_screen.dart';
+import 'package:eigen_shell/src/features/rating/providers/rating_providers.dart';
+import 'package:eigen_shell/src/features/social/providers/social_providers.dart';
+import 'package:eigen_shell/src/features/social/presentation/social_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';

@@ -22,7 +22,7 @@
 import { createExecutionContext } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { createEngine } from "../src/engine.js";
+import { createWorker } from "../src/engine.js";
 import { CREDIT_URL } from "../src/site/config.js";
 import { ENGINE_ICON_URL } from "../src/site/icon.js";
 import { renderLegal } from "../src/site/legal/index.js";
@@ -119,6 +119,7 @@ describe("landing page", () => {
 
 describe("legal documents", () => {
   it.each([
+    ["/support", "Support"],
     ["/terms", "Terms of Service"],
     ["/privacy", "Privacy Policy"],
     ["/delete-account", "Delete Your Account"],
@@ -128,6 +129,12 @@ describe("legal documents", () => {
     expect(res.headers.get("content-type")).toContain("text/html");
     const html = await res.text();
     expect(html).toContain(`<h1>${heading}</h1>`);
+  });
+
+  it("uses the game contact for support and leaves optional diagnostics out of the default policy", async () => {
+    const html = await (await get("/support")).text();
+    expect(html).toContain('href="mailto:legal@test.example.com"');
+    expect(await (await get("/privacy")).text()).not.toContain("Crash reports");
   });
 
   it("renders the operator's details into every document", async () => {
@@ -157,7 +164,7 @@ describe("legal documents", () => {
   });
 
   it("links the legal pages from every page footer, the download page included", async () => {
-    for (const path of ["/download", "/terms", "/privacy"]) {
+    for (const path of ["/download", "/support", "/terms", "/privacy"]) {
       const html = await (await get(path)).text();
       expect(html).toContain('href="/terms"');
       expect(html).toContain('href="/privacy"');
@@ -166,7 +173,7 @@ describe("legal documents", () => {
   });
 
   it("credits the engine in the same footer, on every page, with only the name linked", async () => {
-    for (const path of ["/download", "/terms", "/privacy", "/delete-account"]) {
+    for (const path of ["/download", "/support", "/terms", "/privacy", "/delete-account"]) {
       const html = await (await get(path)).text();
       // The sentence stays prose; the brand inside it is the anchor. A single
       // anchor wrapping the whole line would make "Build with" clickable too.
@@ -176,7 +183,7 @@ describe("legal documents", () => {
 
   it("opens every outbound and legal link in its own tab", async () => {
     const html = await (await get("/download")).text();
-    for (const href of ["/terms", "/privacy", "/delete-account", "https://apps.apple.com/app/id000000000", "https://play.google.com/store/apps/details?id=com.eigen.test"]) {
+    for (const href of ["/support", "/terms", "/privacy", "/delete-account", "https://apps.apple.com/app/id000000000", "https://play.google.com/store/apps/details?id=com.eigen.test"]) {
       expect(html).toContain(`href="${href}" target="_blank" rel="noopener"`);
     }
   });
@@ -188,7 +195,7 @@ describe("crawler files", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/xml");
     const xml = await res.text();
-    for (const path of ["/download", "/terms", "/privacy", "/delete-account"]) {
+    for (const path of ["/download", "/support", "/terms", "/privacy", "/delete-account"]) {
       expect(xml).toContain(`<loc>https://x${path}</loc>`);
     }
     expect(xml).not.toContain("/join/");
@@ -298,7 +305,7 @@ describe("before anything is published", () => {
   // no `deepLink`, and ASSETS bound to an empty `public/`: bound, so the page
   // mounts, but answering 404 for everything, so there is nothing to link to.
   // The suite's main worker cannot show this: it has both a site and store URLs.
-  const scaffold = createEngine({
+  const scaffold = createWorker({
     gameModule: { versions: {} },
     appName: "Sustained",
     d1: () => {
@@ -309,10 +316,10 @@ describe("before anything is published", () => {
     },
   });
   const empty = { ASSETS: { fetch: () => Promise.resolve(new Response(null, { status: 404 })) } };
-  // `ExportedHandler` declares every handler optional; `createEngine` always
+  // `ExportedHandler` declares every handler optional; `createWorker` always
   // returns this one. Narrowed once here rather than asserted at each call.
   const handle = scaffold.fetch;
-  if (handle === undefined) throw new Error("createEngine returned no fetch handler");
+  if (handle === undefined) throw new Error("createWorker returned no fetch handler");
 
   const download = async (): Promise<string> => {
     const res = await handle(new Request("https://x/download"), empty as never, createExecutionContext());
@@ -344,7 +351,7 @@ describe("once the game ships icons of its own", () => {
   // placeholder. Here the binding answers like a `public/` that has icons in
   // it, which is what proves the engine steps out of the way.
   const withAssets = (files: Record<string, { body: string; type: string }>) => {
-    const engine = createEngine({
+    const engine = createWorker({
       gameModule: { versions: {} },
       appName: "Sustained",
       d1: () => {
@@ -355,7 +362,7 @@ describe("once the game ships icons of its own", () => {
       },
     });
     const handle = engine.fetch;
-    if (handle === undefined) throw new Error("createEngine returned no fetch handler");
+    if (handle === undefined) throw new Error("createWorker returned no fetch handler");
     const assets = {
       ASSETS: {
         fetch: (request: Request) => {
@@ -459,6 +466,9 @@ describe("renderLegal", () => {
   });
 
   it("prefers an implementor's fragment over the default, per document", () => {
+    const practices = ["Metrics <script>"];
+    expect(renderLegal({ dataPractices: practices }, props).privacy).toContain("Metrics &lt;script&gt;");
+    expect(renderLegal({ privacy: "Custom", dataPractices: practices }, props).privacy).toBe("Custom");
     const legal = renderLegal({ terms: "<h1>Mine</h1>" }, props);
     expect(legal.terms).toBe("<h1>Mine</h1>");
     // The others still fall back.

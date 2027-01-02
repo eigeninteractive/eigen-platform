@@ -15,12 +15,16 @@ import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 
-const _key = String.fromEnvironment('FIREBASE_VAPID_KEY');
 EigenAdapterInitializer get optionalServices => () => initializeEigenFirebase(
   firebaseOptions: DefaultFirebaseOptions.currentPlatform,
-  firebase: const FirebaseAdapterConfig(vapidKey: _key),
-  onBackgroundMessage: _onBackgroundMessage,
-  telemetry: FirebaseTelemetryPolicy.releaseOnly(),
+  analyticsEnabled: const bool.fromEnvironment('FIREBASE_ANALYTICS_ENABLED'),
+  crashlyticsEnabled: const bool.fromEnvironment('FIREBASE_CRASHLYTICS_ENABLED'),
+  push: const bool.fromEnvironment('FIREBASE_PUSH_ENABLED')
+      ? const FirebasePush(
+          vapidKey: String.fromEnvironment('FIREBASE_VAPID_KEY'),
+          onBackgroundMessage: _onBackgroundMessage,
+        )
+      : null,
 );
 
 @pragma('vm:entry-point')
@@ -31,5 +35,3 @@ Future<void> _onBackgroundMessage(RemoteMessage message) async {
   );
 }
 execFileSync("dart", ["format", path, "lib/firebase_options.dart"], { stdio: "inherit" });
-const bootstrap = "web/flutter_bootstrap.js";
-writeFileSync(bootstrap, readFileSync(bootstrap, "utf8").replace("// Optional push registration", 'void navigator.serviceWorker.register("firebase-messaging-sw.js", { scope: "/firebase-cloud-messaging-push-scope" });'));

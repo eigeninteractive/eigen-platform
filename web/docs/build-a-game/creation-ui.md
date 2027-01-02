@@ -12,10 +12,11 @@ The Worker validates each request against the same version.
 
 ## Creation hooks
 
-Implement `playerLimits`, `timingOptions`, `ratingPool` and `botSeatable` as
-functions in both languages. The Worker enforces the rules. Flutter answers
-immediately while the player edits the setup, including offline. Only the
-payloads, codecs and typed board context are generated.
+Implement `playerLimits` in both languages. Games default to untimed,
+unrated play with no extra bot restrictions. Override `timingOptions`,
+`ratingPool` or `botSeatable` on both sides only when those defaults change.
+A bot still needs an implementation. The Worker enforces the rules and
+Flutter evaluates the same choices offline.
 
 For example, a two-player game can ignore the config on both platforms.
 
@@ -34,11 +35,30 @@ Check the results with [shared fixtures](./testing.md).
 
 ## Config and seat counts
 
-Set `GameModule.defaultConfig` to a valid starting config. Override
-`buildCreationConfig` only if your game needs additional controls.
-Pass the complete config to `onChanged` on each edit. The dialogs update
-the player range and timing choices. A lobby may narrow the range returned
-by `playerLimits`. The Worker rejects any wider range.
+The latest rules version owns setup. The generator supplies `defaultConfig`
+for an empty config. Otherwise supply a valid initial value. The shell passes
+the current typed config into the optional form and recalculates timing,
+seat limits and rating eligibility when the form emits a new value.
+
+```dart
+@override
+RpsV1Config get defaultConfig => RpsV1Config(targetWins: 3);
+
+@override
+Widget buildCreationConfig(BuildContext context, RpsV1Config config,
+    ValueChanged<RpsV1Config> onChanged) => SegmentedButton<int>(
+  segments: [
+    for (final n in [1, 3, 5]) ButtonSegment(value: n, label: Text('First to $n')),
+  ],
+  selected: {config.targetWins},
+  onSelectionChanged: (values) => onChanged(RpsV1Config(targetWins: values.single)),
+);
+```
+
+Solo and multiplayer use the same form. Players can open solo setup even
+if the default variant excludes an available bot. Eigen checks timing and bot
+eligibility for the selected settings and locks the form during creation.
+Existing games still use their own version’s codec.
 
 ## Timing choices
 

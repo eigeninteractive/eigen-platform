@@ -162,18 +162,17 @@ describe("grant composition", () => {
       verifyClaim: async () => {
         throw new Error("not used");
       },
-      reconcile: async (_env, transactions) =>
-        transactions.map((transaction) => ({
-          providerTransactionId: transaction.providerTransactionId,
-          providerReference: transaction.providerReference,
-          kind: transaction.kind,
-          state: "expired",
-          purchasedAt: now - 1000,
-          validFrom: now - 1000,
-          validUntil: now + 1000,
-        })),
+      refresh: async (_env, transaction) => ({
+        providerTransactionId: transaction.providerTransactionId,
+        providerReference: transaction.providerReference,
+        kind: transaction.kind,
+        state: "expired",
+        purchasedAt: now - 1000,
+        validFrom: now - 1000,
+        validUntil: now + 1000,
+      }),
     };
-    await reconcileCommerce(env.DB, resolveCommerce({ catalog, providers: [provider], now: () => now }), {});
+    await reconcileCommerce(env.DB, resolveCommerce({ catalog, providers: [provider], now: () => now + 1000 }), {});
 
     const access = await readEffectiveAccess(env.DB, catalog, accountId, now);
     expect(access.snapshot.entitlements).toEqual([]);

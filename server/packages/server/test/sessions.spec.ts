@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mailer } from "../src/auth/mail.js";
-import { createEngine } from "../src/index.js";
+import { createWorker } from "../src/engine.js";
 import { testGame } from "./worker.js";
 
 const settings = {
@@ -17,7 +17,7 @@ const settings = {
   LOCAL_INBOX_KEY: "local-test",
   WEB_APP_ORIGIN: "http://localhost:7357",
 };
-const engine = createEngine({ gameModule: testGame, appName: "Test", d1: (e: typeof settings) => e.DB, gameDO: (e: typeof settings) => e.GAME_DO });
+const engine = createWorker({ gameModule: testGame, appName: "Test", d1: (e: typeof settings) => e.DB, gameDO: (e: typeof settings) => e.GAME_DO });
 const fetchGame = engine.fetch;
 if (!fetchGame) throw new Error("missing handler");
 const call = (path: string, body?: object, headers: Record<string, string> = {}, method = body ? "POST" : "GET") =>
@@ -35,6 +35,14 @@ afterEach(async () => {
   await env.DB.prepare("DELETE FROM auth_rate_limit").run();
 });
 describe("Better Auth with D1", () => {
+  it("limits local session requests to the configured loopback port and emulator alias", async () => {
+    const config = { ...settings, BETTER_AUTH_URL: "http://localhost:51871" };
+    const session = (origin: string) => fetchGame(new Request(`${origin}/api/auth/session`), config, {} as ExecutionContext) as Promise<Response>;
+    expect((await session("http://10.0.2.2:51871")).status).toBe(200);
+    expect((await session("http://localhost:8787")).status).toBe(401);
+    expect((await session("http://game.example:51871")).status).toBe(401);
+  });
+
   it("requires an explicit choice, supports browser cookies and revokes sessions", async () => {
     const web = { origin: settings.WEB_APP_ORIGIN };
     expect(await (await call("auth/session", undefined, web)).json()).toEqual({ user: null, switching: false });

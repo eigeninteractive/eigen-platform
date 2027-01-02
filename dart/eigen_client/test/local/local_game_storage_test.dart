@@ -25,48 +25,35 @@ Future<LocalGameEngine> _play(
 );
 
 void main() {
-  test(
-    'a populated v1 replica upgrades without losing offline moves',
-    () async {
-      final dir = Directory.systemTemp.createTempSync('eigen-replica-');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}/replica.db');
-      final db = ReplicaDatabase(NativeDatabase(file));
-      final engine = await _play(LocalGameStorage(db));
-      await engine.submitAction(
-        seat: 0,
-        data: const {'step': 1},
-        expectedVersion: 0,
-      );
-      await pumpEventQueue();
-      final original = engine.game;
-      await engine.close();
+  test('reopening a populated replica preserves unsynced moves', () async {
+    final dir = Directory.systemTemp.createTempSync('eigen-replica-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/replica.db');
+    final db = ReplicaDatabase(NativeDatabase(file));
+    final engine = await _play(LocalGameStorage(db));
+    await engine.submitAction(
+      seat: 0,
+      data: const {'step': 1},
+      expectedVersion: 0,
+    );
+    await pumpEventQueue();
+    final original = engine.game;
+    await engine.close();
 
-      // Recreate v1 on disk by removing precisely the three v2 columns.
-      await db.customStatement('ALTER TABLE frames DROP COLUMN can_react');
-      await db.customStatement(
-        'ALTER TABLE frames DROP COLUMN turn_started_at',
-      );
-      await db.customStatement('ALTER TABLE transitions DROP COLUMN optional');
-      await db.customStatement('PRAGMA user_version = 1');
-      await db.close();
+    await db.close();
 
-      final upgraded = ReplicaDatabase(NativeDatabase(file));
-      addTearDown(upgraded.close);
-      final storage = LocalGameStorage(upgraded);
-      final restored = (await storage.unsynced('user-1')).single;
-      expect(restored.id, original.id);
-      expect(restored.version, original.version);
-      expect(restored.latest!.state, original.latest!.state);
-      expect(restored.latest!.optional, isEmpty);
-      final frames = await upgraded.select(upgraded.frames).get();
-      expect(frames, isNotEmpty);
-      expect(
-        frames.every((f) => !f.canReact && f.turnStartedAt == null),
-        isTrue,
-      );
-    },
-  );
+    final reopened = ReplicaDatabase(NativeDatabase(file));
+    addTearDown(reopened.close);
+    final storage = LocalGameStorage(reopened);
+    final restored = (await storage.unsynced('user-1')).single;
+    expect(restored.id, original.id);
+    expect(restored.version, original.version);
+    expect(restored.latest!.state, original.latest!.state);
+    expect(restored.latest!.optional, isEmpty);
+    final frames = await reopened.select(reopened.frames).get();
+    expect(frames, isNotEmpty);
+    expect(frames.every((f) => !f.canReact && f.turnStartedAt == null), isTrue);
+  });
 
   test('a played game reads back as the engine left it', () async {
     final storage = LocalGameStorage(memoryReplica());

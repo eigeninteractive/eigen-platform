@@ -20,14 +20,11 @@ friends, profile, settings and replay. The shell uses the RPS Worker for Better 
 
 ## The division of labour
 
-The server decides; the client draws and proposes. Concretely, the TypeScript
-unit owns `initialState`, `applyAction`, `applyLifecycle`, `computeObservation`
-and the payload schemas. This side inherits generated payload parsing, then owns
-the legality check behind a greyed-out button, the optimism contract, and the
-widgets.
-
-Where the two overlap (legality, `ratingPool`, `botSeatable`) they are
-transcriptions of each other, and drifting apart is a bug the fixtures catch.
+The TypeScript rules own the state, lifecycle, actions and each seat’s view.
+Dart supplies the setup form and board. Use `context.canSubmit(action)` for
+button state and `context.onAction(action)` for submission. Both check
+`isValidAction` against the seat’s observation. Fixtures compare visible
+legality, timing, player limits and rating pools across both languages.
 
 ## Two things RPS teaches that a simpler game would not
 

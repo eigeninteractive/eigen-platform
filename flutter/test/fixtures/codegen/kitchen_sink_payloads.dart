@@ -711,6 +711,10 @@ abstract class Game2048ArenaV1RulesBase
       Game2048ArenaV1Config.fromJson(json);
 
   @override
+  Map<String, dynamic> serializeConfig(Game2048ArenaV1Config config) =>
+      config.toJson();
+
+  @override
   Game2048ArenaV1Observation parseObservation(Map<String, dynamic> json) =>
       Game2048ArenaV1Observation.fromJson(json);
 
@@ -996,6 +1000,10 @@ abstract class Game2048ArenaV2RulesBase
   @override
   Game2048ArenaV2Config parseConfig(Map<String, dynamic> json) =>
       Game2048ArenaV2Config.fromJson(json);
+
+  @override
+  Map<String, dynamic> serializeConfig(Game2048ArenaV2Config config) =>
+      config.toJson();
 
   @override
   Game2048ArenaV2Observation parseObservation(Map<String, dynamic> json) =>

@@ -19,14 +19,18 @@ twinFixtureTests(
 
 A fixture case declares its `kind`:
 
-| kind                                        | what it pins                                                  |
-| ------------------------------------------- | ------------------------------------------------------------- |
-| `action`                                    | `applyAction`, and the actor's post-action observation        |
-| `initialState`                              | the opening envelope, drawn from the version-0 stream         |
-| `lifecycle`                                 | `applyLifecycle` for a timeout, a resign, or an account purge |
-| `transcript`                                | a whole match, replayed through the real kernel               |
-| `rng`                                       | recorded `deriveRng` draws, compared exactly                  |
-| `playerLimits`, `ratingPool`, `botSeatable` | the predicates                                                |
+| kind                                                         | what it pins                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------- |
+| `action`                                                     | `applyAction`, and the actor's post-action observation        |
+| `initialState`                                               | the opening envelope, drawn from the version-0 stream         |
+| `lifecycle`                                                  | `applyLifecycle` for a timeout, a resign, or an account purge |
+| `transcript`                                                 | a whole match, replayed through the real kernel               |
+| `rng`                                                        | recorded `deriveRng` draws, compared exactly                  |
+| `playerLimits`, `timingOptions`, `ratingPool`, `botSeatable` | the predicates                                                |
+
+Action fixtures expect the acting client and server to agree by default.
+For hidden information, use `"expected": { "valid": false, "clientValid": true }`
+when only the full state reveals a move is illegal.
 
 Use `transcriptFixtureCase` to record a match, including private views and
 seeded bot replies. See the [worked example](https://eigeninteractive.com/docs/build-a-game/testing).

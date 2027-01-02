@@ -2,7 +2,7 @@
   "name": "@eigeninteractive/server",
   "version": "0.17.0",
   "license": "MIT",
-  "description": "The deployable half of the EigenInteractive engine: the createEngine Worker factory, the BaseGameDO Durable Object base class, the D1 schema and appliers, auth, bots and push.",
+  "description": "The deployable half of the EigenInteractive engine: the Worker and Durable Object factory, the D1 schema and appliers, auth, bots and push.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -61,17 +61,17 @@
   "type": "module",
   "dependencies": {
     "@eigeninteractive/kernel": "workspace:*",
-    "@hono/zod-openapi": "^1.7.0",
+    "@hono/zod-openapi": "^1.8.0",
     "aws4fetch": "^1.0.20",
     "better-auth": "1.7.32",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^4.13.28",
+    "hono": "^5.0.8",
     "jose": "^6.3.1",
     "openapi3-ts": "4.6.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261223.1",
+    "@cloudflare/workers-types": "^5.20261229.1",
     "@eigeninteractive/rules": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6"
   },

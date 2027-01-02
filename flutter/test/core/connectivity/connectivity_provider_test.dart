@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:checks/checks.dart';
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
-import 'package:eigen_flutter/core/connectivity/connectivity_provider.dart';
+import 'package:eigen_flutter/src/core/connectivity/connectivity_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';

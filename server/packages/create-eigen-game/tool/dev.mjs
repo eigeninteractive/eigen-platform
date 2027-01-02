@@ -10,7 +10,6 @@ const mode = process.argv[2] ?? "web";
 const manager = process.env.npm_config_user_agent?.startsWith("pnpm/") ? "pnpm" : "npm";
 const run = (command, args, cwd = ".") => execFileSync(command, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
 const vars = "server/.dev.vars";
-const url = "http://localhost:8787";
 
 if (mode === "reset") {
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
@@ -20,21 +19,31 @@ if (mode === "reset") {
   process.exit(0);
 }
 if (!existsSync("server/node_modules/.bin/wrangler")) throw new Error("Install dependencies in server/ first.");
+const secret = () => randomBytes(32).toString("hex");
+const values = existsSync(vars) ? parseEnv(readFileSync(vars, "utf8")) : {};
+const url = values.BETTER_AUTH_URL || "http://localhost:8787";
+const { origin, hostname, protocol, port } = new URL(url);
+if (url !== origin || hostname !== "localhost" || protocol !== "http:" || !Number(port)) {
+  throw new Error("Set local BETTER_AUTH_URL to http://localhost:<port>.");
+}
 if (mode === "doctor") {
-  run("flutter", ["doctor"]);
-  run(manager, ["run", "contract:check"]);
+  if (process.argv.includes("--links")) {
+    const { checkLinks } = await import("./links.mjs");
+    await checkLinks(origin);
+  } else {
+    run("flutter", ["doctor"]);
+    run(manager, ["run", "contract:check"]);
+    run("node", [process.argv[1], "assets", "check"]);
+  }
   process.exit(0);
 }
 
-const secret = () => randomBytes(32).toString("hex");
-const values = existsSync(vars) ? parseEnv(readFileSync(vars, "utf8")) : {};
 for (const [key, value] of Object.entries({ BETTER_AUTH_SECRET: secret(), SOCKET_TICKET_SECRET: secret(), LOCAL_INBOX_KEY: secret(), EMAIL_SENDER: "local", GOOGLE_CLIENT_ID: "", BETTER_AUTH_URL: url, WEB_APP_ORIGIN: "http://localhost:7357" })) {
   if (!(key in values) || (!values[key] && value && key !== "EMAIL_SENDER")) {
     appendFileSync(vars, `\n${key}=${value}\n`, { mode: 0o600 });
     values[key] = value;
   }
 }
-if (values.BETTER_AUTH_URL !== url) throw new Error(`Use ${url} for local BETTER_AUTH_URL.`);
 if (values.EMAIL_SENDER === "local") {
   await startInbox(values.LOCAL_INBOX_KEY);
 }
@@ -54,7 +63,7 @@ process.once("exit", () => {
   for (const child of children) child.kill();
 });
 for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => process.exit(0));
-start("node_modules/.bin/wrangler", ["dev", "--local", "--port", "8787", "--show-interactive-dev-session=false"], "server", ["ignore", "inherit", "inherit"]);
+start("node_modules/.bin/wrangler", ["dev", "--local", "--port", port, "--show-interactive-dev-session=false"], "server", ["ignore", "inherit", "inherit"]);
 // Wait for the route the app uses. A configuration error needs a fix, not a retry.
 const deadline = Date.now() + 60000;
 while (true) {
@@ -77,7 +86,7 @@ if (mode !== "server") {
       android ? device.id : "chrome",
       ...(android ? [] : ["--web-hostname", "localhost", "--web-port", "7357"]),
       "--dart-define-from-file=app-config.json",
-      `--dart-define=API_BASE_URL=${android ? "http://10.0.2.2:8787" : url}`,
+      `--dart-define=API_BASE_URL=${android ? `http://10.0.2.2:${port}` : url}`,
       `--dart-define=GOOGLE_CLIENT_ID=${values.GOOGLE_CLIENT_ID}`,
       `--dart-define=EMAIL_OTP_ENABLED=${Boolean(values.EMAIL_SENDER)}`,
     ],

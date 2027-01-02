@@ -438,6 +438,7 @@ function validateOutcomes(envelope: Envelope, roster: readonly Seat[], schemaVer
   if (!Array.isArray(outcome) || outcome.length === 0) {
     throw new GameBugError(`Hook returned a non-array or empty outcome (schemaVersion ${schemaVersion})`);
   }
+  const placements = new Map<number, number>();
   for (const entry of outcome) {
     if (entry == null || typeof entry !== "object") throw new GameBugError("Invalid outcome entry");
     if (!roster.some((s) => s.playerIndex === entry.playerIndex)) {
@@ -449,6 +450,11 @@ function validateOutcomes(envelope: Envelope, roster: readonly Seat[], schemaVer
     if (typeof entry.teamIndex !== "number") {
       throw new GameBugError(`Outcome for playerIndex ${entry.playerIndex} missing required teamIndex`);
     }
+    const placement = placements.get(entry.teamIndex);
+    if (placement !== undefined && placement !== entry.placement) {
+      throw new GameBugError(`Conflicting placements for team ${entry.teamIndex}`);
+    }
+    placements.set(entry.teamIndex, entry.placement);
   }
   if (
     outcome.length !== roster.length ||

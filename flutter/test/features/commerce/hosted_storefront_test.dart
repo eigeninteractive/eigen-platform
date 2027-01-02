@@ -1,4 +1,4 @@
-import 'package:eigen_flutter/eigen_flutter.dart';
+import 'package:eigen_flutter/commerce.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _returnUrl = Uri.parse('https://game.example/store/return');

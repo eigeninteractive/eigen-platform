@@ -68,61 +68,6 @@ Defined in: web/node\_modules/.pnpm/typescript@6.0.3/node\_modules/typescript/li
 
 `Error.constructor`
 
-***
-
-### PortableSchemaError
-
-Defined in: [server/packages/rules/src/portable-schema.ts:63](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L63)
-
-Thrown by [assertPortableSchema](#assertportableschema); carries every violation found.
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-```ts
-new PortableSchemaError(label, violations): PortableSchemaError;
-```
-
-Defined in: [server/packages/rules/src/portable-schema.ts:64](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L64)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `label` | `string` |
-| `violations` | readonly [`PortableSchemaViolation`](#portableschemaviolation)[] |
-
-###### Returns
-
-[`PortableSchemaError`](#portableschemaerror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### label
-
-```ts
-readonly label: string;
-```
-
-Defined in: [server/packages/rules/src/portable-schema.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L65)
-
-##### violations
-
-```ts
-readonly violations: readonly PortableSchemaViolation[];
-```
-
-Defined in: [server/packages/rules/src/portable-schema.ts:66](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L66)
-
 ## Interfaces
 
 ### ApplyActionArgs
@@ -702,10 +647,10 @@ it cannot be "illegal"; it always resolves.
 
 [`Envelope`](#envelope)\<`TState`\>
 
-##### botSeatable()
+##### botSeatable()?
 
 ```ts
-botSeatable(args): boolean;
+botSeatable?(args): boolean;
 ```
 
 Defined in: [server/packages/rules/src/contract.ts:387](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L387)
@@ -713,7 +658,7 @@ Defined in: [server/packages/rules/src/contract.ts:387](https://github.com/eigen
 Decide whether a bot's declared capabilities (`botConfig`) support a
 game with `gameConfig`. The engine gates seating on this before
 committing; the Dart `GameRules` twin filters the bot pickers locally.
-Return `true` to allow.
+Omit to allow any otherwise eligible bot.
 
 ###### Parameters
 
@@ -810,7 +755,7 @@ actually play. Omitting them on a create means exactly these bounds.
 This is the authority for a number the rules alone know: `initialState`
 receives `playerCount` seats and every hook indexes seats by it, so a game
 whose state is a fixed-arity shape MUST bound it here rather than trust the
-caller. The Dart `GameModule.playersForConfig` is the twin, used to render
+caller. The Dart `GameRules.playerLimits` is the twin, used to render
 the create dialog; a disagreement is refused rather than coerced.
 
 ###### Parameters
@@ -823,16 +768,16 @@ the create dialog; a disagreement is refused rather than coerced.
 
 [`PlayerLimits`](#playerlimits-1)
 
-##### ratingPool()
+##### ratingPool()?
 
 ```ts
-ratingPool(args): string | null;
+ratingPool?(args): string | null;
 ```
 
 Defined in: [server/packages/rules/src/contract.ts:381](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L381)
 
 Decide whether, and in which pool, a game with these settings is
-rated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
+rated. Defaults to unrated. Return the pool name (e.g. `'rapid'`) or `null` for unrated. The
 engine computes `canBeRated = pool != null && !guest` and validates the
 client's concrete `rated` assertion against it (rejecting a mismatch).
 The Dart `GameRules` keeps a twin of this so the create dialog can gate
@@ -848,10 +793,10 @@ the Rated/Casual toggle and send the same value.
 
 `string` \| `null`
 
-##### timingOptions()
+##### timingOptions()?
 
 ```ts
-timingOptions(args): readonly TimingOption[];
+timingOptions?(args): readonly TimingOption[];
 ```
 
 Defined in: [server/packages/rules/src/contract.ts:373](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L373)
@@ -859,7 +804,7 @@ Defined in: [server/packages/rules/src/contract.ts:373](https://github.com/eigen
 Declare every timing band this config accepts. The engine validates a
 create against these versioned rules after parsing config; the Flutter
 creation spec may mirror the same ranges for immediate UI feedback, but it
-is never authoritative. Return at least one option.
+is never authoritative. Defaults to untimed. When supplied, return at least one option.
 
 ###### Parameters
 
@@ -1099,36 +1044,6 @@ config: TConfig;
 ```
 
 Defined in: [server/packages/rules/src/contract.ts:213](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L213)
-
-***
-
-### PortableSchemaViolation
-
-Defined in: [server/packages/rules/src/portable-schema.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L55)
-
-A profile violation: where it is, and what is wrong.
-
-#### Properties
-
-##### pointer
-
-```ts
-pointer: string;
-```
-
-Defined in: [server/packages/rules/src/portable-schema.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L57)
-
-JSON pointer into the schema document.
-
-##### problem
-
-```ts
-problem: string;
-```
-
-Defined in: [server/packages/rules/src/portable-schema.ts:59](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L59)
-
-What the profile requires instead.
 
 ***
 
@@ -1524,9 +1439,9 @@ type OutcomeEntry = {
 
 Defined in: [server/packages/rules/src/contract.ts:68](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/contract.ts#L68)
 
-One participant's result, recorded when the game ends. `placement`
-(1 = best, ties share a value) feeds OpenSkill directly; `teamIndex`
-groups players rated together (use `playerIndex` for individual games).
+OpenSkill ranks teams by `placement` (1 = best, ties share a value).
+All players with the same `teamIndex` must share one placement.
+In individual games use each player's `playerIndex` as their `teamIndex`.
 
 A `type` alias, not an `interface`, on purpose: outcomes are JSON payloads
 (persisted, compared by fixture runners), and only a type alias gets the
@@ -1649,29 +1564,6 @@ them as animation only when it has the frame's predecessor, and as static
 
 ## Functions
 
-### assertPortableSchema()
-
-```ts
-function assertPortableSchema(schema, label): void;
-```
-
-Defined in: [server/packages/rules/src/portable-schema.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L184)
-
-Throw [PortableSchemaError](#portableschemaerror) unless `schema` is inside the profile.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `schema` | `unknown` |
-| `label` | `string` |
-
-#### Returns
-
-`void`
-
-***
-
 ### collect()
 
 ```ts
@@ -1773,33 +1665,6 @@ simultaneous submissions: any opponent move changes every seat's view.
 #### Returns
 
 [`ObservationSlice`](#observationslice)\<`TState`\>
-
-***
-
-### portableSchemaViolations()
-
-```ts
-function portableSchemaViolations(schema, pointer?): PortableSchemaViolation[];
-```
-
-Defined in: [server/packages/rules/src/portable-schema.ts:87](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/rules/src/portable-schema.ts#L87)
-
-Collect every way `schema` leaves the profile. Empty ⇒ portable.
-
-Reports all violations rather than the first, because a schema written against
-the wrong idiom usually breaks in several places at once and fixing them one
-build at a time is miserable.
-
-#### Parameters
-
-| Parameter | Type | Default value |
-| ------ | ------ | ------ |
-| `schema` | `unknown` | `undefined` |
-| `pointer?` | `string` | `""` |
-
-#### Returns
-
-[`PortableSchemaViolation`](#portableschemaviolation)[]
 
 ***
 

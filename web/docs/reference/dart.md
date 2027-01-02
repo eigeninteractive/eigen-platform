@@ -28,17 +28,24 @@ import 'package:eigen_shell/eigen_shell.dart';
 
 The public package surfaces are:
 
-| Library                                            | Use it for                                                                                                                 |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `package:eigen_flutter/eigen_flutter.dart`         | Embeddable scope, configuration, the Dart `GameModule` / `GameRules` contract, domain vocabulary, and game-facing widgets. |
-| `package:eigen_flutter/testing/twin_fixtures.dart` | Running the shared TypeScript/Dart contract fixtures from `flutter test`.                                                  |
-| `package:eigen_flutter/adapters.dart`              | Supported provider ports used by integration packages, not ordinary game code.                                             |
-| `package:eigen_shell/eigen_shell.dart`             | The standard application startup, routing, and complete first-party product.                                               |
-| `package:eigen_firebase/eigen_firebase.dart`       | Firebase initialization, provider overrides, explicit telemetry policy, and background-message types.                      |
+| Library                                      | Use it for                                                                                                                 |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `package:eigen_flutter/eigen_flutter.dart`   | Embeddable scope, configuration, the Dart `GameModule` / `GameRules` contract, domain vocabulary, and game-facing widgets. |
+| `package:eigen_flutter/testing.dart`         | Running the shared TypeScript/Dart contract fixtures from `flutter test`.                                                  |
+| `package:eigen_flutter/commerce.dart`        | Storefronts, purchases, restoration and entitlement access.                                                                |
+| `package:eigen_client/eigen_client.dart`     | Custom Dart clients, repositories and transport configuration.                                                             |
+| `package:eigen_flutter/adapters.dart`        | Supported provider ports used by integration packages, not ordinary game code.                                             |
+| `package:eigen_shell/eigen_shell.dart`       | The standard application startup, routing, and complete first-party product.                                               |
+| `package:eigen_firebase/eigen_firebase.dart` | Firebase initialization, provider overrides, explicit telemetry policy, and background-message types.                      |
 
-Everything under the package's `core/`, `features/`, and `shared/` directories
-is implementation detail. Do not deep-import it. If a task guide asks you to
-use a type that is missing from the barrel, that is an engine API bug.
+Use `previewMatch` from the main Flutter import for screenshots and tutorials.
+`lib/src/`, `shell_support.dart` and `runtime.dart` are implementation details
+shared by matching Eigen releases.
+
+For a custom Dart client, set the API origin on Dio and pass it to
+`EigenClient(http: dio)`. Use `client.games` for commands and live sessions
+and `client.commerce` for checkout. The same import provides
+`newGameCreationId()` and `newCheckoutOperationId()` for retryable requests.
 
 ## Offline play
 
@@ -69,7 +76,7 @@ member, or type:
 - [Rendering](../build-a-game/rendering.md) covers `GameContentContext`,
   actions, optimistic preview, seats, and widget tests.
 - [Creation UI](../build-a-game/creation-ui.md) covers `timingOptions`, `defaultConfig` and
-  the version-independent module UI.
+  the typed setup form on the latest rules version.
 - [Monetization](../build-a-game/monetization.md) covers `CommerceRepository`,
   `PurchaseGateway` and `HostedStorefront`, offers, entitlements, access, and
   commercial limits.

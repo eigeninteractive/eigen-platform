@@ -5,8 +5,8 @@
 
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { AuthError } from "../src/auth/identity.js";
 import { issueSocketTicket, verifySocketTicket } from "../src/auth/socket-ticket.js";
-import { AuthError } from "../src/index.js";
 import { testBearer as bearer, mintTestToken as mintToken, testVerifier } from "../src/testing.js";
 
 const verifier = testVerifier();

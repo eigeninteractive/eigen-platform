@@ -25,13 +25,14 @@
  *       "state": { ... },            // TS: applyAction input
  *       "obs": { ... },              // Dart-only; defaults to `state`
  *       "pending": [0],
+ *       "visiblePending": [0],      // optional, actor projection, defaults to pending
  *       "playerIndex": 0,
  *       "participantCount": 2,       // optional, default 2
  *       "rngSeed": "any string",     // optional, default "twin-fixtures"
  *       "action": { ... },
  *       "expected": {
- *         "valid": true,             // false ⇒ TS IllegalMoveError,
- *                                    //         Dart isValidAction false
+ *         "valid": true,             // whether the authoritative rules accept this move
+ *         "clientValid": true,       // optional, defaults to valid. Allow uncertain moves.
  *         "state": { ... },          // optional, TS envelope.state
  *         "pending": [1],            // optional, seats that owe a move
  *         "outcome": [ ... ],        // optional, TS envelope.outcome
@@ -184,12 +185,16 @@ export interface ActionCase {
   /** Dart-side observation payload; unused here (defaults to `state`). */
   obs?: JsonObject;
   pending: number[];
+  /** Required seats visible to the actor before the move. Defaults to pending. */
+  visiblePending?: number[];
   playerIndex: number;
   participantCount?: number;
   rngSeed?: string;
   action: JsonObject;
   expected: ExpectedEnvelope & {
     valid: boolean;
+    /** A hidden fact prevents the acting client from detecting an illegal move. */
+    clientValid?: boolean;
     continuing?: boolean;
     observation?: JsonObject;
   };
@@ -393,9 +398,11 @@ function parseActionCase(where: string, raw: JsonObject): ActionCase {
   const expected: ActionCase["expected"] = {
     ...parseExpectedEnvelope(`${where}.expected`, expectedRaw),
     valid: asBoolean(`${where}.expected.valid`, expectedRaw.valid),
+    clientValid: optional(`${where}.expected.clientValid`, expectedRaw.clientValid, asBoolean),
     continuing: optional(`${where}.expected.continuing`, expectedRaw.continuing, asBoolean),
     observation: optional(`${where}.expected.observation`, expectedRaw.observation, asObject),
   };
+  if (expected.valid && expected.clientValid === false) throw new Error(`${where}: the client must allow a legal action`);
   return {
     kind: "action",
     name: asString(`${where}.name`, raw.name),
@@ -403,6 +410,7 @@ function parseActionCase(where: string, raw: JsonObject): ActionCase {
     state: asObject(`${where}.state`, raw.state),
     obs: optional(`${where}.obs`, raw.obs, asObject),
     pending: asNumberArray(`${where}.pending`, raw.pending),
+    visiblePending: optional(`${where}.visiblePending`, raw.visiblePending, asNumberArray),
     playerIndex: asNumber(`${where}.playerIndex`, raw.playerIndex),
     participantCount: optional(`${where}.participantCount`, raw.participantCount, asNumber),
     rngSeed: optional(`${where}.rngSeed`, raw.rngSeed, asString),
@@ -631,7 +639,7 @@ export function evaluateTwinCase(rules: AnyGameRules, kase: TwinFixtureCase, sch
       const failures: string[] = [];
       const config = parseWith(rules, "config", kase.config, failures);
       if (config === undefined) return failures;
-      const actual = [...rules.timingOptions({ config })];
+      const actual = [...(rules.timingOptions ? rules.timingOptions({ config }) : [{ mode: "untimed" } as const])];
       if (!deepEquals(actual, kase.expected)) failures.push(`timingOptions returned ${JSON.stringify(actual)}, fixture expects ${JSON.stringify(kase.expected)}`);
       return failures;
     }
@@ -702,6 +710,16 @@ function evaluateAction(rules: GameRules, kase: ActionCase): string[] {
   // defaults fields the twin relies on is itself drift.
   if (!deepEquals(action, kase.action)) {
     failures.push(`action schema does not preserve the fixture action, parsed to ${JSON.stringify(action)}`);
+  }
+
+  // Check the input to the Dart hooks even for actions that will be rejected.
+  try {
+    const view = projectView(rules, { state, pending: kase.pending, config, seat: kase.playerIndex, participantCount: kase.participantCount ?? 2 });
+    if (!deepEquals(view.pendingPlayers, kase.visiblePending ?? kase.pending)) {
+      failures.push(`visiblePending mismatch, actor sees ${JSON.stringify(view.pendingPlayers)}`);
+    }
+  } catch (error) {
+    failures.push(`pre-move computeObservation failed: ${error}`);
   }
 
   const envelope = applyFixtureAction(rules, kase, config, state, action);
@@ -793,15 +811,16 @@ function evaluateRatingPool(rules: GameRules, kase: RatingPoolCase): string[] {
   const failures: string[] = [];
   const config = parseWith(rules, "config", kase.config, failures);
   if (config === undefined) return failures;
-  const pool = rules.ratingPool({
-    access: kase.access,
-    turnSeconds: kase.turnSeconds ?? null,
-    budgetSeconds: kase.budgetSeconds ?? null,
-    incrementSeconds: kase.incrementSeconds ?? null,
-    minPlayers: kase.minPlayers,
-    maxPlayers: kase.maxPlayers,
-    config,
-  });
+  const pool =
+    rules.ratingPool?.({
+      access: kase.access,
+      turnSeconds: kase.turnSeconds ?? null,
+      budgetSeconds: kase.budgetSeconds ?? null,
+      incrementSeconds: kase.incrementSeconds ?? null,
+      minPlayers: kase.minPlayers,
+      maxPlayers: kase.maxPlayers,
+      config,
+    }) ?? null;
   if (pool !== kase.expected) {
     failures.push(`ratingPool returned ${JSON.stringify(pool)}, fixture expects ${JSON.stringify(kase.expected)}`);
   }
@@ -823,10 +842,11 @@ function evaluateBotSeatable(rules: GameRules, kase: BotSeatableCase): string[] 
   const failures: string[] = [];
   const gameConfig = parseWith(rules, "config", kase.gameConfig, failures);
   if (gameConfig === undefined) return failures;
-  const seatable = rules.botSeatable({
-    gameConfig,
-    botConfig: kase.botConfig,
-  });
+  const seatable =
+    rules.botSeatable?.({
+      gameConfig,
+      botConfig: kase.botConfig,
+    }) ?? true;
   if (seatable !== kase.expected) {
     failures.push(`botSeatable returned ${seatable}, fixture expects ${kase.expected}`);
   }
@@ -942,7 +962,8 @@ function evaluateTranscript(rules: GameRules, kase: TranscriptCase, schemaVersio
 }
 
 /** Author short reproducible matches in TypeScript. A bot instruction calls
- * its brain once during recording. Replay always commits the concrete move. */
+ * its brain once during recording, including for the human seat (0).
+ * Replay always commits the concrete move with the original seat identity. */
 export interface TranscriptOptions {
   name: string;
   seed: string;
@@ -985,7 +1006,8 @@ function playTranscript(rules: GameRules, kase: TranscriptOptions, schemaVersion
       const seat = input.playerIndex;
       const observation = plan.frames[seat];
       const brain = rules.botActions?.[input.username];
-      if (seat === 0 || !brain || !observation) return `transitions[${index}]: unknown bot or seat`;
+      if (!observation) return `transitions[${index}]: unknown seat ${seat}`;
+      if (!brain) return `transitions[${index}]: unknown bot ${input.username}`;
       const data = brain({ config: kase.config, playerIndex: seat, observation: { data: observation.data, pendingPlayers: observation.pendingPlayers }, botConfig: input.botConfig ?? {}, rng: deriveRng(`${kase.seed}:bot${seat}`, plan.nextState.version) });
       if (!data) return `transitions[${index}]: bot declined to move`;
       transition = { kind: "game", playerIndex: seat, data };

@@ -43,7 +43,8 @@ secret names before building.
 
 Register the web client redirect URI `https://your-game.example/api/auth/callback/google`.
 For local OAuth, register `http://localhost:8787/api/auth/callback/google`
-and add the Google credentials to `server/.dev.vars`. For Android,
+with the port from your local `BETTER_AUTH_URL`. Add the Google credentials
+to `server/.dev.vars`. For Android,
 register the package and signing certificate for each build you test,
 including the Play app signing certificate for Play-distributed builds.
 Google accounts outside Gmail or verified Workspace need
@@ -71,6 +72,9 @@ Here is a guest-only deployment.
 	"APP_HOST": "game.example.com",
 	"GOOGLE_CLIENT_ID": "",
 	"EMAIL_OTP_ENABLED": false,
+	"FIREBASE_ANALYTICS_ENABLED": false,
+	"FIREBASE_CRASHLYTICS_ENABLED": false,
+	"FIREBASE_PUSH_ENABLED": false,
 	"FIREBASE_VAPID_KEY": ""
 }
 ```
@@ -154,16 +158,19 @@ authenticates with that secret alone — an operator is not a player and holds n
 account — and every route answers `404` while the secret is unset, so a deployment
 that never sets one has nothing to probe.
 
-Two routes, both about one game:
+Operator responses are private and uncached. Keep the token out of client
+builds. Games with commerce enabled can also [inspect overdue work](../build-a-game/monetization.md#recover-missed-purchases-and-changes).
+
+To inspect or repair one game, set `GAME_ID` and use the Worker origin:
 
 ```bash
 # What the Durable Object holds, and what D1 believes, side by side.
 curl -H "Authorization: Bearer $OPS_TOKEN" \
-  https://your-worker/api/ops/games/<gameId>
+  "https://your-worker/api/ops/games/$GAME_ID"
 
 # Rewrite D1's copy from the object, and retry a finish whose apply never landed.
 curl -X POST -H "Authorization: Bearer $OPS_TOKEN" \
-  https://your-worker/api/ops/games/<gameId>/reconcile
+  "https://your-worker/api/ops/games/$GAME_ID/reconcile"
 ```
 
 `reconcile` is idempotent and safe on a healthy game, which matters because the

@@ -1,4 +1,8 @@
 # Changelog
+## [Unreleased]
+### Changed
+- BREAKING: Generate typed configuration encoders and defaults for empty configurations. Regenerate game payloads with the matching Flutter release.
+
 ## [0.4.1] - 2027-01-01
 ### Added
 - Generate typed preferences with defaults, copyWith and shared access for Flutter widgets.
@@ -38,6 +42,7 @@ deterministic across newer SDK releases.
 - Initial package: extract the contract payload generator and CLI from
 `eigen_flutter`.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.4.1...HEAD
 [0.4.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.4.0...eigen_codegen-v0.4.1
 [0.4.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.3.0...eigen_codegen-v0.4.0
 [0.3.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_codegen-v0.2.0...eigen_codegen-v0.3.0

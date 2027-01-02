@@ -90,7 +90,7 @@ flutter:
   # Both faces are bundled as package fonts, so a consuming app gets them
   # automatically and they render offline from the first frame with no runtime
   # fetch. Space Grotesk carries the display and headline roles; Inter carries
-  # everything a player reads at length. See lib/core/theme/app_theme.dart.
+  # everything a player reads at length. See lib/src/core/theme/app_theme.dart.
   #
   # One variable file each, with no per-weight entries. Flutter's FontWeight now
   # drives the `wght` axis directly (landed in 3.41; this package requires

@@ -1,6 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:eigen_shell/features/auth/presentation/widgets/branded_google_button.dart';
+import 'package:eigen_shell/src/features/auth/presentation/widgets/branded_google_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';

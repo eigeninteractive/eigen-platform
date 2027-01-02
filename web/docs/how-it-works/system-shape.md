@@ -21,7 +21,7 @@ by feature:
                 APIs, fully unit-testable. Owns timing/grace, the same-view rule,
                 observation fan-out, RNG derivation, and the rating math.
 
-@eigeninteractive/server   Everything that deploys: the BaseGameDO class, the hono routes,
+@eigeninteractive/server   Everything that deploys: the GameDO class, the hono routes,
                 the D1 schema + appliers, auth, bots, push, the createEngine
                 factory. This is the only package an implementor's Worker imports
                 at runtime (plus their own @eigeninteractive/rules game module).
@@ -36,7 +36,7 @@ migration machinery.
 
 ## Worker routes
 
-`createEngine(config)` returns a single Worker (`{ fetch, scheduled }`). Its
+`createEngine(config)` returns the Worker handler and the game object class. The Worker’s
 routes share a host and authenticate independently.
 
 ```text

@@ -102,6 +102,15 @@ describe("delete-account", () => {
 });
 
 describe("cron: stale-guest purge", () => {
+  it("continues independent work and reports a failed maintenance pass", async () => {
+    const stale = uid("guest-maintenance");
+    await provision(stale, true);
+    await db.update(users).set({ createdAt: 0 }).where(eq(users.id, stale));
+    vi.spyOn(env.DB, "batch").mockRejectedValueOnce(new Error("private query parameters"));
+    await expect(runCron()).rejects.toThrow(/^Scheduled maintenance failed: authentication cleanup$/);
+    expect(await db.select().from(users).where(eq(users.id, stale)).get()).toBeUndefined();
+  });
+
   it("purges an old, inactive guest but keeps a fresh one and an active one", async () => {
     const stale = uid("guest-stale");
     const fresh = uid("guest-fresh");

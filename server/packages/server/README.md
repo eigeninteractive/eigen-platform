@@ -12,22 +12,18 @@ See [configuration](https://eigeninteractive.com/docs/ship-it/configure)
 for Google and email OTP. FCM is optional.
 
 ```ts
-import { BaseGameDO, createEngine } from "@eigeninteractive/server";
+import { createEngine, type Engine } from "@eigeninteractive/server";
 import gameModule from "./module/index.js";
 
-export class GameDO extends BaseGameDO<Env> {
-	protected readonly gameModule = gameModule;
-	protected d1(env: Env) {
-		return env.MY_D1;
-	}
-}
-
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
 	gameModule,
 	appName: "My Game",
-	d1: (env: Env) => env.MY_D1,
-	gameDO: (env: Env) => env.GAME_DO,
+	d1: (env) => env.MY_D1,
+	gameDO: (env) => env.GAME_DO,
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
 `WEB_APP_ORIGIN` is used automatically as the trusted cross-origin browser

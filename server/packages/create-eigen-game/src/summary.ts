@@ -56,11 +56,11 @@ export function summarise(result: ScaffoldResult, manager: PackageManager, workf
       [`${run} check`, "check both halves"],
       [`cd server && ${run} test:watch`, "rules and twin fixtures"],
     ]),
-    ...(result.firebase === "configured" ? ["Set FIREBASE_VAPID_KEY in app/app-config.json for web push."] : []),
+    ...(result.firebase === "configured" ? ["Choose optional Firebase services in app/app-config.json. Web push requires FIREBASE_VAPID_KEY."] : []),
   ].join("\n");
 
   const footnotes = ["Docs: https://eigeninteractive.com"];
-  if (!workflows) footnotes.unshift("No CI workflows yet: `create-eigen-game add workflows` writes them when shipping is the next step.");
+  if (!workflows) footnotes.unshift("Run `create-eigen-game add workflows` to enable pull request checks.");
 
   return { status, next, footnotes, headline: `${result.name} is ready, at ${result.root}` };
 }

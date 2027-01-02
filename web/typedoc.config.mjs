@@ -9,6 +9,7 @@ export default {
   entryPoints: [
     "../server/packages/kernel/src/index.ts",
     "../server/packages/rules/src/index.ts",
+    "../server/packages/rules/src/portable-schema.ts",
     "../server/packages/server/src/index.ts",
     "../server/packages/server/src/testing.ts",
     "../server/packages/server/src/commerce/provider-kit.ts",

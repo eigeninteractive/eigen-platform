@@ -1,31 +1,19 @@
-import { BaseGameDO, createEngine } from "@eigeninteractive/server";
+import { createEngine, type Engine } from "@eigeninteractive/server";
+import brand from "../../branding.json";
 import gameModule from "./module/index.js";
 
-export class GameDO extends BaseGameDO<Env> {
-  protected readonly gameModule = gameModule;
-
-  protected d1(env: Env): D1Database {
-    return env.GAME_DB;
-  }
-}
-
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
   gameModule,
-  appName: "Example Game",
-  d1: (env: Env) => env.GAME_DB,
-  gameDO: (env: Env) => env.GAME_DO,
+  appName: brand.name,
+  d1: (env) => env.GAME_DB,
+  gameDO: (env) => env.GAME_DO,
 
-  // Uncomment to turn on the game's public website: the download page grows a
-  // tagline, screenshots and structured data, and /terms, /privacy and
-  // /delete-account start serving the engine's default documents with your
-  // details in them. The app stores require all three, so this is not optional
-  // for long, but read what they say before you publish, because you are the
-  // one on the hook for it. https://eigeninteractive.com/docs/ship-it/branding
-  //
+  // Add your operator details and review /support and the legal pages before launch.
+  // https://eigeninteractive.com/docs/ship-it/branding
   // site: {
-  //   tagline: "Race an opponent to the target.",
-  //   primaryColor: "#006a60",
-  //   screenshots: ["1.png", "2.png"], // under public/screenshots/
+  //   tagline: brand.description,
+  //   primaryColor: brand.colors.primary,
+  //   screenshots: [], // selected filenames under app/web/screenshots/
   //   operator: {
   //     name: "Your Company Ltd",
   //     jurisdiction: "India",
@@ -34,3 +22,6 @@ export default createEngine({
   //   },
   // },
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;

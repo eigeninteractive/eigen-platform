@@ -4,11 +4,9 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Example Game">
+  <!-- eigen:brand --><!-- /eigen:brand -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Example Game">
-  <title>Example Game</title>
   <!-- `flutter_launcher_icons` generates favicon.png and web/icons/ from
        assets/icon/icon.png, and rewrites this href in place. -->
   <link rel="icon" type="image/png" href="favicon.png">

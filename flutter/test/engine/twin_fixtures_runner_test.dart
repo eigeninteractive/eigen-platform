@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:checks/checks.dart';
 import 'package:eigen_api/eigen_api.dart' show GameAccess;
 import 'package:eigen_flutter/eigen_flutter.dart' show PlayerLimits;
-import 'package:eigen_flutter/testing/twin_fixtures.dart';
+import 'package:eigen_flutter/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';
@@ -197,6 +197,40 @@ void main() {
       final suite = parseTwinFixtureSuite('f.json', file(const {}));
       check(suite.schemaVersion).equals(1);
       check(suite.cases.single).isA<ActionCase>();
+    });
+
+    test('visible pending seats replace the full list for client checks', () {
+      final suite = parseTwinFixtureSuite(
+        'f.json',
+        file(const {
+          'pending': [0, 1],
+          'visiblePending': [],
+          'expected': {'valid': false},
+        }),
+      );
+      final action = suite.cases.single as ActionCase;
+      check(action.pending).deepEquals([0, 1]);
+      check(runTwinFixtureCase(rules, action)).isEmpty;
+    });
+
+    test('only hidden illegality can differ from the server result', () {
+      final suite = parseTwinFixtureSuite(
+        'f.json',
+        file({
+          'state': {
+            'board': [...emptyBoard]..[4] = 1,
+          },
+          'obs': {'board': emptyBoard},
+          'expected': {'valid': false, 'clientValid': true},
+        }),
+      );
+      check(runTwinFixtureCase(rules, suite.cases.single)).isEmpty;
+      expectParseError(
+        file(const {
+          'expected': {'valid': true, 'clientValid': false},
+        }),
+        'the client must allow a legal action',
+      );
     });
 
     test('defaults obs to state when the fixture omits it', () {

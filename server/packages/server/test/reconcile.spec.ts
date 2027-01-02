@@ -156,7 +156,9 @@ describe("cron: read-model reconciliation", () => {
 describe("the operator surface", () => {
   it("shows the two copies side by side without any hidden game state", async () => {
     const { gameId } = await seededGame();
-    const body = (await (await ops("GET", `/games/${gameId}`)).json()) as { d1: { status: string; seats: unknown[] }; durableObject: { status: string; seats: unknown[] } };
+    const response = await ops("GET", `/games/${gameId}`);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const body = (await response.json()) as { d1: { status: string; seats: unknown[] }; durableObject: { status: string; seats: unknown[] } };
     expect(body.d1.status).toBe("waiting");
     expect(body.durableObject.status).toBe("waiting");
     expect(body.durableObject.seats).toHaveLength(1);

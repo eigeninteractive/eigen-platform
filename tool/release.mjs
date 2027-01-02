@@ -39,6 +39,8 @@ const pending = readdirSync("server/.changeset").some(file => file.endsWith(".md
 const changed = packages.filter(pkg => pkg.changed);
 if (process.argv[2] === "plan" && pending && changed.length) throw new Error("Unconsumed release notes beside version changes");
 
+class RetractedVersion extends Error {}
+
 async function visible({ name, version, npm }) {
   // Query the version index used by installers. A successful upload or a
   // downloadable tarball alone doesn't establish that a solver can find it.
@@ -48,7 +50,7 @@ async function visible({ name, version, npm }) {
   const { versions } = await res.json();
   if (npm) return Boolean(versions[version]?.dist?.tarball);
   const entry = versions.find(v => v.version === version);
-  if (entry?.retracted) throw new Error("Retracted package " + name + " " + version);
+  if (entry?.retracted) throw new RetractedVersion("Retracted package " + name + " " + version);
   return Boolean(entry?.archive_url);
 }
 
@@ -58,6 +60,8 @@ async function waitFor(pkg) {
     try {
       if (await visible(pkg)) return;
     } catch (error) {
+      // Registry outages can recover. A withdrawn version needs a new release.
+      if (error instanceof RetractedVersion) throw error;
       console.warn(error.message);
     }
     console.log("Waiting for", pkg.tag, attempt);
@@ -119,10 +123,21 @@ switch (process.argv[2]) {
       using temp = mkdtempDisposableSync(join(tmpdir(), "eigen-release-"));
       run("npx", ["--yes", "create-eigen-game@" + cli.version, "test-game", "--org", "dev.eigencheck", "--no-git", "--no-workflows", "--package-manager", "pnpm"], temp.path);
       const game = resolve(temp.path, "test-game");
-      const installed = JSON.parse(text(game + "/server/node_modules/@eigeninteractive/server/package.json")).version;
-      const lock = text(game + "/app/pubspec.lock");
-      const wire = lock.split("\n  eigen_api:\n")[1]?.match(/^    version: "([^"]+)"/m)?.[1];
-      if (installed !== api.version || wire !== api.version) throw new Error("Unexpected engine/API pair " + installed + "/" + wire);
+      // Verify what a clean consumer resolved. The local workspace can hide
+      // a stale dependency floor or an outdated CLI template.
+      for (const pkg of [cli, rules, server, testkit]) {
+        const root = pkg === cli ? game : join(game, "server");
+        const installed = JSON.parse(text(join(root, "node_modules", pkg.name, "package.json")));
+        if (installed.version !== pkg.version) throw new Error(`Expected ${pkg.tag}, installed ${installed.version}`);
+      }
+      const deps = JSON.parse(execFileSync("dart", ["pub", "deps", "--json"], { cwd: join(game, "app"), encoding: "utf8" }));
+      for (const pkg of packages.filter(pkg => !pkg.npm && pkg.name !== "eigen_firebase")) {
+        const installed = deps.packages.find(p => p.name === pkg.name);
+        if (installed?.source !== "hosted" || installed.version !== pkg.version) {
+          throw new Error(`Expected ${pkg.tag} from pub.dev, installed ${installed?.version ?? "nothing"} (${installed?.source ?? "missing"})`);
+        }
+      }
+      run("pnpm", ["run", "assets", "check"], game);
       run("pnpm", ["run", "contract:check"], game);
       run("flutter", ["analyze", "--no-pub"], game + "/app");
     }

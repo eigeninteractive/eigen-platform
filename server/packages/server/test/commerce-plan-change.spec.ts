@@ -73,7 +73,7 @@ describe("a subscription that changes plan", () => {
     expect(await entitlementKeys(accountId)).toEqual(["archive", "pro"]);
 
     // The renewal notification reports the plan the player switched down to.
-    await recordVerifiedEvent(env.DB, { catalog, provider: KEY, now: Date.now(), event: { providerEventId: crypto.randomUUID(), accountId, transaction: subscription(token, "pro:monthly") } });
+    await recordVerifiedEvent(env.DB, { catalog, provider: KEY, now: Date.now(), event: { accountId, transaction: subscription(token, "pro:monthly") } });
 
     expect(await row(token)).toMatchObject({ providerReference: "pro:monthly", offerKey: "pro_monthly" });
     expect(await entitlementKeys(accountId)).toEqual(["pro"]);
@@ -83,16 +83,15 @@ describe("a subscription that changes plan", () => {
     expect(archive.find((grant) => grant.entitlementKey === "archive")?.revokedAt).not.toBeNull();
   });
 
-  it("follows a plan change the sweep finds, with no claim naming it", async () => {
+  it("follows a plan change found at renewal, with no claim naming it", async () => {
     const accountId = await account("sweep-change");
     const token = crypto.randomUUID();
     const provider = fakeCommerceProvider([], Date.now, KEY);
     await record(accountId, subscription(token, "pro:monthly"));
     provider.transactions.set(token, { providerReference: "pro:yearly", validUntil: Date.now() + 365 * DAY });
 
-    // The sweep asks about every row this file wrote; only this one has
-    // provider truth, so it is the only one that moves.
-    await reconcileCommerce(env.DB, resolveCommerce({ catalog, providers: [provider], reconcileBatch: 1000 }), env);
+    // Advance to the period boundary without a renewal notification.
+    await reconcileCommerce(env.DB, resolveCommerce({ catalog, providers: [provider], now: () => Date.now() + 30 * DAY }), env);
 
     expect(await row(token)).toMatchObject({ offerKey: "pro_yearly", reconcileFailures: 0 });
     expect(await entitlementKeys(accountId)).toEqual(["archive", "pro"]);
@@ -199,7 +198,7 @@ describe("a purchase that replaces another", () => {
     const lapsed = crypto.randomUUID();
     const renewed = crypto.randomUUID();
     await record(accountId, subscription(lapsed, "pro:monthly", { state: "expired", validUntil: Date.now() - DAY, validFrom: Date.now() - 31 * DAY }));
-    await recordVerifiedEvent(env.DB, { catalog, provider: KEY, now: Date.now(), event: { providerEventId: crypto.randomUUID(), transaction: subscription(renewed, "pro:monthly", { replacesProviderTransactionId: lapsed }) } });
+    await recordVerifiedEvent(env.DB, { catalog, provider: KEY, now: Date.now(), event: { transaction: subscription(renewed, "pro:monthly", { replacesProviderTransactionId: lapsed }) } });
 
     expect(await row(renewed)).toMatchObject({ userId: accountId, offerKey: "pro_monthly" });
     expect(await entitlementKeys(accountId)).toEqual(["pro"]);
@@ -207,8 +206,7 @@ describe("a purchase that replaces another", () => {
 
   it("handles a notification it cannot attribute without recording it, for the player's own claim to pick up", async () => {
     const token = crypto.randomUUID();
-    const eventId = crypto.randomUUID();
-    await expect(recordVerifiedEvent(env.DB, { catalog, provider: KEY, now: Date.now(), event: { providerEventId: eventId, transaction: subscription(token, "pro:monthly") } })).resolves.toBeNull();
+    await expect(recordVerifiedEvent(env.DB, { catalog, provider: KEY, now: Date.now(), event: { transaction: subscription(token, "pro:monthly") } })).resolves.toBeNull();
     expect(await row(token)).toBeUndefined();
   });
 

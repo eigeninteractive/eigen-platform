@@ -1,4 +1,4 @@
-import 'package:eigen_flutter/testing/twin_fixtures.dart';
+import 'package:eigen_flutter/testing.dart';
 import 'package:example_game/game/module.dart';
 import 'package:flutter_test/flutter_test.dart';
 

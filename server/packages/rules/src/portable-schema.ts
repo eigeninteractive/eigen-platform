@@ -14,6 +14,8 @@
  * The rule for admitting a keyword: it must constrain the same values in both
  * languages, and a generator must be able to enforce it. Everything else is
  * rejected even when a particular generator happens to ignore it harmlessly.
+ *
+ * @module @eigeninteractive/rules/schema
  */
 
 /** Keywords a portable payload schema may use. */

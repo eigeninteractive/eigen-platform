@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:checks/checks.dart';
 import 'package:drift/native.dart';
 import 'package:eigen_client/runtime.dart';
-import 'package:eigen_flutter/core/game/game_module.dart';
-import 'package:eigen_flutter/core/replica/replica_providers.dart';
-import 'package:eigen_flutter/features/auth/providers/auth_providers.dart';
-import 'package:eigen_flutter/features/game/providers/game_providers.dart';
-import 'package:eigen_flutter/features/game/providers/local_game_providers.dart';
+import 'package:eigen_flutter/src/core/game/game_module.dart';
+import 'package:eigen_flutter/src/core/replica/replica_providers.dart';
+import 'package:eigen_flutter/src/features/auth/providers/auth_providers.dart';
+import 'package:eigen_flutter/src/features/game/providers/game_providers.dart';
+import 'package:eigen_flutter/src/features/game/providers/local_game_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +27,12 @@ class _LocalRules
 
   @override
   CounterLocalRules get local => const CounterLocalRules();
+
+  @override
+  Map<String, dynamic> get defaultConfig => const {};
+
+  @override
+  Map<String, dynamic> serializeConfig(Map<String, dynamic> config) => config;
 
   @override
   Map<String, dynamic> parseConfig(Map<String, dynamic> json) => json;

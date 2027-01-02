@@ -79,22 +79,18 @@ export default { versions: { 1: rulesV1 } } satisfies GameModule;
 The Worker entry point only composes your module with engine-owned runtime:
 
 ```ts
-import { BaseGameDO, createEngine } from "@eigeninteractive/server";
+import { createEngine, type Engine } from "@eigeninteractive/server";
 import gameModule from "./module/index.js";
 
-export class GameDO extends BaseGameDO<Env> {
-	protected readonly gameModule = gameModule;
-	protected d1(env: Env) {
-		return env.GAME_DB;
-	}
-}
-
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
 	gameModule,
 	appName: "My Game",
-	d1: (env: Env) => env.GAME_DB,
-	gameDO: (env: Env) => env.GAME_DO,
+	d1: (env) => env.GAME_DB,
+	gameDO: (env) => env.GAME_DO,
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
 Add the game name and contract commands to `package.json`:

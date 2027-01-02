@@ -1,12 +1,11 @@
 import 'package:checks/checks.dart';
-import 'package:eigen_flutter/core/config/app_config.dart';
-import 'package:eigen_flutter/core/theme/app_semantic_colors.dart';
-import 'package:eigen_flutter/core/theme/app_theme.dart';
+import 'package:eigen_flutter/src/core/config/app_config.dart';
+import 'package:eigen_flutter/src/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('app styling can replace extensions without losing shell colors', () {
+  test('app styling can customize each contrast mode', () {
     final branding = Branding(
       appName: 'Example',
       themeBuilder: (base, {required highContrast}) => base.copyWith(
@@ -21,7 +20,7 @@ void main() {
       expect(theme.scaffoldBackgroundColor, Colors.orange);
       final high = branding.themeFor(brightness, highContrast: true);
       expect(high.scaffoldBackgroundColor, high.colorScheme.surface);
-      expect(high.extension<AppSemanticColors>(), isNotNull);
+      expect(high.extensions, isEmpty);
       expect(high.brightness, brightness);
     }
   });
@@ -126,31 +125,6 @@ void main() {
     check(highContrast.colorScheme.brightness).equals(Brightness.light);
     check(highContrast.colorScheme.primary)
         .not(.it()..equals(regular.colorScheme.primary));
-  });
-
-  test('installs the matching semantic extension on every theme', () {
-    final light = AppTheme.light(Colors.teal);
-    final dark = AppTheme.dark(Colors.teal);
-    final highContrastLight = AppTheme.highContrastLight(Colors.teal);
-    final highContrastDark = AppTheme.highContrastDark(Colors.teal);
-
-    check(light.extension<AppSemanticColors>()!.success)
-        .equals(Colors.green.shade800);
-    check(dark.extension<AppSemanticColors>()!.success)
-        .equals(Colors.green.shade300);
-    check(highContrastLight.extension<AppSemanticColors>()!.success)
-        .equals(Colors.green.shade900);
-    check(highContrastDark.extension<AppSemanticColors>()!.success)
-        .equals(Colors.green.shade100);
-  });
-
-  test('semantic meanings do not change with the brand seed', () {
-    final teal = AppTheme.light(Colors.teal).extension<AppSemanticColors>()!;
-    final red = AppTheme.light(Colors.red).extension<AppSemanticColors>()!;
-
-    check(teal.success).equals(red.success);
-    check(teal.warning).equals(red.warning);
-    check(teal.info).equals(red.info);
   });
 
   testWidgets('floating snackbars remain usable on compact windows', (

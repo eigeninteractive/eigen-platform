@@ -1,5 +1,5 @@
 /**
- * The createEngine HTTP drive: the deployed shape end to end over the worker:
+ * The createWorker HTTP drive: the deployed shape end to end over the worker:
  * create (policy + short code) waiting room (join/leave/cancel/
  * add-bot/start, roster snapshots over the socket, D1 mirror) active
  * play (action with the own-frame ride-along, forfeit) frames, and the
@@ -272,9 +272,9 @@ describe("waiting room", () => {
     expect((await listDurableObjectIds(env.GAME_DO)).map(String).sort()).toEqual(before);
   });
 
-  it("rejects oversized game JSON before creating a game", async () => {
+  it.each(["/games", "/games/example/action"])("rejects oversized game JSON at %s", async (path) => {
     const u = makeUsers();
-    const res = await api(u.a, "POST", "/games", {
+    const res = await api(u.a, "POST", path, {
       ...createBody,
       config: { target: 3, padding: "x".repeat(64 * 1024) },
     });

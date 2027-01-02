@@ -4,7 +4,9 @@
 // release.yml repeats a clean install against the public registries.
 
 import { execFileSync } from "node:child_process";
+import { once } from "node:events";
 import { appendFileSync, existsSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -123,6 +125,7 @@ if (buildTarget !== "android") {
   // contract; release builds also prove both supported platform integrations
   // compile without secrets.
   shell("dart", ["format", "--output=none", "--set-exit-if-changed", "."], appRoot);
+  shell("node", [resolve(packageRoot, "tool/eigen.mjs"), "assets", "check"], root);
   shell("flutter", ["analyze"], appRoot);
   shell("flutter", ["test"], appRoot);
 }
@@ -133,9 +136,17 @@ if (buildTarget === "all" || buildTarget === "web") {
   // The project's own script, because a web build is Flutter's output plus the
   // service worker Workbox generates from it; building Flutter alone would
   // leave the offline half unproven.
-  const config = resolve(appRoot, "app-config.json");
-  writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config, "utf8")), EMAIL_OTP_ENABLED: true }));
-  shell("pnpm", ["run", "build:web"], root);
+  // WebKit can retain origin-scoped filesystem data across temporary profiles.
+  // Reserve a fresh loopback port while compiling the app for that Worker.
+  {
+    await using listener = createServer().listen(0, "127.0.0.1");
+    await once(listener, "listening");
+    const origin = `http://localhost:${listener.address().port}`;
+    appendFileSync(resolve(serverRoot, ".dev.vars"), `BETTER_AUTH_URL=${origin}\n`);
+    const config = resolve(appRoot, "app-config.json");
+    writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config, "utf8")), API_BASE_URL: origin, EMAIL_OTP_ENABLED: true }));
+    shell("pnpm", ["run", "build:web"], root);
+  }
   process.env.SCAFFOLD_ROOT = root;
   shell("pnpm", ["exec", "playwright", "test", "--config", "scripts/playwright.config.mjs"], packageRoot);
 }

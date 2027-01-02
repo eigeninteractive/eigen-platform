@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/game/providers/replay_controller.dart';
+import 'package:eigen_shell/src/features/game/providers/replay_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/container.dart';

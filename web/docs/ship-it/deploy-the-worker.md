@@ -13,43 +13,38 @@ database and players, and it is about fifteen lines of glue around your
 
 ## The glue
 
-Two pieces, both from `@eigeninteractive/server`:
+Define the module and bindings once. Export the Worker and a named Durable Object class.
 
 ```ts
 // src/index.ts
-import { BaseGameDO, createEngine } from "@eigeninteractive/server";
+import { createEngine, type Engine } from "@eigeninteractive/server";
 import gameModule from "./module/index.js";
 
-// 1. Bind the game's Durable Object to your game module + D1.
-export class GameDO extends BaseGameDO<Env> {
-	protected readonly gameModule = gameModule;
-	protected d1(env: Env) {
-		return env.MY_D1;
-	}
-}
-
-// 2. Export the Worker.
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
 	gameModule,
 	appName: "Rock Paper Scissors",
-	d1: (env: Env) => env.MY_D1,
-	gameDO: (env: Env) => env.GAME_DO,
+	d1: (env) => env.MY_D1,
+	gameDO: (env) => env.GAME_DO,
 	// Optional feature blocks, omit to leave a feature off:
 	// deepLink:  { android: {…}, apple: {…} },
 	// avatars:   { bucket: (env) => env.AVATARS },
 	// site:      { tagline: "…", primaryColor: "#…", operator: {…} },
 	// lifecycle: { guestMaxAgeMs: … },
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
-You pass **accessors, not binding names**. The engine reads each binding off
-_your_ `Env`, so you can call them whatever you like in `wrangler.jsonc`, and the
-config's type parameters infer from the accessors.
+Use the binding names from your own `wrangler.jsonc`. Annotate the result
+with `Engine<Env>` so TypeScript can resolve the reference from the generated
+`Env.GAME_DO` type back to the exported class.
 
 ## What `wrangler.jsonc` declares
 
 The `GameDO` Durable Object (SQLite storage, via the `exports` field), your D1
-database, a daily `cron` trigger (the lifecycle backstop), `nodejs_compat`,
+database, a daily lifecycle trigger and an hourly [commerce recovery](../build-a-game/monetization.md#recover-missed-purchases-and-changes)
+trigger (`0 * * * *`, idle when commerce is disabled), `nodejs_compat`,
 observability with [Workers Issues](https://developers.cloudflare.com/workers/observability/issues/)
 switched on so production failures are grouped for you, and, if you use them, an
 R2 bucket for avatars and a `public/` assets directory. Set
@@ -57,6 +52,16 @@ the [session and ticket secrets](./configure.md) independently. Add optional
 messaging credentials only when enabling FCM. The generated game trusts
 `WEB_APP_ORIGIN` for browser requests and sockets. The `clientOrigins`
 option may explicitly replace this list.
+
+:::warning[Development baseline reset]
+
+This pre-1.0 line starts with a fresh D1 database, game namespace and
+device replica. Use a separate development environment and a new browser
+profile or emulator. Keep old profiles until you have finished testing
+their unsynced games with the matching build. Never apply this baseline to
+a populated deployment. No data is copied or deleted automatically.
+
+:::
 
 You do **not** write D1 migrations. The engine owns its schema and ships them;
 you apply them at deploy using the engine's `migrations_dir` and
@@ -170,29 +175,48 @@ fix has to reach live games immediately.
   socket on the target origin. Exercise each enabled provider.
 - Verify your legal pages, account deletion and store configuration before distribution.
 
+### Pilot and recovery
+
+Use an isolated deployment with disposable accounts. Record the Worker
+version, app build, rules versions, storage versions and recovery point.
+
+- **Access.** Test guest upgrade, Google cancellation and account linking,
+  email delivery with every configured sender, sign-out and session restore
+  on an installed build and a mobile browser. Verify that rate limits return
+  `429` and normal use resumes after the cooldown.
+- **Client.** Check the launcher, splash, signed [App Links](./deep-links.md),
+  large text, screen reader navigation and [push consent](./push.md) across
+  restarts. Try a dropped connection during a move. Rejoin, replay and
+  sync a local game after reconnecting.
+- **Purchases.** In each enabled sandbox, interrupt checkout, restore on a
+  second device, miss a refund webhook and check [recovery](../build-a-game/monetization.md#recover-missed-purchases-and-changes).
+  Verify access at expiry and after a duplicate event.
+- **Operations.** Alert on Worker errors, failed scheduled invocations and
+  increasing recovery lag. Daily maintenance finishes independent passes
+  before reporting a failed pass. Inspect logs for individual game failures.
+  Measure CPU, storage growth, reads, writes and connected duration during
+  a representative long game before choosing a replay retention policy.
+
+Rehearse a compatible [Worker rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
+first. Code rollback leaves stored data in place. For a data incident,
+pause affected writes and scheduled processing before choosing recovery
+points. [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
+and [per-game SQLite recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#point-in-time-recovery)
+are independent. Restoring a game replaces that object's state in place.
+Eigen exposes no public restore endpoint.
+
+Compare the [operator view](./configure.md#the-operator-surface-optional)
+with the expected game state before repairing a projection. Check deadlines,
+finish records, ratings, account deletions, sessions and grants against
+their sources before resuming writes. Record any lost moves and time to
+recover. Reconciliation cannot reconstruct a discarded move.
+
 ### What `/health` proves
 
-`GET /health` is public, unauthed and returns `{"status":"ok"}`. It is the thing to
-curl after a deploy, and the endpoint to point an uptime monitor at.
-
-Be clear about what it proves: **the Worker is deployed and routable, nothing
-more.** It performs no I/O by design (no D1 query, no Durable Object wake, no
-config disclosure), which is exactly what makes it safe to leave open. It costs
-one invocation, the same as the 404 any unknown path already returns, so it adds
-no amplification surface and needs no rate limiting. It answers 200 even with a
-garbage `Authorization` header, so a monitor never mistakes an auth problem for
-an outage, and it is served `no-store` so a cached 200 cannot keep reporting
-healthy after the Worker stops being able to serve.
-
-What it therefore does **not** catch is the most common misconfiguration:
-missing authentication settings, which can break sign-in while
-`/health` stays green. Verifying that needs a real authed call, which is why the
-checklist leads with it. A deeper readiness check that pinged D1 and asserted
-config would be both a cost multiplier and a config leak on an unauthed route;
-if you want one, put it behind a secret rather than opening it.
-
-It is deliberately absent from `openapi.json`: it is an operator endpoint, and
-including it would generate a Dart client method no app ever calls.
+`GET /health` returns `{"status":"ok"}` with `no-store`. It confirms routing
+and Worker availability without querying D1 or waking a game object.
+Use it for uptime checks. Verify sign-in, a match read and a move separately
+with a test player. Keep credentials and private game data out of logs.
 
 ## Host story
 

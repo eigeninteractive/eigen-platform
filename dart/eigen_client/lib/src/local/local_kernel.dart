@@ -727,9 +727,7 @@ void _assertPendingIdentified(
   }
 }
 
-/// Runtime shape check over a game-supplied outcome, the port of the kernel's
-/// `validateOutcomes`. Two of the server's four checks are Dart's type system
-/// here: `placement` and `teamIndex` cannot be absent from an [Outcome].
+/// Match the server's outcome checks before recording a local finish.
 List<Outcome>? _validateOutcomes(
   Envelope<Object?> envelope,
   List<LocalSeat> roster,
@@ -742,10 +740,17 @@ List<Outcome>? _validateOutcomes(
       'Hook returned an empty outcome (schemaVersion $schemaVersion)',
     );
   }
+  final placements = <int, int>{};
   for (final entry in outcome) {
     if (!roster.any((seat) => seat.playerIndex == entry.playerIndex)) {
       throw LocalGameBugError(
         'Outcome references unknown playerIndex ${entry.playerIndex}',
+      );
+    }
+    final placement = placements[entry.teamIndex] ??= entry.placement;
+    if (placement != entry.placement) {
+      throw LocalGameBugError(
+        'Conflicting placements for team ${entry.teamIndex}',
       );
     }
   }

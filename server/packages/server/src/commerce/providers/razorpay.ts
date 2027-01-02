@@ -22,7 +22,7 @@
  */
 
 import { basicAuth, hmacSha256Hex, ProviderRefusal, providerJson, requireSecret, timingSafeEqualHex } from "../provider-kit.js";
-import type { CommerceProvider, CommerceTransactionState, VerifiedCommerceEvent, VerifiedCommerceTransaction } from "../types.js";
+import type { CommerceProvider, CommerceRecoveryWindow, CommerceTransactionState, VerifiedCommerceTransaction } from "../types.js";
 
 const API = "https://api.razorpay.com/v1";
 const PROVIDER = "razorpay";
@@ -65,8 +65,8 @@ interface RazorpayPayment {
 }
 
 /** Razorpay sends empty notes as `[]`, not `{}`. */
-function noteOf(notes: Record<string, string> | unknown[] | undefined, key: string): string | undefined {
-  return notes === undefined || Array.isArray(notes) ? undefined : notes[key];
+function noteOf(notes: Record<string, string> | unknown[] | undefined | null, key: string): string | undefined {
+  return notes == null || Array.isArray(notes) ? undefined : notes[key];
 }
 
 /**
@@ -79,16 +79,18 @@ function noteOf(notes: Record<string, string> | unknown[] | undefined, key: stri
 function subscriptionState(status: RazorpaySubscription["status"]): CommerceTransactionState {
   switch (status) {
     case "active":
-    case "authenticated":
       return "active";
+    case "authenticated":
+      return "pending";
     case "pending":
       return "grace";
     case "created":
       return "pending";
     case "halted":
+    case "paused":
+      return "suspended";
     case "completed":
     case "expired":
-    case "paused":
       return "expired";
     case "cancelled":
       return "revoked";
@@ -106,16 +108,20 @@ export function razorpayCommerceProvider<TEnv>(config: RazorpayCommerceConfig<TE
 
   const call = async <T>(env: TEnv, path: string): Promise<T> => await providerJson<T>(PROVIDER, new Request(`${API}${path}`, { headers: { authorization: auth(env) } }));
 
-  const fromSubscription = (subscription: RazorpaySubscription): VerifiedCommerceTransaction => ({
-    providerTransactionId: subscription.id,
-    providerReference: subscription.plan_id,
-    kind: "subscription",
-    state: subscriptionState(subscription.status),
-    purchasedAt: instantOf(subscription.start_at ?? subscription.created_at, now()),
-    validFrom: instantOf(subscription.current_start ?? subscription.start_at ?? subscription.created_at, now()),
-    ...(subscription.current_end === null || subscription.current_end === undefined ? {} : { validUntil: subscription.current_end * 1000 }),
-    ...(subscription.customer_id === undefined || subscription.customer_id === null ? {} : { providerAccountId: subscription.customer_id }),
-  });
+  const fromSubscription = (subscription: RazorpaySubscription): VerifiedCommerceTransaction => {
+    const state = subscriptionState(subscription.status);
+    if ((state === "active" || state === "grace") && !subscription.current_end) throw new Error("razorpay serving subscription has no period end");
+    return {
+      providerTransactionId: subscription.id,
+      providerReference: subscription.plan_id,
+      kind: "subscription",
+      state,
+      purchasedAt: instantOf(subscription.start_at ?? subscription.created_at, now()),
+      validFrom: instantOf(subscription.current_start ?? subscription.start_at ?? subscription.created_at, now()),
+      ...(subscription.current_end === null || subscription.current_end === undefined ? {} : { validUntil: subscription.current_end * 1000 }),
+      ...(subscription.customer_id === undefined || subscription.customer_id === null ? {} : { providerAccountId: subscription.customer_id }),
+    };
+  };
 
   /**
    * A one-time payment. The offer it paid for rides in `notes`, because a
@@ -136,12 +142,20 @@ export function razorpayCommerceProvider<TEnv>(config: RazorpayCommerceConfig<TE
       providerTransactionId: payment.id,
       providerReference,
       kind: "oneTime",
-      state: payment.status === "captured" ? "active" : payment.status === "refunded" || payment.status === "failed" ? "revoked" : "pending",
+      state: payment.status === "captured" ? "active" : payment.status === "refunded" ? "revoked" : payment.status === "failed" ? "expired" : "pending",
       purchasedAt,
       validFrom: purchasedAt,
       ...(payment.customer_id === undefined || payment.customer_id === null ? {} : { providerAccountId: payment.customer_id }),
     };
   };
+
+  const list =
+    (kind: "refund" | "dispute") =>
+    async (env: TEnv, { from, until, cursor }: CommerceRecoveryWindow) => {
+      const params = new URLSearchParams({ from: String(Math.floor(from / 1000)), to: String(Math.floor(until / 1000)), count: "100", skip: cursor ?? "0" });
+      const { items } = await call<{ items: { id: string }[] }>(env, `/${kind}s?${params}`);
+      return { notifications: items.map(({ id }) => ({ providerEventId: `${kind}:${id}`, kind, reference: id })), next: items.length === 100 ? String(Number(cursor ?? 0) + items.length) : undefined };
+    };
 
   return {
     key: PROVIDER,
@@ -195,43 +209,55 @@ export function razorpayCommerceProvider<TEnv>(config: RazorpayCommerceConfig<TE
       // different for every renewal of one subscription.
       const providerEventId = request.headers.get("x-razorpay-event-id") ?? "";
       if (providerEventId.length === 0) throw new Error("razorpay event has no x-razorpay-event-id");
-      const event = JSON.parse(body) as {
-        payload: { subscription?: { entity: RazorpaySubscription }; payment?: { entity: RazorpayPayment } };
-      };
-      const verified = (transaction: VerifiedCommerceTransaction, accountId: string | undefined): VerifiedCommerceEvent => ({
-        providerEventId,
-        ...(accountId === undefined ? {} : { accountId }),
-        transaction,
-      });
-      // Both re-read, and the account taken from what was re-read rather than
-      // from the event body. A subscription comes first: a charge carries the
-      // payment too, and the subscription is what it changed.
-      const subscriptionId = event.payload.subscription?.entity.id;
-      if (subscriptionId !== undefined) {
-        const subscription = await call<RazorpaySubscription>(env, `/subscriptions/${encodeURIComponent(subscriptionId)}`);
-        return verified(fromSubscription(subscription), noteOf(subscription.notes, "eigenAccountId"));
+      const { event, payload } = JSON.parse(body) as { event: string; payload: Record<string, { entity: { id: string } }> };
+      for (const kind of ["dispute", "refund", "subscription", "payment_link", "payment"]) {
+        const reference = payload[kind]?.entity.id;
+        if (!reference) continue;
+        if (kind === "payment_link" && event !== "payment_link.paid") return null;
+        return { providerEventId, kind, reference };
       }
-      const paymentId = event.payload.payment?.entity.id;
-      if (paymentId === undefined) return null;
-      const payment = await call<RazorpayPayment>(env, `/payments/${encodeURIComponent(paymentId)}`);
-      // Payment events announce every payment on the account, not only the
-      // ones Eigen sold: each subscription renewal is paid by a payment with
-      // no notes, whose `subscription.charged` already said what it changed,
-      // and a studio may sell other things through the same account.
-      if (noteOf(payment.notes, "eigenProviderReference") === undefined) return null;
-      return verified(fromPayment(payment), noteOf(payment.notes, "eigenAccountId"));
+      return null;
     },
 
-    reconcile: async (env, transactions) => {
-      const results: VerifiedCommerceTransaction[] = [];
-      for (const reference of transactions) {
-        try {
-          results.push(reference.kind === "subscription" ? fromSubscription(await call<RazorpaySubscription>(env, `/subscriptions/${reference.providerTransactionId}`)) : fromPayment(await call<RazorpayPayment>(env, `/payments/${reference.providerTransactionId}`)));
-        } catch {
-          // Unanswered: the engine counts it against that row and moves on.
-        }
+    resolveNotification: async (env, { kind, reference }) => {
+      const id = encodeURIComponent(reference);
+      if (kind === "subscription") {
+        const subscription = await call<RazorpaySubscription>(env, `/subscriptions/${id}`);
+        const accountId = noteOf(subscription.notes, "eigenAccountId");
+        return { ...(accountId ? { accountId } : {}), transaction: fromSubscription(subscription) };
       }
-      return results;
+      if (kind === "dispute" || kind === "refund") {
+        // Listing by creation time cannot see a later resolution. Keep the
+        // reference due until the provider gives us a final answer.
+        const item = await call<{ status: string; payment_id: string }>(env, `/${kind}s/${id}`);
+        if (kind === "dispute") {
+          if (item.status === "lost") return { reversal: item.payment_id };
+          return ["won", "closed"].includes(item.status) ? null : "pending";
+        }
+        if (item.status !== "processed") return item.status === "failed" ? null : "pending";
+        const payment = await call<RazorpayPayment>(env, `/payments/${encodeURIComponent(item.payment_id)}`);
+        return payment.status === "refunded" ? { reversal: payment.id } : null;
+      }
+      if (kind === "payment_link") {
+        const link = await call<{ status: string; notes: RazorpayPayment["notes"]; payments?: { payment_id: string; status: string }[] | null }>(env, `/payment_links/${id}`);
+        if (["cancelled", "expired"].includes(link.status)) return null;
+        const captured = link.payments?.find((p) => p.status === "captured" || p.status === "refunded");
+        if (link.status !== "paid" || !captured) return "pending";
+        const payment = await call<RazorpayPayment>(env, `/payments/${encodeURIComponent(captured.payment_id)}`);
+        return { accountId: noteOf(link.notes, "eigenAccountId"), transaction: fromPayment({ ...payment, notes: link.notes }) };
+      }
+      const payment = await call<RazorpayPayment>(env, `/payments/${id}`);
+      if (!noteOf(payment.notes, "eigenProviderReference")) return null;
+      return { accountId: noteOf(payment.notes, "eigenAccountId"), transaction: fromPayment(payment) };
+    },
+
+    recovery: { refunds: list("refund"), disputes: list("dispute") },
+
+    refresh: async (env, reference) => {
+      const id = encodeURIComponent(reference.providerTransactionId);
+      if (reference.kind === "subscription") return fromSubscription(await call<RazorpaySubscription>(env, `/subscriptions/${id}`));
+      const payment = await call<RazorpayPayment>(env, `/payments/${id}`);
+      return fromPayment({ ...payment, notes: { eigenProviderReference: reference.providerReference } });
     },
 
     createCheckout: async (env, input) => {
@@ -251,7 +277,7 @@ export function razorpayCommerceProvider<TEnv>(config: RazorpayCommerceConfig<TE
           }),
         );
         if (subscription.short_url === undefined) throw new Error("razorpay subscription has no short_url");
-        return { url: subscription.short_url, ...(subscription.customer_id === undefined ? {} : { providerAccountId: subscription.customer_id }) };
+        return { url: subscription.short_url, recovery: { providerEventId: `checkout:${subscription.id}`, kind: "subscription", reference: subscription.id }, ...(subscription.customer_id === undefined ? {} : { providerAccountId: subscription.customer_id }) };
       }
       const priced = config.amounts?.[input.providerReference];
       if (priced === undefined) throw new Error(`razorpay: no amount configured for ${input.providerReference}`);
@@ -274,7 +300,7 @@ export function razorpayCommerceProvider<TEnv>(config: RazorpayCommerceConfig<TE
           }),
         }),
       );
-      return { url: link.short_url, ...(link.expire_by === undefined ? {} : { expiresAt: link.expire_by * 1000 }) };
+      return { url: link.short_url, recovery: { providerEventId: `checkout:${link.id}`, kind: "payment_link", reference: link.id }, ...(link.expire_by === undefined ? {} : { expiresAt: link.expire_by * 1000 }) };
     },
 
     // Deliberately no `management`: Razorpay has no customer-facing billing

@@ -1,4 +1,4 @@
-// Dartdoc selects the two supported package entry points by library name.
+// Dartdoc selects supported package entry points by library name.
 // ignore_for_file: unnecessary_library_name
 
 /// Reusable Flutter integration for EigenInteractive game applications.
@@ -28,40 +28,63 @@
 /// for end-to-end TypeScript and Dart examples.
 library eigen_flutter;
 
-/// The pure Dart client and wire vocabulary a game renders from.
-///
-/// `eigen_client` deliberately exports models and client-domain types without
-/// the generated `*Api` classes, so Flutter presentation can expose the useful
-/// vocabulary without exposing raw HTTP capabilities.
-export 'package:eigen_client/eigen_client.dart';
+/// Domain types used by game rules, boards, timers and local bots.
+export 'package:eigen_client/eigen_client.dart'
+    show
+        GameAccess,
+        GameStatus,
+        Outcome,
+        OutcomeResultEnum,
+        Player,
+        Seat,
+        SeatTypeEnum,
+        GameFrame,
+        GamePlayer,
+        GameTransition,
+        MySeat,
+        Seated,
+        Viewer,
+        PlayersContext,
+        ServerClock,
+        TimingContext,
+        TimingModeConfig,
+        UntimedConfig,
+        PerActionConfig,
+        BudgetConfig,
+        Rng,
+        Decision,
+        Envelope,
+        ObservationSlice,
+        LifecycleType,
+        LifecycleAction,
+        LifecycleTimeout,
+        LifecycleForfeit,
+        LifecycleAutoForfeit,
+        TransitionCause,
+        GameCause,
+        LifecycleCause,
+        NoCause,
+        LocalBotActionArgs,
+        LocalBotAction,
+        IllegalMoveException,
+        LocalGameBugError,
+        LocalGameRules;
 
-export 'composition.dart' show EigenFlutterScope;
+export 'src/game_preview.dart' show previewMatch;
 
-export 'core/config/app_config.dart'
-    show AppConfig, Branding, EngineConfig, ReplicaConfig, appConfigProvider;
-export 'core/game/game_module.dart';
-export 'core/game/game_preferences.dart';
-export 'features/auth/domain/auth_gateway.dart';
-export 'features/auth/domain/auth_user.dart';
-export 'features/commerce/data/commerce_service.dart';
-export 'features/commerce/data/hosted_storefront.dart';
-export 'features/commerce/data/razorpay_storefront.dart';
-export 'features/commerce/data/stripe_storefront.dart';
-export 'features/commerce/domain/platform_storefronts.dart';
-export 'features/commerce/domain/purchase_gateway.dart';
-export 'features/commerce/providers/commerce_providers.dart'
-    show commerceServiceProvider;
-export 'features/game/providers/game_providers.dart'
-    show currentGameModuleProvider;
-export 'features/game/providers/local_game_providers.dart'
-    show localPlayAvailableProvider, usableLocalBots;
-export 'features/game/presentation/widgets/match_controls.dart';
-export 'features/game/presentation/widgets/timer_builders.dart'
+export 'src/composition.dart' show EigenFlutterScope;
+
+export 'src/core/config/app_config.dart'
+    show AppConfig, Branding, EngineConfig, ReplicaConfig;
+export 'src/core/game/game_module.dart';
+export 'src/core/game/game_preferences.dart';
+export 'src/features/game/presentation/widgets/match_controls.dart';
+export 'src/features/game/presentation/widgets/timer_builders.dart'
     show PlayerTimerBuilder, TurnTimerBuilder;
-export 'core/theme/app_theme.dart' show AppTheme;
+export 'src/core/theme/app_theme.dart' show AppTheme;
 
 /// Shared UI a game composes with. Seat rendering in particular belongs here:
 /// avatar URLs may be relative to the API host, and routing every avatar
 /// through this widget is what keeps that resolution in one place.
-export 'shared/widgets/player_avatar.dart' show PlayerAvatar;
-export 'shared/widgets/player_tags.dart';
+export 'src/shared/widgets/player_avatar.dart' show PlayerAvatar;
+export 'src/shared/widgets/player_tags.dart';

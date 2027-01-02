@@ -21,7 +21,7 @@
  */
 
 import { Hono } from "hono";
-import { RECONCILE_FAILURE_THRESHOLD, stalledTransactions } from "../commerce/reconcile.js";
+import { RECONCILE_FAILURE_THRESHOLD, recoveryStatus, stalledTransactions } from "../commerce/reconcile.js";
 import { readGame } from "../d1/reads.js";
 import type { RouteContext } from "../engine.js";
 import { HttpError } from "../http.js";
@@ -32,21 +32,10 @@ async function digest(value: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
-/**
- * Compare a presented token with the configured one without leaking its prefix.
- *
- * Compares SHA-256 digests rather than the secrets. An attacker cannot steer
- * SHA-256 output, so how far two digests agree says nothing about how far the
- * inputs did; the accumulating loop then avoids an early exit as well. Workers
- * has no `timingSafeEqual`, and the codebase's other secret comparison rides
- * `crypto.subtle.verify` for the same reason (see `bot-auth.ts`).
- */
+// Compare fixed-width digests with the Workers runtime primitive.
 async function secretMatches(presented: string, configured: string): Promise<boolean> {
   const [a, b] = await Promise.all([digest(presented), digest(configured)]);
-  if (a.length !== b.length) return false;
-  let difference = 0;
-  for (let index = 0; index < a.length; index++) difference |= (a[index] as number) ^ (b[index] as number);
-  return difference === 0;
+  return crypto.subtle.timingSafeEqual(a, b);
 }
 
 /** The engine's operator group. Mounted by `buildApp` only when configured. */
@@ -54,6 +43,7 @@ export function buildOpsApp(ctx: RouteContext) {
   const ops = new Hono<{ Bindings: Record<string, unknown> }>();
 
   ops.use("*", async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
     const configured = ctx.opsToken(c.env);
     if (configured === null) throw new HttpError(404, "Not found");
     const header = c.req.header("authorization") ?? "";
@@ -112,14 +102,11 @@ export function buildOpsApp(ctx: RouteContext) {
     return c.json(report);
   });
 
-  // Commerce reconciliation gives up on a transaction rather than sweeping it
-  // forever, which keeps the queue live but means something must say so out
-  // loud. This is that. Provider transaction identifiers are operator data and
-  // never leave this token-gated surface.
+  // Provider IDs and failure diagnostics stay on the authenticated ops surface.
   ops.get("/commerce/stalled", async (c) => {
     if (ctx.commerce === null) throw new HttpError(404, "Commerce is not configured");
     const stalled = await stalledTransactions(ctx.d1(c.env));
-    return c.json({ threshold: RECONCILE_FAILURE_THRESHOLD, count: stalled.length, transactions: stalled });
+    return c.json({ threshold: RECONCILE_FAILURE_THRESHOLD, count: stalled.length, transactions: stalled, ...(await recoveryStatus(ctx.d1(c.env), ctx.commerce.now())) });
   });
 
   return ops;

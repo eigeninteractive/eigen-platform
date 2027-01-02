@@ -622,16 +622,14 @@ A permanent product follows this state machine:
    provider delivery; and
 7. retries and restoration converge on the same transaction and grants.
 
-Pending purchases create no active entitlement. Refunds, chargebacks, and
-provider revocations invalidate their source grants but do not remove access
-still supplied by another valid source. A refund is not always a state the
-provider reports back: a voided Play one-time purchase may still read as
-purchased, so the voided notification revokes it itself, as Google's
-notification reference allows — and a partial refund of a multi-quantity
-purchase does so once its refundable quantity reaches zero. Nor does a Stripe
-Checkout Session record a refund: its payment's charge does, so a one-time
-purchase is read with that charge and is revoked once it is fully refunded or a
-dispute over it is lost, and the charge's own events find the session.
+Pending and suspended purchases confer no access. A suspended subscription
+can resume. Verified validity windows control access independently of refresh
+progress. A reversal affects only its own source. A confirmed Play void
+revokes a one-time purchase even if the product still reads as purchased.
+A goodwill refund without revocation preserves access. A partial void ends
+access when the remaining quantity reaches zero. Stripe and Razorpay end an
+unlock on a full refund or lost dispute. A subscription follows current
+provider state, independently of refunds on historical invoices.
 
 Revocation is final for a one-time transaction identity. A later claim,
 restore, or reconciliation of the same identity cannot regrant access.
@@ -652,9 +650,11 @@ the API version pinned by the adapter. A serving subscription needs a
 verified period end so a malformed provider response cannot grant
 permanent access.
 
-Reconciliation surfaces transactions with repeated failures to operators and
-backs off to daily retries. A provider outage can delay a repair but does not
-permanently remove a transaction from the queue.
+Authenticated notifications, hosted checkout follow-ups and recovered
+provider changes enter one durable inbox. A scheduled Worker retries due
+work with backoff and reserves capacity for acknowledgements. Settled
+one-time purchases need no recurring read. The [commerce guide](../../web/docs/build-a-game/monetization.md#recover-missed-purchases-and-changes)
+covers provider recovery windows and operator checks.
 
 ### Subscriptions
 
@@ -688,14 +688,14 @@ rather than granting only its first item.
 A purchase can also name the transaction it replaced — Play's
 `linkedPurchaseToken`, set on every plan change and on a resubscription after a
 lapse. The ledger ends the replaced transaction in the same write and revokes
-its grants, as Google requires of a backend, rather than waiting for the sweep
+its grants, as Google requires of a backend, rather than waiting for a scheduled refresh
 to read the old token as expired; until then a downgrade would keep what only
 the old plan granted. The replaced transaction also attributes the new one: a
 resubscription made in the Play Store carries no obfuscated account id, and is
 recorded for the account that held the purchase it continues. A purchase that
 names no account cannot take over a subscription another account holds; one
 the provider binds to a different account may, and leaves the old account's
-row for the sweep.
+row for its scheduled refresh.
 
 An account with permanent `supporter` and active subscription `pro` receives
 the union of both. When `pro` expires, its bot access and temporary limit
@@ -781,7 +781,7 @@ from diagnostics.
 ## Storage and authority
 
 Two verifications of one purchase can race — a claim and a notification, or a
-notification and the sweep — and finish in the opposite order to the one in
+notification and a scheduled refresh — and finish in the opposite order to the one in
 which they read the provider. Each write records when the provider was asked
 (`observed_at`, taken before the call) and lands only over an older
 observation; the grant statements batched with it are guarded on the row's
@@ -795,8 +795,11 @@ transition.
 
 The conceptual D1 model is:
 
-- `commerce_events`: append-only accepted provider events, unique by provider
-  event identity and carrying only the minimum auditable metadata;
+- `commerce_events` holds unique notification identities, pending work and
+  confirmed reversals that can precede the purchase. Completion clears the
+  private verification reference.
+- `commerce_recovery` checkpoints each provider feed in the same D1 batch
+  as the corresponding page of notifications.
 - `commerce_transactions`: normalized one-time or subscription source state,
   unique by provider and provider transaction/object identity;
 - `entitlement_grants`: entitlement, source, validity interval, and revocation;

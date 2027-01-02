@@ -1,8 +1,8 @@
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/game/presentation/widgets/play_vs_bot_dialog.dart';
-import 'package:eigen_shell/features/game/presentation/widgets/timing_selector.dart';
-import 'package:eigen_shell/features/store/providers/store_providers.dart';
+import 'package:eigen_shell/src/features/game/presentation/widgets/play_vs_bot_dialog.dart';
+import 'package:eigen_shell/src/features/game/presentation/widgets/timing_selector.dart';
+import 'package:eigen_shell/src/features/store/providers/store_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,14 +16,62 @@ class _LocalModule extends SampleModule {
   const _LocalModule();
 
   @override
-  Map<int, GameRules> get versions => const {1: LocalSampleRules()};
+  Map<int, GameRules> get versions => const {1: _LocalRules()};
+}
+
+class _LocalRules extends LocalSampleRules {
+  const _LocalRules();
 
   @override
-  Map<String, TimingModeConfig> timingForConfig(Map<String, dynamic> config) =>
-      const {
-        'Untimed': UntimedConfig(),
-        'Rapid': PerActionConfig(maxSeconds: 60),
-      };
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) => const {
+    'Untimed': UntimedConfig(),
+    'Rapid': PerActionConfig(maxSeconds: 60),
+  };
+}
+
+class _Practice extends SampleConfig {
+  const _Practice();
+}
+
+class _VariantRules extends LocalSampleRules {
+  const _VariantRules();
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) =>
+      config is _Practice
+      ? super.timingOptions(config)
+      : const {'Rapid': PerActionConfig(maxSeconds: 60)};
+
+  @override
+  bool botSeatable(BotSeatableArgs<SampleConfig> args) =>
+      args.gameConfig is _Practice;
+
+  @override
+  Widget buildCreationConfig(
+    BuildContext context,
+    SampleConfig config,
+    ValueChanged<SampleConfig> onChanged,
+  ) => TextButton(
+    onPressed: () => onChanged(const _Practice()),
+    child: const Text('Practice'),
+  );
+}
+
+class _VariantModule extends SampleModule {
+  const _VariantModule();
+
+  @override
+  Map<int, GameRules> get versions => const {1: _VariantRules()};
+}
+
+class _FourSeats extends _SchemaTwoModule {
+  const _FourSeats();
+
+  @override
+  Map<int, GameRules> get versions => const {
+    1: SampleRules(),
+    2: _RapidRules(4),
+  };
 }
 
 class _SchemaTwoModule extends SampleModule {
@@ -32,12 +80,22 @@ class _SchemaTwoModule extends SampleModule {
   @override
   Map<int, GameRules> get versions => const {
     1: SampleRules(),
-    2: SampleRules(),
+    2: _RapidRules(2),
   };
+}
+
+class _RapidRules extends SampleRules {
+  const _RapidRules(this.count);
+  final int count;
 
   @override
-  Map<String, TimingModeConfig> timingForConfig(Map<String, dynamic> config) =>
-      const {'Rapid': PerActionConfig(maxSeconds: 60)};
+  PlayerLimits playerLimits(SampleConfig config) =>
+      PlayerLimits(minPlayers: count, maxPlayers: count);
+
+  @override
+  Map<String, TimingModeConfig> timingOptions(SampleConfig config) => const {
+    'Rapid': PerActionConfig(maxSeconds: 60),
+  };
 }
 
 Bot _bot(
@@ -119,14 +177,34 @@ void main() {
 
         // A stream provider only runs while something listens to it.
         container.listen(availableBotsProvider, (_, _) {});
-        // A stream provider only runs while something listens to it.
-        container.listen(availableBotsProvider, (_, _) {});
         await container.read(availableBotsProvider.future);
 
         expect(container.read(soloPlayAvailableProvider), testCase.expected);
       });
     }
   });
+
+  testWidgets(
+    'the solo picker numbers seats after the human, including partners',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...replicaTestOverrides(),
+            currentGameModuleProvider.overrideWithValue(const _FourSeats()),
+            availableBotsProvider.overrideWith(
+              (ref) => Stream.value([_bot('candidate', 2)]),
+            ),
+          ],
+          child: const MaterialApp(home: Scaffold(body: PlayVsBotDialog())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final seat in [2, 3, 4]) {
+        expect(find.text('Seat $seat'), findsWidgets);
+      }
+    },
+  );
 
   testWidgets('dialog offers only bots whose capability covers the game', (
     tester,
@@ -239,6 +317,40 @@ void main() {
   );
 
   group('offline play', () {
+    testWidgets(
+      'solo setup can switch from a timed default to local practice',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ...replicaTestOverrides(),
+              currentGameModuleProvider.overrideWithValue(
+                const _VariantModule(),
+              ),
+              isOfflineProvider.overrideWithValue(true),
+              availableBotsProvider.overrideWith(
+                (ref) =>
+                    Stream.value([_bot('sample-bot', 1, type: BotType.local)]),
+              ),
+            ],
+            child: const MaterialApp(home: Scaffold(body: PlayVsBotDialog())),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(PlayVsBotDialog)),
+        );
+        expect(container.read(localPlayAvailableProvider), isTrue);
+        expect(container.read(soloPlayAvailableProvider), isTrue);
+        FilledButton play() =>
+            tester.widget(find.widgetWithText(FilledButton, 'Play'));
+        expect(play().onPressed, isNull);
+        await tester.tap(find.text('Practice'));
+        await tester.pumpAndSettle();
+        expect(play().onPressed, isNotNull);
+      },
+    );
+
     test(
       'is available when an untimed mode has a bot this build can run',
       () async {
@@ -251,8 +363,6 @@ void main() {
             ),
           ],
         );
-        // A stream provider only runs while something listens to it.
-        container.listen(availableBotsProvider, (_, _) {});
         // A stream provider only runs while something listens to it.
         container.listen(availableBotsProvider, (_, _) {});
         await container.read(availableBotsProvider.future);

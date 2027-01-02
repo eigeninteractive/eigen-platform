@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "playwright/test";
 
 const root = process.env.SCAFFOLD_ROOT;
 if (!root) throw new Error("Run ./tool/check.sh scaffold web");
-const baseURL = "http://localhost:8787";
+const { API_BASE_URL: baseURL } = JSON.parse(readFileSync(`${root}/app/app-config.json`, "utf8"));
 
 export default defineConfig({
   testMatch: "browser.smoke.mjs",

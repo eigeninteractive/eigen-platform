@@ -12,7 +12,7 @@
 library;
 
 import 'package:eigen_flutter/eigen_flutter.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'board.dart';
 import 'local_rules.dart';
@@ -22,13 +22,33 @@ import 'models.dart';
 class RpsRulesV1 extends RpsV1RulesBase {
   const RpsRulesV1();
 
-  /// The legality half of the TS `applyAction`, transcribed.
-  ///
-  /// Two conditions, and they are the same two the server checks: the seat's
-  /// main turn has to be active, and it must not have already thrown this
-  /// round. `pending` here is this seat's *masked* projection (see
-  /// [previewAction]) so in live play it holds at most your own seat, which
-  /// is all this check needs.
+  @override
+  RpsV1Config get defaultConfig => RpsV1Config(targetWins: 3);
+
+  @override
+  Widget buildCreationConfig(
+    BuildContext context,
+    RpsV1Config config,
+    ValueChanged<RpsV1Config> onChanged,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Match length', style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 8),
+      SegmentedButton<int>(
+        segments: [
+          for (final wins in [1, 3, 5])
+            ButtonSegment(value: wins, label: Text('First to $wins')),
+        ],
+        selected: {config.targetWins},
+        onSelectionChanged: (selection) =>
+            onChanged(RpsV1Config(targetWins: selection.single)),
+      ),
+    ],
+  );
+
+  // Eigen already checks eligibility. The observation tells us whether
+  // this seat has already thrown, even when other commitments are hidden.
   @override
   bool isValidAction({
     required RpsV1Observation obs,
@@ -36,14 +56,13 @@ class RpsRulesV1 extends RpsV1RulesBase {
     required RpsV1Action data,
     required int playerIndex,
     required RpsV1Config config,
-  }) => pending.contains(playerIndex) && !obs.committedBy(playerIndex);
+  }) => !obs.committedBy(playerIndex);
 
   // Keep the default null preview. A throw might reveal the round or
   // just record our move, depending on a hidden opponent commitment.
   @override
-  Widget buildContent(RpsV1Context context) => MatchScaffold(
-    child: RpsBoard(context: context, rules: this),
-  );
+  Widget buildContent(RpsV1Context context) =>
+      MatchScaffold(child: RpsBoard(context: context));
 
   @override
   PlayerLimits playerLimits(RpsV1Config config) =>
@@ -58,9 +77,6 @@ class RpsRulesV1 extends RpsV1RulesBase {
     ),
     'Untimed': UntimedConfig(),
   };
-
-  @override
-  bool botSeatable(BotSeatableArgs<RpsV1Config> args) => true;
 
   /// Display-only twin of the TS `ratingPool`. The server recomputes it at
   /// creation, so a wrong answer here only mis-renders the Rated toggle.

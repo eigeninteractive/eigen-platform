@@ -3,6 +3,7 @@ import 'package:eigen_api/eigen_api.dart';
 
 import '../repositories/account_repository.dart';
 import '../repositories/avatar_storage_service.dart';
+import '../repositories/commerce_repository.dart';
 import '../repositories/device_repository.dart';
 import '../repositories/game_repository.dart';
 import '../repositories/player_repository.dart';
@@ -18,37 +19,29 @@ import 'game_socket.dart';
 /// exchange so presentation packages never need to depend on generated API
 /// classes.
 class EigenClient {
-  factory EigenClient({required Dio http, required String baseUrl}) {
-    final gamesApi = GamesApi(http);
-    final socket = GameSocket(
-      baseUrl: baseUrl,
+  /// Set the engine origin on Dio before constructing the client.
+  EigenClient({required Dio http})
+    : games = GameRepository(http, _socket(http)),
+      social = SocialRepository(http),
+      account = AccountRepository(http),
+      commerce = CommerceRepository(http),
+      avatar = AvatarStorageService(http),
+      devices = DeviceRepository(http),
+      ratings = RatingRepository(http),
+      players = PlayerRepository(http);
+
+  static GameSocket _socket(Dio http) {
+    final games = GamesApi(http);
+    return GameSocket(
+      baseUrl: http.options.baseUrl,
       ticketProvider: (gameId) async {
         final response = await engineData(
-          () => gamesApi.createSocketTicket(gameId: gameId),
+          () => games.createSocketTicket(gameId: gameId),
         );
         return response.ticket;
       },
     );
-    return EigenClient._(
-      games: GameRepository(http, socket),
-      social: SocialRepository(http),
-      account: AccountRepository(http),
-      avatar: AvatarStorageService(http),
-      devices: DeviceRepository(http),
-      ratings: RatingRepository(http),
-      players: PlayerRepository(http),
-    );
   }
-
-  const EigenClient._({
-    required this.games,
-    required this.social,
-    required this.account,
-    required this.avatar,
-    required this.devices,
-    required this.ratings,
-    required this.players,
-  });
 
   /// Discovery, lifecycle commands, play, replay, and live sessions.
   final GameRepository games;
@@ -58,6 +51,9 @@ class EigenClient {
 
   /// The authenticated account's sync, profile, and lifecycle.
   final AccountRepository account;
+
+  /// Catalog, purchases and access for the authenticated account.
+  final CommerceRepository commerce;
 
   /// The authenticated user's avatar upload endpoint.
   final AvatarStorageService avatar;

@@ -22,7 +22,7 @@ failure mode is silent, so the checklist at the end is worth actually running.
 - **`/join/:shortCode` and `/game/:gameId`** are native app links and Flutter
   web routes.
   They read the D1 summary for real Open Graph tags (host and open seats for an
-  invite, roster and status for a game), so a shared link unfurls richly. They
+  invite, roster and status for a game), so a shared link unfurls richly.
   An installed app intercepts the HTTPS URL before it reaches the server. A
   browser receives the Flutter SPA at that same route, and a crawler reads the
   dynamic metadata from the same HTML response. There is no user-agent branch.
@@ -36,7 +36,7 @@ not the upload key's, and not the debug key's.
 
 The app owns **two path prefixes** on this host: `/join/{code}` for invites and
 `/game/{id}` for replay links and push-notification taps. Everything else the
-Worker serves there (`/`, `/download`, `/terms`, `/privacy`,
+Worker serves there (`/`, `/download`, `/support`, `/terms`, `/privacy`,
 `/delete-account`) is
 deliberately _not_ claimed, so it opens in the browser.
 
@@ -47,7 +47,7 @@ install time. So it lives in **three places that must stay in sync**:
    file to Android and web builds with
    `--dart-define-from-file=app-config.json`.
 2. **`android/app/src/main/AndroidManifest.xml`**: `android:host` **and an
-   `android:pathPrefix` for each of `/join` and `/game`** in the App Links
+   `android:pathPrefix` for each of `/join/` and `/game/`** in the App Links
    `<intent-filter>`. Android fetches
    `https://<host>/.well-known/assetlinks.json` at install; a mismatch silently
    falls back to the browser.
@@ -55,6 +55,26 @@ install time. So it lives in **three places that must stay in sync**:
    entitlements file alone is not enough**: open Xcode → Runner target → Signing
    & Capabilities and confirm Associated Domains lists it. If it looks stale,
    remove and re-add it.
+
+For a generated Android project, put both paths inside the main activity.
+
+```xml
+<intent-filter android:autoVerify="true">
+  <action android:name="android.intent.action.VIEW" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <category android:name="android.intent.category.BROWSABLE" />
+  <data android:scheme="https" android:host="mygame.example.com" />
+  <data android:pathPrefix="/join/" />
+  <data android:pathPrefix="/game/" />
+</intent-filter>
+```
+
+Once you have configured the [site](./branding.md#the-games-website) and
+`deepLink.android`, start `pnpm run dev:server`. In another terminal run
+`pnpm run doctor --links`. This checks the literal scaffold manifest and
+Gradle application ID against the local Worker's Android association file,
+checks fingerprint format and opens the public pages. Verify the actual
+signing certificate and domain on a release device.
 
 iOS needs no separate path step; the Worker's generated AASA already scopes
 Universal Links to `paths: ["/join/*", "/game/*"]`.

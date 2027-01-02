@@ -1,10 +1,10 @@
 import 'package:checks/checks.dart';
 import 'package:eigen_client/runtime.dart';
-import 'package:eigen_flutter/core/replica/replica_host.dart';
-import 'package:eigen_flutter/core/replica/replica_providers.dart';
-import 'package:eigen_flutter/features/auth/providers/auth_providers.dart';
-import 'package:eigen_flutter/features/game/providers/keep_local_games.dart';
-import 'package:eigen_flutter/testing/memory_replica_host.dart';
+import 'package:eigen_flutter/src/core/replica/replica_host.dart';
+import 'package:eigen_flutter/src/core/replica/replica_providers.dart';
+import 'package:eigen_flutter/src/features/auth/providers/auth_providers.dart';
+import 'package:eigen_flutter/src/features/game/providers/keep_local_games.dart';
+import 'package:eigen_flutter/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

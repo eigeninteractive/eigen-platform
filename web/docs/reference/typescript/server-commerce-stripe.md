@@ -111,7 +111,7 @@ The `whsec_...` signing secret for the endpoint Stripe posts to.
 function stripeCommerceProvider<TEnv>(config): CommerceProvider<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/stripe.ts:125](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/stripe.ts#L125)
+Defined in: [server/packages/server/src/commerce/providers/stripe.ts:154](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/stripe.ts#L154)
 
 #### Type Parameters
 
@@ -127,4 +127,4 @@ Defined in: [server/packages/server/src/commerce/providers/stripe.ts:125](https:
 
 #### Returns
 
-[`CommerceProvider`](server.md#commerceprovider)\<`TEnv`\>
+[`CommerceProvider`](server-commerce-kit.md#commerceprovider)\<`TEnv`\>

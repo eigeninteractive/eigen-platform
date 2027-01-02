@@ -1,4 +1,4 @@
-import 'package:eigen_flutter/shared/widgets/adaptive_single_choice.dart';
+import 'package:eigen_flutter/src/shared/widgets/adaptive_single_choice.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

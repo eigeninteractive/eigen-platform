@@ -37,8 +37,13 @@ check mapping and symbol uploads separately before relying on crash reports.
 
 ## The app's CI
 
-To add the Android workflows to a new game, pass `--workflows` at creation
-or run `npx create-eigen-game add workflows` later. On pushes to `main`,
+Pass `--workflows` at creation or run `npx create-eigen-game add workflows`
+later for pull request and manual checks. No signing secrets are needed.
+The checks run the same `check` and `build:web` commands as local development.
+
+After configuring signing and Play, run `npx create-eigen-game add play-release`.
+It adds only `release.yml`. If you customized `checks.yml`, keep its
+`workflow_call` trigger. On every push to `main`,
 the release workflow runs the checks, builds a signed bundle with
 `github.run_number` as the version code and uploads it to internal testing.
 
@@ -78,7 +83,7 @@ Play's requirements (512 × 512 icon, 1024 × 500 feature graphic, at least two
 phone screenshots) tighten periodically, so confirm against Google's current spec
 before a first submission rather than trusting a copy of it.
 
-There is no screenshot automation. Capture from an emulator at a qualifying
-resolution with `adb exec-out screencap -p > shot.png`, using a seeded account
-with realistic games in progress. The same shots feed the game's website via
-`site.screenshots`; see [Branding & the website](./branding.md).
+Use [the asset commands](./branding.md#store-assets-and-screenshots) to
+prepare a listing icon, check artwork dimensions and capture deterministic
+game positions. Use an emulator or device for screens that need platform UI.
+Only copy approved images into the public web build.

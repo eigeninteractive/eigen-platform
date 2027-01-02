@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { relative, resolve } from "node:path";
@@ -72,7 +72,7 @@ describe("scaffoldGame", () => {
 
     const worker = readFileSync(resolve(root, "server/src/index.ts"), "utf8");
     const wrangler = readFileSync(resolve(root, "server/wrangler.jsonc"), "utf8");
-    expect(worker).toContain("class GameDO extends BaseGameDO<Env>");
+    expect(worker).toContain("class GameDO extends engine.GameDO {}");
     expect(worker).toContain("env.GAME_DB");
     expect(worker).not.toContain("clientOrigins:");
     expect(worker).not.toContain("interface Env");
@@ -203,6 +203,26 @@ describe("scaffoldGame", () => {
     expect(rootManifest.scripts["firebase:configure"]).toContain("eigen enable-firebase --configure");
   });
 
+  it("checks the branding palette and source artwork before running Flutter", () => {
+    const root = resolve(temporaryParent(), "chess");
+    scaffoldGame({ directory: root, bootstrap: false });
+    const file = resolve(root, "branding.json");
+    const brand = JSON.parse(readFileSync(file, "utf8"));
+    const check = () => execFileSync(process.execPath, [resolve(import.meta.dirname, "../tool/eigen.mjs"), "assets", "check"], { cwd: root, stdio: "pipe" });
+    unlinkSync(file);
+    expect(check).toThrow("Missing branding.json");
+    writeFileSync(file, JSON.stringify({ ...brand, colors: { ...brand.colors, primary: "teal" } }));
+    expect(check).toThrow("colors.primary");
+    writeFileSync(file, JSON.stringify(brand));
+    const generate = () => execFileSync(process.execPath, [resolve(import.meta.dirname, "../tool/eigen.mjs"), "assets", "generate"], { cwd: root, stdio: "pipe" });
+    // An existing game's hand-authored web page must fail before any files are written.
+    writeFileSync(resolve(root, "app/web/index.html"), "<title>Custom</title>");
+    expect(generate).toThrow("eigen:brand");
+    expect(existsSync(resolve(root, "app/flutter_launcher_icons.yaml"))).toBe(false);
+    writeFileSync(resolve(root, "app/assets/icon/icon.png"), "not an image");
+    expect(check).toThrow("Expected a PNG");
+  });
+
   it("uses ecosystem CLIs to bootstrap both halves", () => {
     const parent = temporaryParent();
     const root = resolve(parent, "chess");
@@ -232,8 +252,7 @@ describe("scaffoldGame", () => {
     expect(run).toHaveBeenCalledWith("flutter", ["pub", "add", "dev:eigen_codegen@^0.4.1", "dev:flutter_launcher_icons", "dev:flutter_native_splash"], expect.stringMatching(/\/app$/));
     // Configuring the icon tools is not enough: both write committed files,
     // so they have to actually run or the app ships Flutter's own blue logo.
-    expect(run).toHaveBeenCalledWith("dart", ["run", "flutter_launcher_icons"], expect.stringMatching(/\/app$/));
-    expect(run).toHaveBeenCalledWith("dart", ["run", "flutter_native_splash:create"], expect.stringMatching(/\/app$/));
+    expect(run).toHaveBeenCalledWith("node", [expect.stringMatching(/tool\/eigen.mjs$/), "assets", "generate"], expect.any(String));
     expect(run).toHaveBeenCalledWith("pnpm", ["install"], expect.stringMatching(/\/server$/));
     // Regenerated against the wrangler the install above resolved, not the one
     // the committed template was generated with, or else `wrangler dev`
@@ -268,25 +287,9 @@ describe("scaffoldGame", () => {
 
     expect(readFileSync(resolve(root, "app/fastlane/Appfile"), "utf8")).toContain('package_name("games.example.chess")');
 
-    const appPubspec = readFileSync(resolve(root, "app/pubspec.yaml"), "utf8");
-    expect(appPubspec).toContain("flutter_launcher_icons:");
-    expect(appPubspec).toContain("flutter_native_splash:");
-    // Same separation rule as the Gradle appends above, and here it is load
-    // bearing rather than cosmetic: these are top-level YAML keys, so a block
-    // that landed without its own line break would be read as part of whatever
-    // `flutter create` wrote last.
-    expect(appPubspec).toContain("sdk: flutter\n\nflutter_launcher_icons:");
-    expect(appPubspec.endsWith("  web: true\n")).toBe(true);
-    // `scaffoldGame` only creates `--platforms android,web`, so `ios`/`macos`
-    // keys would make `flutter_launcher_icons` error on a platform directory
-    // that doesn't exist.
-    expect(appPubspec).not.toContain("ios:");
-    expect(appPubspec).not.toContain("macos:");
-    // The shipped adaptive foreground is the reversed, light-on-dark mark, so
-    // the background behind it has to be ink; the previous "#FFFFFF" default
-    // would render it invisible.
-    expect(appPubspec).toContain('adaptive_icon_background: "#1B1E24"');
-    expect(appPubspec).toContain("image_dark: assets/icon/splash_dark.png");
+    expect(JSON.parse(readFileSync(resolve(root, "branding.json"), "utf8")).name).toBe("Chess");
+    expect(readFileSync(resolve(root, "app/lib/main.dart"), "utf8")).toContain("GameBrand.primary");
+    expect(readFileSync(resolve(root, "server/src/index.ts"), "utf8")).toContain("appName: brand.name");
 
     const rootManifest = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
     expect(rootManifest.scripts.contract).toContain("cd server && pnpm run contract");
@@ -879,8 +882,14 @@ describe("continuous integration", () => {
     // references no secrets at all.
     expect(checks).not.toContain("secrets.");
     expect(checks).toContain("npm install");
+    expect(existsSync(resolve(root, workflows[1]))).toBe(false);
+    expect(addContinuousIntegration({ directory: root, playRelease: true }).files).toEqual([workflows[1]]);
+    expect(readFileSync(resolve(root, workflows[0]), "utf8")).toBe(checks);
+    expect(() => addContinuousIntegration({ directory: root, playRelease: true })).toThrow(/refusing to overwrite/);
     const release = readFileSync(resolve(root, workflows[1]), "utf8");
     expect(release).toContain("uses: ./.github/workflows/checks.yml");
+    expect(release).toContain("branches: [main]");
+    expect(release).toContain("queue: max");
     expect(release).toContain("environment: play-store");
     expect(release).toMatch(/--build-number=\$\{\{ github\.run_number \}\}/);
   });
@@ -890,9 +899,10 @@ describe("continuous integration", () => {
     scaffoldGame({ directory: root, bootstrap: false, packageManager: "pnpm" });
     expect(existsSync(resolve(root, ".github"))).toBe(false);
 
+    expect(() => addContinuousIntegration({ directory: root, playRelease: true })).toThrow(/add workflows first/);
     const result = addContinuousIntegration({ directory: root });
 
-    expect(result.files).toEqual(workflows);
+    expect(result.files).toEqual([workflows[0]]);
     // Read back from the project rather than passed in: a project scaffolded
     // with pnpm must not silently gain npm workflows.
     expect(readFileSync(resolve(root, workflows[0]), "utf8")).toContain("pnpm install");

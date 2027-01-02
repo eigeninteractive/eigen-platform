@@ -13,7 +13,7 @@
  *   3. **Read-model reconciliation**: games D1 still believes are live but has
  *      stopped hearing from, repaired from the authoritative Durable Object.
  *
- * The windows and per-run batch caps are {@link LIFECYCLE_DEFAULTS}, each
+ * The windows and per-run batch caps are `LIFECYCLE_DEFAULTS`, each
  * overridable via the `lifecycle` block on `createEngine` ({@link LifecycleOptions}).
  * Everything is best-effort and single-attempt: each unit is isolated so
  * one failure never blocks the batch, and anything skipped is retried next run.
@@ -27,7 +27,7 @@ import { type EngineOps, purgeUser } from "./purge.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The knobs on the cron backstop, every one optional, so an implementor
- * overrides only what they mean to and inherits {@link LIFECYCLE_DEFAULTS} for
+ * overrides only what they mean to and inherits `LIFECYCLE_DEFAULTS` for
  * the rest. Surfaced as `lifecycle` on `createEngine`. Times are milliseconds. */
 export interface LifecycleOptions {
   /** A guest is a purge candidate once its account is at least this old… */
@@ -81,14 +81,19 @@ export const LIFECYCLE_DEFAULTS: Required<LifecycleOptions> = {
 export async function runScheduled(ops: EngineOps, options: LifecycleOptions = {}): Promise<void> {
   const opts: Required<LifecycleOptions> = { ...LIFECYCLE_DEFAULTS, ...definedOnly(options) };
   const now = Date.now();
-  // Isolate the two jobs: a failure in one must not skip the other.
+  // Finish the other maintenance passes before reporting a failed scheduled
+  // invocation. Keep database errors (which can include SQL parameters) out
+  // of the exception sent to the operator.
+  const failed: string[] = [];
+  const record = (task: string) => () => {
+    failed.push(task);
+  };
   const db = orm(ops.d1);
-  await db
-    .batch([db.delete(authRateLimit).where(lt(authRateLimit.lastRequest, now - 86400000)), db.delete(authVerification).where(lt(authVerification.expiresAt, new Date(now))), db.delete(authSession).where(lt(authSession.expiresAt, new Date(now)))])
-    .catch((error) => console.error("cron: authentication cleanup failed", error));
-  await purgeStaleGuests(ops, now, opts).catch((error) => console.error("cron: stale-guest purge failed", error));
-  await reapAbandonedGames(ops, now, opts).catch((error) => console.error("cron: abandoned-game reap failed", error));
-  await reconcileDivergedGames(ops, now, opts).catch((error) => console.error("cron: read-model reconciliation failed", error));
+  await db.batch([db.delete(authRateLimit).where(lt(authRateLimit.lastRequest, now - 86400000)), db.delete(authVerification).where(lt(authVerification.expiresAt, new Date(now))), db.delete(authSession).where(lt(authSession.expiresAt, new Date(now)))]).catch(record("authentication cleanup"));
+  await purgeStaleGuests(ops, now, opts).catch(record("stale-guest purge"));
+  await reapAbandonedGames(ops, now, opts).catch(record("abandoned-game reap"));
+  await reconcileDivergedGames(ops, now, opts).catch(record("read-model reconciliation"));
+  if (failed.length) throw new Error(`Scheduled maintenance failed: ${failed.join(", ")}`);
 }
 
 /** Drop `undefined` values so an override object never masks a default with a

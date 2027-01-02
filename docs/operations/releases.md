@@ -64,8 +64,10 @@ required version in the public package index before proceeding.
    `eigen_firebase` together. Each Dart tag starts its own pub.dev job.
 4. Publish `create-eigen-game` once the versions it installs are visible.
 5. A separate read-only job checks the compatibility table against pub.dev,
-   scaffolds a game from the exact public CLI version, checks the resolved
-   engine/API pair and game contract, and runs Flutter analysis.
+   scaffolds a game from the exact public CLI version and checks the installed
+   CLI, rules, server, testkit and hosted Dart dependencies. It also checks
+   branding, contract generation and Flutter analysis. The optional Firebase
+   adapter is checked in the registry separately.
 
 Registry propagation varies. The coordinator polls with backoff for up to
 15 minutes per package within the job timeout. It skips unchanged packages
@@ -91,6 +93,16 @@ when no older one satisfies the requested range.
   Keep tags intact. Never replace a published version or move a conflicting tag.
 - **Public install failed.** If registry metadata is still propagating, rerun
   verification. Fix a broken published package with a new release.
+
+## Before declaring 1.0
+
+Validate two independently maintained games through an upgrade. Complete
+the [deployment rehearsal](../../web/docs/ship-it/deploy-the-worker.md#pilot-and-recovery)
+and [storefront acceptance](https://github.com/eigeninteractive/eigen-platform/issues/87)
+on isolated resources. Check [upstream blockers](../blockers.md), agree on
+the supported [public surface](../../web/docs/reference/compatibility.md#scope-of-1x)
+and test a published scaffold without workspace overrides. Record evidence
+in the release PR.
 
 ## Required GitHub configuration
 

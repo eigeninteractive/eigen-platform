@@ -1,5 +1,5 @@
-import 'package:eigen_flutter/features/commerce/domain/platform_storefronts.dart';
-import 'package:eigen_flutter/features/commerce/domain/purchase_gateway.dart';
+import 'package:eigen_flutter/src/features/commerce/domain/platform_storefronts.dart';
+import 'package:eigen_flutter/src/features/commerce/domain/purchase_gateway.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 

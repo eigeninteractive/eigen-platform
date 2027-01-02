@@ -17,7 +17,7 @@ flutter/lib/
 ├── core/                    # Flutter config, ports, storage, game UI contracts
 ├── features/                # reusable Riverpod/client integration
 ├── shared/                  # reusable presentation/data glue
-└── testing/                 # Dart half of the twin-fixture runner
+└── testing/                 # twin fixtures and typed match previews
 shell/lib/
 ├── eigen_shell.dart         # runEigenShell(...)
 ├── src/app_runner.dart      # startup + MaterialApp.router
@@ -85,7 +85,9 @@ in step with the shell when players adjust their text size.
 
 1. `runEigenShell` validates the public [build configuration](../ship-it/configure.md#the-app),
    initializes Flutter, preserves the splash and installs the auth and HTTP
-   providers. Optional messaging and telemetry initialize here.
+   providers. Optional messaging and telemetry initialize here. With
+   [tutorial pages](../build-a-game/rendering.md#learn-to-play), a local flag
+   selects the ordinary initial location. Platform links take priority.
 2. `runApp` starts routing. The router and `AppStartup` share one session
    restoration. Sign-in buttons come from the build. A fresh Android install
    makes no authentication request until a player chooses a method.
@@ -260,6 +262,7 @@ The same code runs, with these differences a browser forces:
 A shell with indexed-stack branches, and full-screen routes above it:
 
 ```text
+/login /tutorial                                 : standalone, public
 /home /lobby /history /social /about /settings   : shell branches (drawer-switched)
 /game/:gameId   /join/:code   /profile            : full-screen, above the shell
 ```
@@ -283,10 +286,8 @@ anything Back should undo, `pushReplacement` for transient screens.
 - **`android:enableOnBackInvokedCallback="true"`** in `AndroidManifest.xml` opts
   into the Android 14+ predictive back API. Its absence silently disables
   predictive back for every user on 14+.
-- **The `onException` handler** redirects any unmatched or malformed route to
-  `/home`. Without it, an iOS Universal Link the OS hands to the app that matches
-  no declared route (a `/terms` URL, say) throws a `GoException` that surfaces as
-  a crash.
+- **The router error screen** handles unknown destinations. Keep public website
+  paths out of the native app's intent filters.
 - **`NotificationNavigation.navigateFromNotification`** pushes for overlay
   prefixes (`/game/`, `/join/`) and `go`es for shell branches, mirroring the
   route structure, so Back after a notification tap returns where the user was.
@@ -366,8 +367,8 @@ An upgrade keeps the player ID. Switching to an existing account requires
 **Haptics** are infra-owned: a game never imports `flutter/services.dart` or
 picks a feedback style. Three moments fire from the game screen: `lightImpact` on
 a submitted action (optimistically, before the request), `heavyImpact` on a win
-outcome, and `selectionClick` via the `onInvalidAction` callback the game calls
-when `isValidAction` rejects a tap. Centralising the choice is what makes
+outcome, and `selectionClick` when `onAction` rejects a known illegal move.
+Use `onInvalidAction` for gestures that never reach submission. Centralising the choice is what makes
 intensity a single future setting rather than a scattered one.
 
 **In-app updates (Android)** run on resume via Play Core. If an _immediate_

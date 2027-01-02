@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { deriveRng } from "@eigeninteractive/kernel";
 import type { ApplyActionArgs, ApplyLifecycleArgs, ComputeObservationArgs, GameRules, InitialStateArgs, JsonObject, OutcomeEntry } from "@eigeninteractive/rules";
 import { describe, expect, it } from "vitest";
-import { evaluateTwinCase, parseTwinFixtureFile, rngFixtureCase, type TwinFixtureCase, writeTwinFixture } from "../src/twin-fixtures.js";
+import { evaluateTwinCase, parseTwinFixtureFile, rngFixtureCase, type TwinFixtureCase, transcriptFixtureCase, writeTwinFixture } from "../src/twin-fixtures.js";
 
 /** A permissive Standard Schema: these tests are about the runner, not about
  * any validation library. One exception below carries a real predicate, so a
@@ -71,6 +71,13 @@ const load = (kase: JsonObject): TwinFixtureCase => {
 const evaluate = (kase: JsonObject): string[] => evaluateTwinCase(rules, load(kase), 1);
 
 describe("fixture validation", () => {
+  it("checks the acting seat's visible pending list even when omitted", () => {
+    const masked = { ...rules, computeObservation: ({ state }: ComputeObservationArgs) => ({ data: state, pendingPlayers: [0] }) };
+    const move = { kind: "action", name: "hidden", config: { target: 3 }, state: { count: 0, roll: 1 }, pending: [0, 1], playerIndex: 0, action: { amount: 1 }, expected: { valid: true } };
+    expect(evaluateTwinCase(masked, load(move), 1)).toEqual([expect.stringContaining("visiblePending mismatch")]);
+    expect(evaluateTwinCase(masked, load({ ...move, visiblePending: [0] }), 1)).toEqual([]);
+  });
+
   it("names every kind it accepts", () => {
     expect(() => load({ kind: "transcripts", name: "typo" })).toThrow(/expected one of action \| playerLimits \| timingOptions \| ratingPool \| botSeatable \| initialState \| lifecycle \| transcript \| rng/);
   });
@@ -209,6 +216,21 @@ describe("transcript cases", () => {
   });
 
   const add = (playerIndex: number, amount: number) => ({ kind: "game", playerIndex, data: { amount } });
+
+  it("can record every seat with bots and replay the concrete human move", () => {
+    const recorded = transcriptFixtureCase(
+      { ...rules, botActions: { count: () => ({ amount: 1 }) } },
+      {
+        name: "autoplay",
+        config: { target: 2 },
+        playerCount: 2,
+        seed: "deal",
+        transitions: [0, 1].map((playerIndex) => ({ kind: "bot", username: "count", playerIndex })),
+      },
+    );
+    expect(recorded.transitions).toEqual([add(0, 1), add(1, 1)]);
+    expect(evaluateTwinCase(rules, recorded, 1)).toEqual([]);
+  });
 
   it("replays a match to its finish through the real kernel", () => {
     const failures = evaluate(

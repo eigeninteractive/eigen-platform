@@ -39,6 +39,7 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 				"yourMove": null
 			},
 			"pending": [0, 1],
+			"visiblePending": [0],
 			"playerIndex": 0,
 			"action": { "move": "rock" },
 			"expected": {
@@ -69,22 +70,34 @@ A fixture file is a list of cases, keyed to one `schemaVersion`:
 `lifecycle`, `transcript`, or `rng`. The two runners read the same file and
 check different things:
 
-| Field                                    | TypeScript runner           | Dart runner                                       |
-| ---------------------------------------- | --------------------------- | ------------------------------------------------- |
-| `state`                                  | input to `applyAction`      | n/a                                               |
-| **`obs`**                                | ignored                     | input to `isValidAction` / `previewAction`        |
-| `action`                                 | parsed by `schemas.action`  | parsed and serialized by the generated rules base |
-| `expected.valid`                         | `applyAction` throws or not | `isValidAction`                                   |
-| `expected.state` / `pending` / `outcome` | the returned envelope       | Dart local envelope when implemented              |
-| `expected.observation`                   | `computeObservation` output | `previewAction` output, **when non-null**         |
+| Field                                    | TypeScript runner              | Dart runner                                            |
+| ---------------------------------------- | ------------------------------ | ------------------------------------------------------ |
+| `state`                                  | input to `applyAction`         | n/a                                                    |
+| **`obs`**                                | ignored                        | input to `isValidAction` / `previewAction`             |
+| `action`                                 | parsed by `schemas.action`     | parsed and serialized by the generated rules base      |
+| `expected.valid`                         | `applyAction` accepts the move | Local rules and, by default, `isValidAction`           |
+| `expected.clientValid`                   | Optional                       | Set to true for a rejection only full state can reveal |
+| `expected.state` / `pending` / `outcome` | the returned envelope          | Dart local envelope when implemented                   |
+| `expected.observation`                   | `computeObservation` output    | `previewAction` output, **when non-null**              |
+
+For a hidden blocker, give the fixture the complete `state`, the acting seat’s
+`obs`, and `"expected": { "valid": false, "clientValid": true }`. The board
+must allow the attempt. Only the server and offline rules can see the blocker.
+A client that blocks a legal action always fails the fixture.
 
 A `timingOptions` case takes `config` and an `expected` array of Worker
 timing bands in order. Both runners compare modes and bounds. Flutter labels
 and preset buttons can vary independently.
 
-### `obs` is the field hidden-information games need
+### The acting player’s view
 
-It defaults to `state`, which is correct only for a perfect-information game
+Keep the full `pending` list for the server and offline rules. When a game
+hides who still owes a move, set `visiblePending` to the seats the actor can
+see, including `[]` if none. It defaults to `pending`. TypeScript checks this
+list against the pre-move projection. Dart uses it for both `isValidAction`
+and `previewAction`.
+
+`obs` defaults to `state`, which is correct only for a perfect-information game
 where the two coincide. **A game with fog must set it explicitly**, or else
 the Dart runner hands your codec a payload `computeObservation` would never
 produce, and the failure looks like a codec bug rather than a missing field.
@@ -238,7 +251,10 @@ writeTwinFixture("src/module/fixtures/v1/hidden.json", [match]);
 ```
 
 The authoring helper calls the TypeScript bot with a seeded random stream
-and records its move. Both runners replay the concrete moves and compare
+and records its move. It can choose for any seat, including seat zero, so
+you can record a whole deal with bots. Seat zero still replays as the human.
+The fixture checks the effect of the moves. Test the native bot separately
+if its choice must match the server. Both runners replay the concrete moves and compare
 state, required and optional responders, each seat's view and the replay
 view from the opening onward. Review the recorded JSON before committing it.
 Use synthetic data because these fixtures include private state.
@@ -303,7 +319,7 @@ twinFixtureTests(
 **Dart**, rides `flutter test`:
 
 ```dart
-import 'package:eigen_flutter/testing/twin_fixtures.dart';
+import 'package:eigen_flutter/testing.dart';
 
 void main() {
   const module = RpsModule();

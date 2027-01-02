@@ -162,7 +162,7 @@ function timingMatches(option: TimingOption, selection: TimingSelection): boolea
 /** Validate the transport-level timing tuple against this game version's
  * config-dependent policy. */
 function assertTimingAllowed(rules: GameRules, config: JsonObject, selection: TimingSelection): void {
-  const options = rules.timingOptions({ config });
+  const options = rules.timingOptions ? rules.timingOptions({ config }) : [{ mode: "untimed" } as const];
   if (options.length === 0 || options.some((option) => !validTimingOption(option))) {
     throw new HttpError(500, `game bug: timingOptions returned ${JSON.stringify(options)}`);
   }
@@ -276,7 +276,7 @@ function assertBotConfigured(ctx: RouteContext, game: BotSeatingGame, bot: BotRo
   const rules = rulesFor(ctx, game.schemaVersion);
   const parsed = parseClientPayload(rules.schemas.config, game.config, "config");
   if (!parsed.ok) throw new HttpError(500, "stored config failed its schema");
-  if (!rules.botSeatable({ gameConfig: parsed.value as JsonObject, botConfig: bot.config })) {
+  if (rules.botSeatable && !rules.botSeatable({ gameConfig: parsed.value as JsonObject, botConfig: bot.config })) {
     throw new HttpError(400, "Bot does not support this game configuration");
   }
 }
@@ -459,7 +459,7 @@ async function createOnlineGame(ctx: RouteContext, env: unknown, auth: Authed, b
   const { minPlayers, maxPlayers } = resolveSeats(rules, config, body);
   assertTimingAllowed(rules, config, body);
   const settings = { config, minPlayers, maxPlayers, turnSeconds, budgetSeconds, incrementSeconds };
-  const ratingPool = rules.ratingPool({ access, ...settings });
+  const ratingPool = rules.ratingPool?.({ access, ...settings }) ?? null;
   const rated = resolveRated(ratingPool, auth.claims, body.rated);
   const fingerprint = await creationFingerprint({
     ...settings,
@@ -642,7 +642,7 @@ export function registerGameRoutes(app: EngineApp, ctx: RouteContext): void {
         // WOULD have belonged to, but `rated` is false unconditionally: a game
         // whose moves were decided on the player's own device can never move a
         // rating, and that is the whole anti-cheat story for local play.
-        const pool = rules.ratingPool({ access: "private", ...timing, minPlayers, maxPlayers, config });
+        const pool = rules.ratingPool?.({ access: "private", ...timing, minPlayers, maxPlayers, config }) ?? null;
         const rated = false;
 
         const bots = await readBots(ctx.d1(c.env), body.botIds);

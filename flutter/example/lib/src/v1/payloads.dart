@@ -651,6 +651,9 @@ abstract class RpsV1RulesBase
       RpsV1Config.fromJson(json);
 
   @override
+  Map<String, dynamic> serializeConfig(RpsV1Config config) => config.toJson();
+
+  @override
   RpsV1Observation parseObservation(Map<String, dynamic> json) =>
       RpsV1Observation.fromJson(json);
 

@@ -50,9 +50,6 @@ export const rulesV1: GameRules<State, Observation, Action, Config> = {
 
   // Two seats because applyAction passes the turn with 1 - playerIndex.
   playerLimits: () => ({ minPlayers: 2, maxPlayers: 2 }),
-  timingOptions: () => [{ mode: "untimed" }],
-  ratingPool: () => null,
-  botSeatable: () => true,
 
   // The in-engine bot brain, keyed by the bot registry's `username`. The Dart
   // twin in `app/lib/game/v1/local_rules.dart` ships a brain under the same

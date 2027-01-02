@@ -64,7 +64,10 @@
           0,
           0
         ]
-      }
+      },
+      "visiblePending": [
+        0
+      ]
     },
     {
       "action": {
@@ -325,7 +328,8 @@
           0,
           0
         ]
-      }
+      },
+      "visiblePending": []
     },
     {
       "config": {

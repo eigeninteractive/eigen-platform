@@ -1,3 +1,4 @@
+import { deliverCommerce } from "./deliver-commerce.js";
 /**
  * The Razorpay adapter against a scripted API.
  *
@@ -48,16 +49,16 @@ afterEach(() => vi.unstubAllGlobals());
 describe("razorpay subscriptions", () => {
   it.each([
     ["active", "active"],
-    ["authenticated", "active"],
+    ["authenticated", "pending"],
     // Razorpay's `pending` is a failed auto-charge being retried, which is the
     // engine's grace, not its pending. Getting this backwards would cut off a
     // paying player mid-retry.
     ["pending", "grace"],
     ["created", "pending"],
-    ["halted", "expired"],
+    ["halted", "suspended"],
     ["completed", "expired"],
     ["expired", "expired"],
-    ["paused", "expired"],
+    ["paused", "suspended"],
     ["cancelled", "revoked"],
   ])("maps %s onto %s", async (status, expected) => {
     scriptFetch({ "/v1/subscriptions/sub_rz": subscription(status) });
@@ -112,7 +113,7 @@ describe("razorpay payments", () => {
 
   it.each([
     ["refunded", "revoked"],
-    ["failed", "revoked"],
+    ["failed", "expired"],
     ["authorized", "pending"],
   ])("maps a %s payment onto %s", async (status, expected) => {
     scriptFetch({ "/v1/payments/pay_1": payment({ status }) });
@@ -123,7 +124,7 @@ describe("razorpay payments", () => {
 
 describe("razorpay webhooks", () => {
   const event = JSON.stringify({ event: "subscription.charged", payload: { subscription: { entity: { id: "sub_rz", notes: { eigenAccountId: "alice" } } } } });
-  const deliver = async (body: string, eventId = "evt_1", signature?: string) => await provider.verifyWebhook?.(null, new Request("https://x/hook", { method: "POST", headers: { "x-razorpay-signature": signature ?? (await sign(body)), "x-razorpay-event-id": eventId }, body }));
+  const deliver = async (body: string, eventId = "evt_1", signature?: string) => await deliverCommerce(provider, new Request("https://x/hook", { method: "POST", headers: { "x-razorpay-signature": signature ?? (await sign(body)), "x-razorpay-event-id": eventId }, body }));
 
   it("takes the account from the subscription it re-read, not from the event body", async () => {
     scriptFetch({ "/v1/subscriptions/sub_rz": subscription("active", { eigenAccountId: "bob" }) });
@@ -237,4 +238,23 @@ describe("razorpay checkout", () => {
   it("has no management portal, because Razorpay has none", () => {
     expect(provider.management).toBeUndefined();
   });
+});
+
+it("follows an open dispute until lost and checks full versus partial refunds", async () => {
+  scriptFetch({ "/v1/disputes": { items: [{ id: "disp" }] }, "/v1/disputes/disp": { status: "open", payment_id: "pay_1" } });
+  const page = await provider.recovery?.disputes(null, { from: 1000, until: 2000 });
+  const job = page?.notifications[0];
+  if (!job) throw new Error("expected dispute");
+  expect(await provider.resolveNotification?.(null, job)).toBe("pending");
+  scriptFetch({ "/v1/disputes/disp": { status: "lost", payment_id: "pay_1" } });
+  expect(await provider.resolveNotification?.(null, job)).toEqual({ reversal: "pay_1" });
+  for (const status of ["refunded", "captured"]) {
+    scriptFetch({ "/v1/refunds/r": { status: "processed", payment_id: "pay_1" }, "/v1/payments/pay_1": payment({ status }) });
+    expect(await provider.resolveNotification?.(null, { providerEventId: "refund:r", kind: "refund", reference: "r" })).toEqual(status === "refunded" ? { reversal: "pay_1" } : null);
+  }
+});
+
+it("finds a paid link even if the payment has no copied notes", async () => {
+  scriptFetch({ "/v1/payment_links/link": { status: "paid", notes: payment().notes, payments: [{ payment_id: "pay_1", status: "captured" }] }, "/v1/payments/pay_1": payment({ notes: [] }) });
+  expect(await provider.resolveNotification?.(null, { providerEventId: "checkout:link", kind: "payment_link", reference: "link" })).toMatchObject({ accountId: "alice", transaction: { state: "active", providerTransactionId: "pay_1" } });
 });

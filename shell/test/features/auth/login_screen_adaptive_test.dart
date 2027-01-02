@@ -1,6 +1,6 @@
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/features/auth/providers/auth_controller.dart';
-import 'package:eigen_shell/features/auth/presentation/screens/login_screen.dart';
+import 'package:eigen_shell/src/features/auth/providers/auth_controller.dart';
+import 'package:eigen_shell/src/features/auth/presentation/screens/login_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +30,10 @@ void main() {
     expect(find.byType(PlayAsGuestButton), findsOneWidget);
     expect(find.byType(GoogleSignInButton), findsNothing);
     expect(find.text('Continue with email'), findsNothing);
+    expect(find.text('Privacy Policy'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Play as guest'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
   });
 
   testWidgets(

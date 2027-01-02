@@ -1,4 +1,4 @@
-import 'package:eigen_shell/core/navigation/game_navigation.dart';
+import 'package:eigen_shell/src/core/navigation/game_navigation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

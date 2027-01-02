@@ -20,7 +20,7 @@ The CLI asks for missing choices. Firebase is opt-in and has no prompt.
 | The Android organization, which prefixes the permanent `applicationId` | `--org <reverse-domain>`        |
 | Optional Firebase messaging and telemetry                              | `--firebase-project <id>`       |
 | Initialise a repository and commit the scaffold                        | `--git`, `--no-git`             |
-| Emit the GitHub Actions workflows                                      | `--workflows`, `--no-workflows` |
+| Add GitHub pull request checks                                         | `--workflows`, `--no-workflows` |
 | Which package manager the generated scripts use                        | `--package-manager npm\|pnpm`   |
 
 Run `npm run dev` or `pnpm run dev` in the generated game. The CLI infers

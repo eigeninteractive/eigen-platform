@@ -1,15 +1,7 @@
 /**
  * The game's Durable Object: its serialized session AND its permanent
  * database. One DO per gameId, addressed by
- * `idFromName(gameId)`. Implementors subclass {@link BaseGameDO}, the
- * platform-idiomatic shape (cf. `agents`' `Agent`, partyserver's `Server`):
- *
- * ```ts
- * export class GameDO extends BaseGameDO<Env> {
- *   protected readonly gameModule = myGame;
- *   protected d1(env: Env) { return env.MY_D1; }
- * }
- * ```
+ * `idFromName(gameId)`. The engine supplies bindings at construction.
  *
  * Concurrency model: the input gate serializes commands PROVIDED no
  * non-storage await sits between reading and writing storage. `handle()` is
@@ -97,40 +89,17 @@ interface SocketAttachment {
 // hand-written `GameStub` surface, which the generic-erased RouteContext
 // needs in place of `DurableObjectStub<this>`. This clause makes the compiler
 // reject any signature here that diverges from what the callers expect.
-/**
- * Durable Object base class that owns one authoritative game session.
- *
- * A game Worker subclasses this once to supply its {@link gameModule} and D1
- * binding. Do not override command, socket, alarm, or persistence behavior:
- * the base class owns the serialized game loop and applies engine migrations
- * on activation.
- *
- * @example
- * ```ts
- * export class GameDO extends BaseGameDO<Env> {
- *   protected readonly gameModule = gameModule;
- *   protected d1(env: Env) {
- *     return env.GAME_DB;
- *   }
- * }
- * ```
- */
-export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements GameStub {
-  /** The implementor's game: the `versions` map the engine dispatches on. */
-  protected abstract readonly gameModule: GameModule;
-  /** The EngineConfig seam: the engine never assumes binding names, so the
-   * subclass picks the D1 database off its own Env. */
-  protected abstract d1(env: TEnv): D1Database;
-  /** Optional Firebase push delivery. Tests override this with the explicit
-   * fake exported by `@eigeninteractive/server/testing`. */
-  protected firebaseAdmin(env: TEnv): FirebaseAdminEffects {
-    return firebaseAdminFromEnv(env);
-  }
-
+export class BaseGameDO<TEnv> extends DurableObject<TEnv> implements GameStub {
   readonly #db: DrizzleSqliteDODatabase;
+  readonly #gameModule: GameModule;
+  readonly #d1: D1Database;
+  readonly #firebaseAdmin: (env: TEnv) => FirebaseAdminEffects;
 
-  constructor(ctx: DurableObjectState, env: TEnv) {
+  constructor(ctx: DurableObjectState, env: TEnv, gameModule: GameModule, d1: D1Database, firebaseAdmin: (env: TEnv) => FirebaseAdminEffects = firebaseAdminFromEnv) {
     super(ctx, env);
+    this.#gameModule = gameModule;
+    this.#d1 = d1;
+    this.#firebaseAdmin = firebaseAdmin;
     this.#db = drizzle(ctx.storage);
     // Schema is engine-owned and self-applying: every activation (including
     // a finished game woken years later) migrates itself before any event.
@@ -246,7 +215,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       const gameId = cmd.gameId;
       const state = this.#latestTransition();
       if (state !== null) {
-        this.#mirrorD1(`local import summary for game ${gameId}`, () => updateSummary(this.d1(this.env), { gameId, pendingPlayers: state.pending, turnDeadline: state.deadline, seq: settled.seq, now: settled.activityAt }));
+        this.#mirrorD1(`local import summary for game ${gameId}`, () => updateSummary(this.#d1, { gameId, pendingPlayers: state.pending, turnDeadline: state.deadline, seq: settled.seq, now: settled.activityAt }));
       }
     }
     // Read the settled session even when the batch committed nothing. Every
@@ -356,7 +325,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     // Object stays alive while a promise is pending, so an unawaited (but
     // .catch-guarded) promise runs to completion on its own; waitUntil is a
     // stateless-Worker idiom that's redundant here.
-    this.#mirrorD1(`roster mirror for game ${gameId}`, () => mirrorRoster(this.d1(this.env), { gameId, status, seats: nextRoster, seq, now }));
+    this.#mirrorD1(`roster mirror for game ${gameId}`, () => mirrorRoster(this.#d1, { gameId, status, seats: nextRoster, seq, now }));
     // A join that just filled the lobby: nudge the away creator to start. Skip
     // when the actor is the creator (they filled it themselves via add-bot, so
     // they are already here). Best-effort, like the mirror above.
@@ -435,7 +404,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       }
     }
     const seq = session.seq;
-    this.#mirrorD1(`aborted mirror for game ${gameId}`, () => mirrorRoster(this.d1(this.env), { gameId, status: "aborted", seats: [], seq, now: Date.now() }));
+    this.#mirrorD1(`aborted mirror for game ${gameId}`, () => mirrorRoster(this.#d1, { gameId, status: "aborted", seats: [], seq, now: Date.now() }));
   }
 
   async #commitCommand(cmd: Extract<Command, { kind: "start" | "action" | "lifecycle" }>, mode: CommitMode = "live"): Promise<CommandResult> {
@@ -609,7 +578,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       // this row once at the end, rather than once per transition for a value
       // only the settled game is read for.
       this.#mirrorD1(`summary upsert for game ${gameId}`, () =>
-        updateSummary(this.d1(this.env), {
+        updateSummary(this.#d1, {
           gameId,
           pendingPlayers: next.pending,
           turnDeadline: next.deadline,
@@ -675,7 +644,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    * state: the same fog a human at the seat gets. */
   async #botTurn(meta: MetaRow, plan: CommitPlan, next: StateRow, seat: number, botId: string): Promise<void> {
     try {
-      const bot = await readBot(this.d1(this.env), botId);
+      const bot = await readBot(this.#d1, botId);
       if (bot === undefined) {
         console.error(`bot turn skipped: bot ${botId} not in registry (game ${meta.gameId} seat ${seat})`);
         return;
@@ -783,8 +752,8 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   /** FCM turn/finish pushes: a "your turn" push to each newly-waiting
    * human, and a "game over" push to every human when the game ends. */
   async #pushNotifications(meta: MetaRow, _roster: Seat[], plan: CommitPlan): Promise<void> {
-    const admin = this.firebaseAdmin(this.env);
-    const d1 = this.d1(this.env);
+    const admin = this.#firebaseAdmin(this.env);
+    const d1 = this.#d1;
     for (const effect of plan.effects) {
       if (effect.kind === "notifyTurn") {
         await admin.notifyUser(d1, effect.userId, turnPush(meta.gameId));
@@ -798,7 +767,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
    * fills the lobby. Fire-and-forget like the D1 mirror; the DO stays alive
    * for the pending promise. */
   #pushReady(creatorId: string, gameId: string): void {
-    void this.firebaseAdmin(this.env).notifyUser(this.d1(this.env), creatorId, readyPush(gameId));
+    void this.#firebaseAdmin(this.env).notifyUser(this.#d1, creatorId, readyPush(gameId));
   }
 
   /** The engine bot-signing master secret, read from env by the documented
@@ -818,7 +787,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
       // D1 can commit just before this object restarts. Once D1 records
       // finishId, only the object knows that compaction is still pending.
       await this.#reconcileAlarm();
-      const deltas = await applyFinish(this.d1(this.env), {
+      const deltas = await applyFinish(this.#d1, {
         gameId: meta.gameId,
         finishId,
         outcomes,
@@ -932,7 +901,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     const roster = this.#roster();
     const latest = this.#latestTransition();
     const now = meta.activityAt;
-    const d1 = this.d1(this.env);
+    const d1 = this.#d1;
     // Only the finish transaction may mark the projection finished. Its
     // durable outbox survives a failed attempt and remains eligible for cron.
     if (meta.status === "finished" && this.#db.select().from(t.outbox).get()) {
@@ -1257,7 +1226,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
     let found = true;
     await this.ctx.blockConcurrencyWhile(async () => {
       if (this.#loadMeta() !== undefined) return;
-      const row = await readGameRow(this.d1(this.env), gameId);
+      const row = await readGameRow(this.#d1, gameId);
       if (row === undefined) {
         found = false;
         return;
@@ -1296,7 +1265,7 @@ export abstract class BaseGameDO<TEnv> extends DurableObject<TEnv> implements Ga
   }
 
   #rules(meta: MetaRow): GameRules {
-    const rules = this.gameModule.versions[meta.schemaVersion];
+    const rules = this.#gameModule.versions[meta.schemaVersion];
     if (rules === undefined) {
       throw new GameBugError(`No rules unit for schemaVersion ${meta.schemaVersion}`);
     }

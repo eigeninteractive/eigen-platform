@@ -1,5 +1,5 @@
 import 'package:eigen_api/eigen_api.dart';
-import 'package:eigen_flutter/features/game/providers/game_providers.dart';
+import 'package:eigen_flutter/src/features/game/providers/game_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

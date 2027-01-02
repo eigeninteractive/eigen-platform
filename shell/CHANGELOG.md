@@ -1,6 +1,19 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Added
+- Show optional tutorials on first launch and from Home and About. Use game artwork across the shell and link to game support from Settings.
+
+### Changed
+- BREAKING: Requires the new client replica baseline and the matching Eigen Flutter theme. Use a fresh development profile.
+- Use the latest version’s typed setup form for both multiplayer and solo games.
+
+### Fixed
+- Continue startup if an optional adapter fails. Label bot seats correctly in multiplayer solo games.
+- Confirm guest sign-out, use Material color pairs for clocks and results, and emphasize the primary action on sign-in and Home.
+- Allow solo setup when bots require a different variant and keep creation settings fixed while submitting.
+
 ## [0.12.1] - 2027-01-01
 ### Fixed
 - Keep Home actions and game cards reachable on short screens and with larger text. Show solo play by name and use the app title. Disable online-only starts while offline.
@@ -152,6 +165,7 @@ the lower package reusable beneath an application-owned root.
 - Own account orchestration, profiles, friends, ratings, product persistence,
 app startup, navigation, and all first-party screens and platform plugins.
 
+[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.12.1...HEAD
 [0.12.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.12.0...eigen_shell-v0.12.1
 [0.12.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.5...eigen_shell-v0.12.0
 [0.11.5]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_shell-v0.11.4...eigen_shell-v0.11.5

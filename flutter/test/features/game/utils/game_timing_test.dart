@@ -1,6 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:eigen_api/eigen_api.dart';
-import 'package:eigen_flutter/features/game/utils/game_timing.dart';
+import 'package:eigen_flutter/src/features/game/utils/game_timing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

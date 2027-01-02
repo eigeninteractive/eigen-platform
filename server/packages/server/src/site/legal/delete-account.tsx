@@ -34,12 +34,11 @@ export function DeleteAccount({ appName, operator }: LegalProps) {
         </li>
         <li>Confirm in the dialog that appears.</li>
       </ol>
-      <p>Deletion happens immediately and cannot be undone. You will be signed out on every device once it completes.</p>
+      <p>Deletion cannot be undone. You will be signed out on every device once it completes.</p>
 
       <h2>If you no longer have the app</h2>
       <p>
-        If you have already uninstalled {appName} and cannot sign in, email <a href={mailto}>{operator.contactEmail}</a> from the address associated with your account, or tell us the display name you used, and we will delete the account for you. We may need to confirm ownership before acting on the request, and we will
-        action it as soon as we have.
+        If you have already uninstalled {appName} and cannot sign in, email <a href={mailto}>{operator.contactEmail}</a>. We need to verify that the account belongs to you before we can delete it. Never send passwords or sign-in codes.
       </p>
 
       <h2>What is deleted</h2>
@@ -52,13 +51,10 @@ export function DeleteAccount({ appName, operator }: LegalProps) {
       </ul>
 
       <h2>What is retained</h2>
-      <p>
-        Records of completed games are retained in a form that no longer identifies you: your seat shows as a deleted user. Those games are also part of your opponents' history and ratings, so they cannot be removed without altering another player's record. We may also retain limited information where the law requires
-        it, or to resolve disputes and prevent abuse.
-      </p>
+      <p>Other players keep their game history and ratings. If you made purchases, we retain transaction records without the link to your account to prevent duplicate claims and resolve disputes. Manage any subscriptions with your payment provider.</p>
 
       <h2>Games in progress</h2>
-      <p>Deleting your account ends any game you are currently playing. Your opponents are notified that the game will not continue.</p>
+      <p>You lose access to games in progress and may forfeit your seat. Other players may continue playing.</p>
 
       <h2>Questions</h2>
       <p>

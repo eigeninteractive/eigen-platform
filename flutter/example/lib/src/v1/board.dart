@@ -12,16 +12,10 @@ import 'models.dart';
 
 /// The board: score, the previous round's reveal, and three buttons.
 class RpsBoard extends StatefulWidget {
-  const RpsBoard({super.key, required this.context, required this.rules});
+  const RpsBoard({super.key, required this.context});
 
   /// Everything infra hands a game for this frame.
   final RpsV1Context context;
-
-  /// The rules unit that built this widget, so legality is asked of the one
-  /// place a shared fixture can hold to account rather than re-decided here.
-  /// Taking it as a parameter (instead of importing `rules.dart`) is also what
-  /// keeps rendering and rules from importing each other.
-  final GameRules<RpsV1Observation, RpsV1Action, RpsV1Config> rules;
 
   @override
   State<RpsBoard> createState() => _RpsBoardState();
@@ -50,29 +44,7 @@ class _RpsBoardState extends State<RpsBoard> {
 
   Future<void> _throw(RpsV1Move move) async {
     final ctx = widget.context;
-    final seat = ctx.mySeat.indexOrNull;
-    final obs = ctx.frame.observation;
-    final config = ctx.config;
     final action = RpsV1Action(move: move);
-
-    // Ask the rules unit, not this widget. The same check runs server-side in
-    // the TS `applyAction`, and keeping the client's copy in the rules unit is
-    // what lets a fixture prove the two agree.
-    final legal =
-        seat != null &&
-        ctx.canAct &&
-        widget.rules.isValidAction(
-          obs: obs,
-          pending: ctx.frame.pendingPlayers,
-          data: action,
-          playerIndex: seat,
-          config: config,
-        );
-    if (!legal) {
-      ctx.onInvalidAction();
-      return;
-    }
-
     setState(() => _submitting = move);
     final result = await ctx.onAction(action);
     if (!mounted) return;
@@ -113,14 +85,8 @@ class _RpsBoardState extends State<RpsBoard> {
             ),
             const SizedBox(height: 16),
             _MoveButtons(
-              // Disabled for every reason a throw would be rejected, so an
-              // illegal tap is normally impossible and `onInvalidAction` is the
-              // backstop rather than the mechanism.
-              enabled:
-                  seat != null &&
-                  ctx.canAct &&
-                  _submitting == null &&
-                  !obs.committedBy(seat),
+              enabled: (move) =>
+                  _submitting == null && ctx.canSubmit(RpsV1Action(move: move)),
               chosen: _submitting ?? obs.yourMove,
               onThrow: _throw,
             ),
@@ -308,7 +274,7 @@ class _MoveButtons extends StatelessWidget {
     required this.onThrow,
   });
 
-  final bool enabled;
+  final bool Function(RpsV1Move) enabled;
   final RpsV1Move? chosen;
   final ValueChanged<RpsV1Move> onThrow;
 
@@ -321,7 +287,7 @@ class _MoveButtons extends StatelessWidget {
           _MoveButton(
             move: move,
             selected: move == chosen,
-            onPressed: enabled ? () => onThrow(move) : null,
+            onPressed: enabled(move) ? () => onThrow(move) : null,
           ),
       ],
     );

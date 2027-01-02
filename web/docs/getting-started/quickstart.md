@@ -52,7 +52,9 @@ An existing account needs a separate switch confirmation.
 Restarting restores a valid session. If sign-in is unavailable, check the
 Worker terminal and retry the connection. The default launcher uses
 `localhost:7357` for Chrome, `localhost:8787` for the Worker and
-`127.0.0.1:8788` for the inbox. Keep those ports free.
+`127.0.0.1:8788` for the inbox. To change the Worker port, set
+`BETTER_AUTH_URL` in `server/.dev.vars` to `http://localhost:<port>`.
+Use the same URL in `app/app-config.json` if testing a release web build.
 
 ## The development loop
 

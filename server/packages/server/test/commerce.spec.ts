@@ -1,17 +1,27 @@
 /** Commerce contract tests through the deployed Worker shape. */
 
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { ErasedAccountError, recordProviderAccount } from "../src/commerce/ledger.js";
 import type { CommerceProvider, CreateCheckoutInput } from "../src/commerce/types.js";
 import { orm } from "../src/d1/orm.js";
 import { bots, commerceEvents, commerceProviderAccounts, commerceTransactions, commerceUsage, entitlementGrants, gameContent } from "../src/d1/schema.js";
-import { createEngine } from "../src/engine.js";
+import { createWorker } from "../src/engine.js";
 import { testBearer as bearer, fakeCommerceProvider, testMutationHeaders as mutationHeaders, testFirebaseAdmin, testVerifier } from "../src/testing.js";
-import { commerceProvider, contentForCreateArguments, productLookups, testGame } from "./worker.js";
+import worker, { commerceProvider, contentForCreateArguments, productLookups, testGame } from "./worker.js";
 
 const db = orm(env.DB);
 const uid = (tag: string) => `${tag}-${crypto.randomUUID()}`;
+
+async function webhookRequest(init: { method: string; headers: Record<string, string>; body: string }) {
+  const ctx = createExecutionContext();
+  if (!worker.fetch) throw new Error("missing handler");
+  const response = await worker.fetch(new Request("https://x/api/commerce/fake/webhook", init), env, ctx);
+  await waitOnExecutionContext(ctx);
+  return response;
+}
 
 async function api(userId: string, method: string, path: string, body?: unknown, anonymous = false): Promise<Response> {
   return await exports.default.fetch(`https://x/api/engine${path}`, {
@@ -50,23 +60,25 @@ function checkoutHarness(createCheckout: NonNullable<CommerceProvider<unknown>["
   const store = "checkout_test";
   const fake = fakeCommerceProvider([{ providerReference: "supporter_once", displayPrice: "$4.99" }], () => now, store);
   const other = fakeCommerceProvider([{ providerReference: "supporter_once", displayPrice: "$4.99" }], () => now, "checkout_other");
-  const engine = createEngine({
-    gameModule: testGame,
-    appName: "Checkout Test",
-    d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
-    gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
-    clientOrigins: () => clientOrigins,
-    testing: { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
-    commerce: {
-      now: () => now,
-      catalog: {
-        free: {},
-        entitlements: [{ key: "supporter" }],
-        offers: [{ key: "supporter", name: "Supporter", description: "", kind: "oneTime", entitlements: ["supporter"], providerReferences: { [store]: "supporter_once", [other.key]: "supporter_once" } }],
+  const engine = createWorker(
+    {
+      gameModule: testGame,
+      appName: "Checkout Test",
+      d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
+      gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
+      clientOrigins: () => clientOrigins,
+      commerce: {
+        now: () => now,
+        catalog: {
+          free: {},
+          entitlements: [{ key: "supporter" }],
+          offers: [{ key: "supporter", name: "Supporter", description: "", kind: "oneTime", entitlements: ["supporter"], providerReferences: { [store]: "supporter_once", [other.key]: "supporter_once" } }],
+        },
+        providers: [{ ...fake, createCheckout, retryCheckout }, other],
       },
-      providers: [{ ...fake, createCheckout, retryCheckout }, other],
     },
-  });
+    { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
+  );
   const accountId = uid("reservation");
   return {
     accountId,
@@ -155,6 +167,7 @@ describe("checkout reservations", () => {
       calls++;
       return { ...hosted(input), providerAccountId: customer };
     }, false);
+    await provisioned(harness.accountId);
     await db.insert(commerceProviderAccounts).values({
       id: bindingId,
       provider: harness.store,
@@ -304,24 +317,26 @@ describe("commerce catalog and access", () => {
   });
 
   it("keeps commerce self-service reachable behind paid app access", async () => {
-    const gated = createEngine({
-      gameModule: testGame,
-      appName: "Gated Test",
-      d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
-      gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
-      testing: {
+    const gated = createWorker(
+      {
+        gameModule: testGame,
+        appName: "Gated Test",
+        d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
+        gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
+        commerce: {
+          catalog: {
+            free: {},
+            entitlements: [{ key: "full", permissions: [{ kind: "app.access" }] }],
+            offers: [{ key: "full", name: "Full game", description: "Application access", kind: "oneTime", entitlements: ["full"], providerReferences: { fake: "full_once" } }],
+          },
+          providers: [fakeCommerceProvider([{ providerReference: "full_once", displayPrice: "$4.99" }])],
+        },
+      },
+      {
         auth: testVerifier(),
         firebaseAdmin: () => testFirebaseAdmin,
       },
-      commerce: {
-        catalog: {
-          free: {},
-          entitlements: [{ key: "full", permissions: [{ kind: "app.access" }] }],
-          offers: [{ key: "full", name: "Full game", description: "Application access", kind: "oneTime", entitlements: ["full"], providerReferences: { fake: "full_once" } }],
-        },
-        providers: [fakeCommerceProvider([{ providerReference: "full_once", displayPrice: "$4.99" }])],
-      },
-    });
+    );
     const accountId = uid("app-gate");
     const fetch = async (method: string, path: string, body?: unknown) =>
       await gated.fetch?.(
@@ -677,7 +692,7 @@ describe("provider webhooks", () => {
     };
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+      const response = await webhookRequest({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(notification),
@@ -692,7 +707,7 @@ describe("provider webhooks", () => {
     const active = await json<{ entitlements: { key: string }[] }>(await api(accountId, "GET", "/commerce/access"));
     expect(active.entitlements).toEqual([expect.objectContaining({ key: "supporter" })]);
 
-    const revoked = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+    const revoked = await webhookRequest({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -706,7 +721,7 @@ describe("provider webhooks", () => {
     expect(after.entitlements).toEqual([]);
   });
 
-  const notify = async (body: Record<string, unknown>) => await exports.default.fetch("https://x/api/commerce/fake/webhook", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eventId: crypto.randomUUID(), ...body }) });
+  const notify = async (body: Record<string, unknown>) => await webhookRequest({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eventId: crypto.randomUUID(), ...body }) });
 
   it("answers a notification about no purchase without recording anything", async () => {
     const eventId = crypto.randomUUID();
@@ -729,7 +744,7 @@ describe("provider webhooks", () => {
   });
 
   it("rejects malformed notification evidence without a player session", async () => {
-    const response = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+    const response = await webhookRequest({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ eventId: crypto.randomUUID() }),
@@ -837,27 +852,29 @@ describe("offline play", () => {
   /** A deployment that meters server creation tightly, so an exemption is
    * visible as an exemption rather than as an absent limit. */
   function meteredEngine() {
-    return createEngine({
-      gameModule: testGame,
-      appName: "Metered Test",
-      d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
-      gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
-      testing: { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
-      commerce: {
-        catalog: {
-          free: {
-            permissions: [
-              { kind: "game.create", access: "private" },
-              { kind: "bot.use", tier: "standard" },
-            ],
-            limits: [{ metric: "game.create.success", maximum: 1, period: { kind: "calendarMonth", timezone: "UTC" } }],
+    return createWorker(
+      {
+        gameModule: testGame,
+        appName: "Metered Test",
+        d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
+        gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
+        commerce: {
+          catalog: {
+            free: {
+              permissions: [
+                { kind: "game.create", access: "private" },
+                { kind: "bot.use", tier: "standard" },
+              ],
+              limits: [{ metric: "game.create.success", maximum: 1, period: { kind: "calendarMonth", timezone: "UTC" } }],
+            },
+            entitlements: [],
+            offers: [],
           },
-          entitlements: [],
-          offers: [],
+          providers: [fakeCommerceProvider([])],
         },
-        providers: [fakeCommerceProvider([])],
       },
-    });
+      { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
+    );
   }
 
   const LOCAL_BOT = "offline-exempt-bot";
@@ -911,27 +928,29 @@ describe("offline play", () => {
     await db.insert(bots).values({ id: LOCAL_BOT, username: LOCAL_BOT, displayName: "Local Brain", avatarUrl: null, schemaVersion: 1, type: "local", webhookUrl: null, ratedEligible: false, config: {}, createdAt: Date.now() }).onConflictDoNothing();
 
     // Two live games at a time, so the count is small enough to read off.
-    const engine = createEngine({
-      gameModule: testGame,
-      appName: "Capacity Test",
-      d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
-      gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
-      testing: { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
-      commerce: {
-        catalog: {
-          free: {
-            permissions: [
-              { kind: "game.create", access: "private" },
-              { kind: "bot.use", tier: "standard" },
-            ],
-            limits: [{ metric: "games.openCreated", maximum: 2, period: { kind: "concurrent" } }],
+    const engine = createWorker(
+      {
+        gameModule: testGame,
+        appName: "Capacity Test",
+        d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
+        gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
+        commerce: {
+          catalog: {
+            free: {
+              permissions: [
+                { kind: "game.create", access: "private" },
+                { kind: "bot.use", tier: "standard" },
+              ],
+              limits: [{ metric: "games.openCreated", maximum: 2, period: { kind: "concurrent" } }],
+            },
+            entitlements: [],
+            offers: [],
           },
-          entitlements: [],
-          offers: [],
+          providers: [fakeCommerceProvider([])],
         },
-        providers: [fakeCommerceProvider([])],
       },
-    });
+      { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
+    );
     const accountId = uid("offline-capacity");
     const fetch = async (method: string, path: string, body?: unknown) =>
       await engine.fetch?.(
@@ -1042,27 +1061,29 @@ describe("bot tiers", () => {
 
     // Every bot botTiers does not list is in the default tier, which the free
     // profile grants; both of these are configured as paid.
-    const engine = createEngine({
-      gameModule: testGame,
-      appName: "Tier Test",
-      d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
-      gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
-      testing: { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
-      commerce: {
-        catalog: {
-          free: {
-            permissions: [
-              { kind: "game.create", access: "private" },
-              { kind: "bot.use", tier: "standard" },
-            ],
+    const engine = createWorker(
+      {
+        gameModule: testGame,
+        appName: "Tier Test",
+        d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
+        gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
+        commerce: {
+          catalog: {
+            free: {
+              permissions: [
+                { kind: "game.create", access: "private" },
+                { kind: "bot.use", tier: "standard" },
+              ],
+            },
+            entitlements: [{ key: "pro", permissions: [{ kind: "bot.use", tier: "advanced" }] }],
+            offers: [],
+            botTiers: { [PAID_ENGINE]: "advanced", [PAID_LOCAL]: "advanced" },
           },
-          entitlements: [{ key: "pro", permissions: [{ kind: "bot.use", tier: "advanced" }] }],
-          offers: [],
-          botTiers: { [PAID_ENGINE]: "advanced", [PAID_LOCAL]: "advanced" },
+          providers: [fakeCommerceProvider([])],
         },
-        providers: [fakeCommerceProvider([])],
       },
-    });
+      { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
+    );
     const accountId = uid("tiers");
     const fetch = async (method: string, path: string, body?: unknown) =>
       (await engine.fetch?.(
@@ -1104,7 +1125,7 @@ describe("erasure outlives the provider", () => {
     const accountId = await provisioned(uid("erased"));
     const transactionId = crypto.randomUUID();
     const notify = async (state: string, eventId: string) =>
-      await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+      await webhookRequest({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ eventId, accountId, transactionId, providerReference: "supporter_once", state }),
@@ -1113,6 +1134,7 @@ describe("erasure outlives the provider", () => {
     expect((await notify("active", crypto.randomUUID())).status).toBe(204);
     expect((await api(accountId, "DELETE", "/me")).status).toBe(204);
 
+    await expect(recordProviderAccount(env.DB, "fake", accountId, "late-binding", Date.now())).rejects.toBeInstanceOf(ErasedAccountError);
     const late = await notify("revoked", crypto.randomUUID());
     // Accepted, not refused: a 5xx would have the provider redelivering this
     // for days, and the account is never coming back.
@@ -1129,7 +1151,7 @@ describe("erasure outlives the provider", () => {
     // account must not conjure a ledger row for it.
     const accountId = uid("never-existed");
     const transactionId = crypto.randomUUID();
-    const response = await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+    const response = await webhookRequest({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ eventId: crypto.randomUUID(), accountId, transactionId, providerReference: "supporter_once", state: "active" }),
@@ -1144,25 +1166,27 @@ describe("erasure outlives the provider", () => {
 describe("boundaries commerce must not cross", () => {
   it("cannot raise an abuse ceiling, however much the account has paid", async () => {
     const accountId = uid("ceiling");
-    const engine = createEngine({
-      gameModule: testGame,
-      appName: "Ceiling Test",
-      d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
-      gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
-      testing: { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
-      commerce: {
-        catalog: {
-          // The most generous commercial policy this engine can express.
-          free: {
-            permissions: [{ kind: "game.create", access: "public" }],
-            limits: [{ metric: "game.create.success", maximum: "noCommercialLimit" }],
+    const engine = createWorker(
+      {
+        gameModule: testGame,
+        appName: "Ceiling Test",
+        d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
+        gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
+        commerce: {
+          catalog: {
+            // The most generous commercial policy this engine can express.
+            free: {
+              permissions: [{ kind: "game.create", access: "public" }],
+              limits: [{ metric: "game.create.success", maximum: "noCommercialLimit" }],
+            },
+            entitlements: [],
+            offers: [],
           },
-          entitlements: [],
-          offers: [],
+          providers: [fakeCommerceProvider([])],
         },
-        providers: [fakeCommerceProvider([])],
       },
-    });
+      { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
+    );
 
     // A limiter that refuses everything, standing in for an account that has
     // genuinely been hammering the endpoint.
@@ -1188,7 +1212,7 @@ describe("boundaries commerce must not cross", () => {
     const accountId = await provisioned(uid("expiry-holder"));
     const transactionId = crypto.randomUUID();
     const webhook = async (state: string) =>
-      await exports.default.fetch("https://x/api/commerce/fake/webhook", {
+      await webhookRequest({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ eventId: crypto.randomUUID(), accountId, transactionId, providerReference: "supporter_once", state }),
@@ -1235,13 +1259,15 @@ describe("boundaries commerce must not cross", () => {
 
   it("mounts no commerce surface, and enforces no commercial policy, when commerce is absent", async () => {
     const accountId = uid("no-commerce");
-    const plain = createEngine({
-      gameModule: testGame,
-      appName: "No Commerce Test",
-      d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
-      gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
-      testing: { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
-    });
+    const plain = createWorker(
+      {
+        gameModule: testGame,
+        appName: "No Commerce Test",
+        d1: (workerEnv: Cloudflare.Env) => workerEnv.DB,
+        gameDO: (workerEnv: Cloudflare.Env) => workerEnv.GAME_DO,
+      },
+      { auth: testVerifier(), firebaseAdmin: () => testFirebaseAdmin },
+    );
     const fetch = async (method: string, path: string, body?: unknown) =>
       await plain.fetch?.(
         new Request(`https://plain.test/api/engine${path}`, {

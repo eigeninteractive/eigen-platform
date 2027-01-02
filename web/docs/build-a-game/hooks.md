@@ -27,11 +27,11 @@ if it fails, `throw new IllegalMoveError("…")` and the engine renders it as th
 caller's error. Any _other_ throw is treated as a game bug (a server 500). Return
 the updated state with a new decision, a continuation or the final outcome.
 
-_On the client:_ the legality check you write here is transcribed into the Dart
-`isValidAction`, which greys out the illegal tap before it is ever sent. The two
-are compared by [twin fixtures](./testing.md). The acting seat also gets an
-`ActionSubmitResult` telling it whether a confirming frame is coming; see
-[Rendering](./rendering.md).
+In Dart, implement `isValidAction` as a pure check of the acting seat’s
+observation. Return false only for known illegal moves. Allow attempts that
+depend on hidden facts. Use `context.canSubmit(action)` in widgets and
+`context.onAction(action)` to submit. Both use the same check. The server
+or local game still validates the full state. See [testing](./testing.md).
 
 ## `applyLifecycle({ state, pending, data, config, rng }) → Envelope` \{#applylifecycle}
 
@@ -97,21 +97,21 @@ Read `config` when the count is a creation choice: a game offering 4 or 6 player
 puts the choice in config and returns `{ minPlayers: n, maxPlayers: n }` for the
 chosen `n`, so joining flips the game to `ready` at exactly the right threshold.
 
-_On the client:_ the Dart twin `GameModule.playersForConfig` sizes the create
+_On the client:_ the Dart twin `GameRules.playerLimits` sizes the create
 dialog's player control. A caller may **narrow** the range for one lobby (opening
 a 2-6 game as 3-6) and may omit it entirely, in which case the game gets exactly
 what this returns. A wider range is a **422**, like a drifted `rated` assertion.
 
 ### `timingOptions({ config }) → readonly TimingOption[]`
 
-Return the timing modes and bounds allowed for this configuration. The Worker
+Defaults to untimed. Return the timing modes and bounds allowed for this configuration. The Worker
 checks game creation against these options. Offer matching choices in the
 [creation UI](./creation-ui.md). Individual [decisions](./timing.md) can
 override the clock during play.
 
 ### `ratingPool({ access, turnSeconds, budgetSeconds, config, … }) → string | null`
 
-Decide whether, and in which pool, a game with these settings is rated. Return
+Games are unrated by default. To enable ratings, return
 a pool name (`"standard"`, `"rapid"`, …) or `null` for unrated. The engine
 computes `canBeRated = pool !== null && !guest` and validates the client's
 concrete `rated` flag against it.
@@ -124,8 +124,7 @@ than coercing, so a drifted twin is a visible bug, not a silent one. See
 
 ### `botSeatable({ gameConfig, botConfig }) → boolean`
 
-Whether a bot's declared capabilities support this game config. Return `true` to
-allow the seating.
+Omit this hook to allow any otherwise eligible bot. Return `false` when a bot cannot play the selected configuration.
 
 _On the client:_ the Dart twin filters the bot picker locally, with no network
 call. Also display-only; the server enforces the same rule before seating. See

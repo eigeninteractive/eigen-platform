@@ -1,14 +1,14 @@
 import 'package:eigen_client/eigen_client.dart';
 import 'package:eigen_flutter/shell_support.dart';
-import 'package:eigen_shell/core/navigation/widgets/shell_scaffold.dart';
-import 'package:eigen_shell/features/social/providers/social_providers.dart';
+import 'package:eigen_shell/src/core/navigation/widgets/shell_scaffold.dart';
+import 'package:eigen_shell/src/features/social/providers/social_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  testWidgets('medium rail scrolls instead of overflowing a short window', (
+  testWidgets('rail and drawer keep the current screen when resizing', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(700, 300));
@@ -36,7 +36,7 @@ void main() {
       ProviderScope(
         overrides: [
           isOfflineProvider.overrideWithValue(false),
-          isAnonymousProvider.overrideWithValue(false),
+          isAnonymousProvider.overrideWithValue(true),
           appConfigProvider.overrideWithValue(
             const AppConfig(
               branding: Branding(appName: 'Example'),
@@ -57,6 +57,31 @@ void main() {
     expect(rail.scrollable, isTrue);
     expect(rail.leadingAtTop, isFalse);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leave your guest account?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Home body'), findsOneWidget);
+
+    await tester.binding.setSurfaceSize(const Size(1024, 768));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isTrue,
+    );
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings body'), findsOneWidget);
+
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings body'), findsOneWidget);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('History body'), findsOneWidget);
   });
 }
 

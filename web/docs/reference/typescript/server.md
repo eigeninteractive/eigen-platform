@@ -3,617 +3,6 @@
 Game Worker configuration, provider contracts and runtime entry points.
 The storage layout, projection writers and object RPC are internal.
 
-## Classes
-
-### AuthError
-
-Defined in: [server/packages/server/src/auth/identity.ts:7](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L7)
-
-Authentication failure safe to report to an engine client.
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-```ts
-new AuthError(message?): AuthError;
-```
-
-Defined in: web/node\_modules/.pnpm/typescript@6.0.3/node\_modules/typescript/lib/lib.es5.d.ts:1080
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `message?` | `string` |
-
-###### Returns
-
-[`AuthError`](#autherror)
-
-###### Inherited from
-
-`Error.constructor`
-
-##### Constructor
-
-```ts
-new AuthError(message?, options?): AuthError;
-```
-
-Defined in: web/node\_modules/.pnpm/typescript@6.0.3/node\_modules/typescript/lib/lib.es5.d.ts:1080
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `message?` | `string` |
-| `options?` | `ErrorOptions` |
-
-###### Returns
-
-[`AuthError`](#autherror)
-
-###### Inherited from
-
-`Error.constructor`
-
-***
-
-### `abstract` BaseGameDO
-
-Defined in: [server/packages/server/src/do/game-do.ts:118](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L118)
-
-Durable Object base class that owns one authoritative game session.
-
-A game Worker subclasses this once to supply its [gameModule](#gamemodule) and D1
-binding. Do not override command, socket, alarm, or persistence behavior:
-the base class owns the serialized game loop and applies engine migrations
-on activation.
-
-#### Example
-
-```ts
-export class GameDO extends BaseGameDO<Env> {
-  protected readonly gameModule = gameModule;
-  protected d1(env: Env) {
-    return env.GAME_DB;
-  }
-}
-```
-
-#### Extends
-
-- `DurableObject`\<`TEnv`\>
-
-#### Type Parameters
-
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-tenv"></a> `TEnv` |
-
-#### Implements
-
-- `GameStub`
-
-#### Constructors
-
-##### Constructor
-
-```ts
-new BaseGameDO<TEnv>(ctx, env): BaseGameDO<TEnv>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:132](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L132)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `ctx` | `DurableObjectState` |
-| `env` | `TEnv` |
-
-###### Returns
-
-[`BaseGameDO`](#abstract-basegamedo)\<`TEnv`\>
-
-###### Overrides
-
-`DurableObject<TEnv>.constructor`
-
-#### Properties
-
-##### gameModule
-
-```ts
-abstract protected readonly gameModule: GameModule;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:120](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L120)
-
-The implementor's game: the `versions` map the engine dispatches on.
-
-#### Methods
-
-##### abort()
-
-```ts
-abort(
-   gameId,
-   expectedSeq,
-   idleBefore
-): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:390](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L390)
-
-Only reap the revision selected by cron. A command may have finished
-the game or refreshed its activity since D1 was read.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `gameId` | `string` |
-| `expectedSeq` | `number` |
-| `idleBefore` | `number` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Implementation of
-
-`GameStub.abort`
-
-##### alarm()
-
-```ts
-alarm(): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:960](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L960)
-
-A timeout is derived from committed state, not submitted, so it carries no
-caller identity. It is idempotent because the kernel abstains once the state it was derived from
-has moved on, so a double fire, a retry after an alarm handler throws, and a
-race with a latent on-time action all resolve the same way. `handle()`
-re-arms the alarm for the next turn on its way out.
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Overrides
-
-`DurableObject.alarm`
-
-##### d1()
-
-```ts
-abstract protected d1(env): D1Database;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:123](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L123)
-
-The EngineConfig seam: the engine never assumes binding names, so the
-subclass picks the D1 database off its own Env.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-
-###### Returns
-
-`D1Database`
-
-##### fetch()
-
-```ts
-fetch(request): Promise<Response>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:979](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L979)
-
-The worker routes the upgrade here after authenticating; the principal
-header is worker-set (never client-supplied; the worker strips inbound
-headers when forwarding). One socket serves the game's whole lifetime and
-carries one message kind, the per-seat `SessionSnapshot`. A
-not-yet-seated user's socket receives the envelope with no frame until the
-roster contains them, which is how it learns the game started at all.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `request` | `Request` |
-
-###### Returns
-
-`Promise`\<`Response`\>
-
-###### Implementation of
-
-`GameStub.fetch`
-
-###### Overrides
-
-`DurableObject.fetch`
-
-##### firebaseAdmin()
-
-```ts
-protected firebaseAdmin(env): FirebaseAdminEffects;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:126](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L126)
-
-Optional Firebase push delivery. Tests override this with the explicit
-fake exported by `@eigeninteractive/server/testing`.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-
-###### Returns
-
-[`FirebaseAdminEffects`](#firebaseadmineffects)
-
-##### frames()
-
-```ts
-frames(args): Promise<{
-  finalized: boolean;
-  frames: FrameMessage[];
-  latestVersion: number | null;
-}>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:1168](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1168)
-
-Project a version range for one seat (null = public viewer, replay
-only). Live rows serve the stored frame; compacted/ratings rows
-re-project. Raw state never leaves the DO.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `args` | \{ `from`: `number`; `isReplay?`: `boolean`; `seat`: `number` \| `null`; `to`: `number`; \} |
-| `args.from` | `number` |
-| `args.isReplay?` | `boolean` |
-| `args.seat` | `number` \| `null` |
-| `args.to` | `number` |
-
-###### Returns
-
-`Promise`\<\{
-  `finalized`: `boolean`;
-  `frames`: `FrameMessage`[];
-  `latestVersion`: `number` \| `null`;
-\}\>
-
-###### Implementation of
-
-`GameStub.frames`
-
-##### handle()
-
-```ts
-handle(cmd): Promise<CommandResult>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:145](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L145)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `cmd` | `SingleCommand` |
-
-###### Returns
-
-`Promise`\<`CommandResult`\>
-
-###### Implementation of
-
-`GameStub.handle`
-
-##### localRecord()
-
-```ts
-localRecord(
-   gameId,
-   from,
-   to
-): Promise<LocalRecord | null>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:267](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L267)
-
-A local game's stored log: raw state and the action that produced it, plus
-the seed they were all derived from.
-
-This is the one place raw state leaves the object, and it is safe for the
-same reason it is useful: a local game has exactly one human, the caller,
-who played every one of these transitions on their own device and still
-holds them there. There is no other participant for the disclosure to be
-against. The origin gate is restated here rather than trusted from the
-route, because "raw state never leaves the DO" is worth guarding at the
-object that owns it.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `gameId` | `string` |
-| `from` | `number` |
-| `to` | `number` |
-
-###### Returns
-
-`Promise`\<`LocalRecord` \| `null`\>
-
-###### Implementation of
-
-`GameStub.localRecord`
-
-##### localTransitions()
-
-```ts
-localTransitions(cmd): Promise<LocalBatchResult>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:191](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L191)
-
-Import a run of a local game's transitions, in order, under one gate entry.
-
-The device already played these against the Dart twin of these rules; this
-replays them through the authoritative ones, so the server's copy is
-produced by the TypeScript rules and a disagreement surfaces as a rejection
-rather than being taken on trust. Each transition commits through exactly
-the live `action`/`forfeit` path — same guards, same frames, same log — so
-an imported game is indistinguishable from a played one afterwards.
-
-Three things differ, and only three: the whole run is one request, the
-per-commit D1 summary mirror is collapsed into one write at the end (a
-hundred-move game would otherwise cost a hundred round trips for a row
-nothing reads until it settles), and the first rejection stops the batch
-and is REPORTED rather than thrown, because everything before it is
-already committed and permanent.
-
-###### Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `cmd` | \{ `actor`: `Principal`; `fromVersion`: `number`; `gameId`: `string`; `kind`: `"local-transitions"`; `transitions`: `LocalTransition`[]; \} | - |
-| `cmd.actor` | `Principal` | The game's creator: the only principal a local game has. |
-| `cmd.fromVersion` | `number` | The version the device believes the server is at. The import is append-only, so a mismatch means another device already appended and this batch is refused whole (`stateUpdated`). |
-| `cmd.gameId` | `string` | - |
-| `cmd.kind` | `"local-transitions"` | Import a run of a local game's transitions into the authoritative object, in order, as one request. A batch rather than one command per transition because a finished local game is a whole transcript: sending it move by move would cost a Worker and a Durable Object request each, and would let a client stop halfway through with the server's copy in a state the device never saw. |
-| `cmd.transitions` | `LocalTransition`[] | - |
-
-###### Returns
-
-`Promise`\<`LocalBatchResult`\>
-
-###### Implementation of
-
-`GameStub.localTransitions`
-
-##### reconcile()
-
-```ts
-reconcile(gameId): Promise<ReconcileReport>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:922](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L922)
-
-Re-derive D1's read model from this object's committed state, and finish any
-post-commit work that never landed.
-
-The repair counterpart to the fire-and-forget mirror. `#mirrorD1` writes the
-roster/summary rows off the response path and gives up after its retries,
-because a commit whose truth is already durable must not fail on a read
-model — which leaves D1 stale with nothing to notice. Likewise a finish whose
-D1 apply failed keeps its outbox row precisely so this can retry it. Both are
-the same defect from D1's side (a game that stopped being updated), and both
-are fixed by the same act: write what the DO knows.
-
-Deliberately does NOT lazy-init. Lazy init reads the games row *from D1*, so
-an object with no `meta` has nothing more authoritative than the row it would
-be repairing — reconciling it would read the stale copy and write it straight
-back, reporting success. No meta row means this object never committed
-anything, and the answer is honestly "nothing to reconcile".
-
-The writes here are **awaited**, unlike the post-commit mirror: a repair that
-failed silently is worse than no repair, because the operator or sweep that
-asked for it would believe the divergence was resolved.
-
-Idempotent, so a sweep may call it on a healthy game: the mirror is rewritten
-to the same values, `repokeFinish` reports nothing to do, and the alarm
-already matches.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `gameId` | `string` |
-
-###### Returns
-
-`Promise`\<`ReconcileReport`\>
-
-###### Implementation of
-
-`GameStub.reconcile`
-
-##### session()
-
-```ts
-session(gameId, userId): Promise<SessionSnapshot | null>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:1002](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1002)
-
-The snapshot over RPC, for the HTTP paths that have no socket.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `gameId` | `string` |
-| `userId` | `string` \| `null` |
-
-###### Returns
-
-`Promise`\<`SessionSnapshot` \| `null`\>
-
-###### Implementation of
-
-`GameStub.session`
-
-##### webSocketClose()
-
-```ts
-webSocketClose(): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:1015](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1015)
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Overrides
-
-`DurableObject.webSocketClose`
-
-##### webSocketError()
-
-```ts
-webSocketError(_ws, error): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:1021](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1021)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `_ws` | `WebSocket` |
-| `error` | `unknown` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Overrides
-
-`DurableObject.webSocketError`
-
-##### webSocketMessage()
-
-```ts
-webSocketMessage(ws): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/do/game-do.ts:1007](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/do/game-do.ts#L1007)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `ws` | `WebSocket` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-###### Overrides
-
-`DurableObject.webSocketMessage`
-
-***
-
-### HttpError
-
-Defined in: [server/packages/server/src/http.ts:56](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/http.ts#L56)
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-```ts
-new HttpError(
-   status,
-   message,
-   code?,
-   retryAfterSeconds?
-): HttpError;
-```
-
-Defined in: [server/packages/server/src/http.ts:64](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/http.ts#L64)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `status` | `400` \| `401` \| `403` \| `404` \| `409` \| `413` \| `415` \| `422` \| `429` \| `500` \| `502` |
-| `message` | `string` |
-| `code?` | `ErrorCode` |
-| `retryAfterSeconds?` | `number` |
-
-###### Returns
-
-[`HttpError`](#httperror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### code
-
-```ts
-readonly code: ErrorCode | undefined;
-```
-
-Defined in: [server/packages/server/src/http.ts:58](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/http.ts#L58)
-
-##### retryAfterSeconds
-
-```ts
-readonly retryAfterSeconds: number | undefined;
-```
-
-Defined in: [server/packages/server/src/http.ts:62](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/http.ts#L62)
-
-Seconds the caller should wait before retrying, rendered as the
-`Retry-After` header. Set only on a 429 (see `ErrorCode.rateLimited`);
-`undefined` everywhere else.
-
-##### status
-
-```ts
-readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502;
-```
-
-Defined in: [server/packages/server/src/http.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/http.ts#L57)
-
 ## Interfaces
 
 ### AccessGrant
@@ -654,91 +43,78 @@ Defined in: [server/packages/server/src/commerce/types.ts:27](https://github.com
 
 ***
 
-### AccessSnapshot
+### AvatarsConfig
 
-Defined in: [server/packages/server/src/commerce/types.ts:229](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L229)
+Defined in: [server/packages/server/src/engine.ts:73](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L73)
 
-#### Properties
+Opt-in avatar uploads. Absent → the upload/serve routes are not
+mounted and no R2 binding is needed. Built and tested entirely under local
+R2 simulation; a real bucket (and thus a card) enters only at deploy.
 
-##### content
+#### Type Parameters
 
-```ts
-content: ContentGrant[];
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:232](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L232)
-
-##### entitlements
-
-```ts
-entitlements: ActiveEntitlement[];
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:230](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L230)
-
-##### limits
-
-```ts
-limits: LimitAccess[];
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:233](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L233)
-
-##### permissions
-
-```ts
-permissions: EngineAccessCapability[];
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:231](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L231)
-
-***
-
-### AuthClaims
-
-Defined in: [server/packages/server/src/auth/identity.ts:8](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L8)
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-tenv"></a> `TEnv` |
 
 #### Properties
 
-##### email
+##### maxBytes?
 
 ```ts
-email: string | null;
+maxBytes?: number;
 ```
 
-Defined in: [server/packages/server/src/auth/identity.ts:11](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L11)
+Defined in: [server/packages/server/src/engine.ts:77](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L77)
 
-##### isAnonymous
+Max upload size in bytes; defaults to 2 MiB.
+
+#### Methods
+
+##### bucket()
 
 ```ts
-isAnonymous: boolean;
+bucket(env): R2Bucket;
 ```
 
-Defined in: [server/packages/server/src/auth/identity.ts:10](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L10)
+Defined in: [server/packages/server/src/engine.ts:75](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L75)
 
-##### name
+The R2 bucket for avatar objects (key = uid).
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `env` | `TEnv` |
+
+###### Returns
+
+`R2Bucket`
+
+##### publicBaseUrl()?
 
 ```ts
-name: string | null;
+publicBaseUrl?(env): string | undefined;
 ```
 
-Defined in: [server/packages/server/src/auth/identity.ts:12](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L12)
+Defined in: [server/packages/server/src/engine.ts:84](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L84)
 
-##### picture
+Public base URL for direct-from-bucket reads: a bucket custom domain
+(`https://avatars.game.com`) or an r2.dev URL. Absent/empty → the worker
+serves avatars at `/avatars/{uid}` (the zoneless default). Set it and
+stored `avatarUrl`s point straight at the bucket, so reads never invoke
+the worker. An `env` accessor so dev (unset) and prod (a var) differ with
+no code change, the "the flip stays a config change" seam.
 
-```ts
-picture: string | null;
-```
+###### Parameters
 
-Defined in: [server/packages/server/src/auth/identity.ts:13](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L13)
+| Parameter | Type |
+| ------ | ------ |
+| `env` | `TEnv` |
 
-##### uid
+###### Returns
 
-```ts
-uid: string;
-```
-
-Defined in: [server/packages/server/src/auth/identity.ts:9](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L9)
+`string` \| `undefined`
 
 ***
 
@@ -793,45 +169,9 @@ Defined in: [server/packages/server/src/commerce/types.ts:58](https://github.com
 
 ***
 
-### CommerceCheckout
-
-Defined in: [server/packages/server/src/commerce/types.ts:105](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L105)
-
-#### Properties
-
-##### expiresAt?
-
-```ts
-expiresAt?: number;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L108)
-
-Provider session expiry in epoch milliseconds, when known.
-
-##### providerAccountId?
-
-```ts
-providerAccountId?: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:110](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L110)
-
-Returned when checkout created or resolved a provider customer.
-
-##### url
-
-```ts
-url: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:106](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L106)
-
-***
-
 ### CommerceConfig
 
-Defined in: [server/packages/server/src/commerce/types.ts:192](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L192)
+Defined in: [server/packages/server/src/commerce/types.ts:215](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L215)
 
 #### Type Parameters
 
@@ -847,7 +187,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:192](https://github.co
 catalog: CommerceCatalog;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:193](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L193)
+Defined in: [server/packages/server/src/commerce/types.ts:216](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L216)
 
 ##### now?
 
@@ -855,7 +195,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:193](https://github.co
 now?: () => number;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:196](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L196)
+Defined in: [server/packages/server/src/commerce/types.ts:219](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L219)
 
 Test seam. Production uses `Date.now`.
 
@@ -869,33 +209,7 @@ Test seam. Production uses `Date.now`.
 providers: readonly CommerceProvider<TEnv>[];
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:194](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L194)
-
-##### reconcileBatch?
-
-```ts
-reconcileBatch?: number;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:198](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L198)
-
-Maximum nonterminal transactions checked per provider and invocation.
-
-***
-
-### CommerceManagement
-
-Defined in: [server/packages/server/src/commerce/types.ts:113](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L113)
-
-#### Properties
-
-##### url
-
-```ts
-url: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:114](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L114)
+Defined in: [server/packages/server/src/commerce/types.ts:217](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L217)
 
 ***
 
@@ -972,307 +286,6 @@ Defaults to false. Enable only for intentionally repeatable support/tip offers.
 
 ***
 
-### CommerceProduct
-
-Defined in: [server/packages/server/src/commerce/types.ts:99](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L99)
-
-#### Properties
-
-##### currencyCode?
-
-```ts
-currencyCode?: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:102](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L102)
-
-##### displayPrice
-
-```ts
-displayPrice: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:101](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L101)
-
-##### providerReference
-
-```ts
-providerReference: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:100](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L100)
-
-***
-
-### CommerceProvider
-
-Defined in: [server/packages/server/src/commerce/types.ts:165](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L165)
-
-A provider boundary. Implementations perform all remote verification.
-
-#### Extended by
-
-- [`FakeCommerceProvider`](server-testing.md#fakecommerceprovider)
-
-#### Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| <a id="type-parameter-tenv-2"></a> `TEnv` | `unknown` |
-
-#### Properties
-
-##### key
-
-```ts
-readonly key: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:166](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L166)
-
-##### retryCheckout?
-
-```ts
-retryCheckout?: boolean;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:188](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L188)
-
-True only when the provider can safely replay an ambiguous creation with the same input.
-
-#### Methods
-
-##### acknowledge()?
-
-```ts
-acknowledge?(env, transaction): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:184](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L184)
-
-Runs only after the normalized transaction and grants commit.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-| `transaction` | [`CommerceTransactionReference`](#commercetransactionreference) |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-##### createCheckout()?
-
-```ts
-createCheckout?(env, input): Promise<CommerceCheckout>;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:186](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L186)
-
-Open a session whose authorization deadline is at or before input.expiresAt.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-| `input` | `CreateCheckoutInput` |
-
-###### Returns
-
-`Promise`\<[`CommerceCheckout`](#commercecheckout)\>
-
-##### management()?
-
-```ts
-management?(
-   env,
-   accountId,
-   providerAccountId,
-   returnUrl
-): Promise<CommerceManagement>;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:189](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L189)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-| `accountId` | `string` |
-| `providerAccountId` | `string` |
-| `returnUrl` | `string` |
-
-###### Returns
-
-`Promise`\<[`CommerceManagement`](#commercemanagement)\>
-
-##### products()?
-
-```ts
-products?(env, providerReferences): Promise<readonly CommerceProduct[]>;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:173](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L173)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-| `providerReferences` | readonly `string`[] |
-
-###### Returns
-
-`Promise`\<readonly [`CommerceProduct`](#commerceproduct)[]\>
-
-##### reconcile()?
-
-```ts
-reconcile?(env, transactions): Promise<readonly VerifiedCommerceTransaction[]>;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:182](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L182)
-
-Fetches current state for locally active or pending transaction refs.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-| `transactions` | readonly [`CommerceTransactionReference`](#commercetransactionreference)[] |
-
-###### Returns
-
-`Promise`\<readonly [`VerifiedCommerceTransaction`](#verifiedcommercetransaction)[]\>
-
-##### validateReference()?
-
-```ts
-validateReference?(providerReference, kind): void;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:172](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L172)
-
-Throws when a catalog reference cannot name anything this provider sells as
-an offer of `kind`. Called for every offer at `createEngine`, so a
-misspelt reference is a deploy failure rather than a refused purchase.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `providerReference` | `string` |
-| `kind` | `"oneTime"` \| `"subscription"` |
-
-###### Returns
-
-`void`
-
-##### verifyClaim()
-
-```ts
-verifyClaim(env, input): Promise<VerifiedCommerceTransaction>;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:174](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L174)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-| `input` | `VerifyClaimInput` |
-
-###### Returns
-
-`Promise`\<[`VerifiedCommerceTransaction`](#verifiedcommercetransaction)\>
-
-##### verifyWebhook()?
-
-```ts
-verifyWebhook?(env, request): Promise<VerifiedCommerceEvent | null>;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:180](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L180)
-
-Verifies the raw request and fetches current provider state when needed.
-Resolves null for an authentic notification that concerns no purchase, such
-as a console test message, so the provider is answered and stops resending.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-| `request` | `Request` |
-
-###### Returns
-
-`Promise`\<[`VerifiedCommerceEvent`](#verifiedcommerceevent) \| `null`\>
-
-***
-
-### CommerceTransactionReference
-
-Defined in: [server/packages/server/src/commerce/types.ts:155](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L155)
-
-#### Properties
-
-##### accountId
-
-```ts
-accountId: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:157](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L157)
-
-##### acknowledgementPending
-
-```ts
-acknowledgementPending: boolean;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:161](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L161)
-
-##### kind
-
-```ts
-kind: "oneTime" | "subscription";
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:159](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L159)
-
-##### providerReference
-
-```ts
-providerReference: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:158](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L158)
-
-##### providerTransactionId
-
-```ts
-providerTransactionId: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:156](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L156)
-
-##### sealedProviderState?
-
-```ts
-sealedProviderState?: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:160](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L160)
-
-***
-
 ### ContentDefinition
 
 Defined in: [server/packages/server/src/commerce/types.ts:15](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L15)
@@ -1289,50 +302,136 @@ Defined in: [server/packages/server/src/commerce/types.ts:16](https://github.com
 
 ***
 
-### ContentGrant
+### DeepLinkConfig
 
-Defined in: [server/packages/server/src/commerce/types.ts:7](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L7)
+Defined in: [server/packages/server/src/engine.ts:53](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L53)
 
-A stable, game-owned noun below the engine-owned `content.use` verb.
-
-#### Extended by
-
-- [`SelectedContent`](#selectedcontent)
+Native deep linking. The Worker generates the two `.well-known` files and
+store links from this configuration. Browser `/join` and `/game` routes also
+work without it when Flutter is bound as `ASSETS`. Each platform block is
+independent: supply only Android, only Apple, or both.
 
 #### Properties
 
-##### collection
+##### android?
 
 ```ts
-collection: string;
+android?: {
+  packageName: string;
+  sha256CertFingerprints: string[];
+  storeUrl?: string;
+};
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:8](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L8)
+Defined in: [server/packages/server/src/engine.ts:54](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L54)
 
-##### id
+###### packageName
 
 ```ts
-id: string;
+packageName: string;
 ```
 
-Defined in: [server/packages/server/src/commerce/types.ts:9](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L9)
+e.g. `com.eigen.rps`.
+
+###### sha256CertFingerprints
+
+```ts
+sha256CertFingerprints: string[];
+```
+
+The signing certs' SHA-256 fingerprints (colon-hex), for App Links.
+
+###### storeUrl?
+
+```ts
+storeUrl?: string;
+```
+
+Play Store URL for the "not installed" fallback.
+
+##### apple?
+
+```ts
+apple?: {
+  appId: string;
+  storeUrl?: string;
+};
+```
+
+Defined in: [server/packages/server/src/engine.ts:62](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L62)
+
+###### appId
+
+```ts
+appId: string;
+```
+
+`TEAMID.BUNDLEID`, the Universal Links `appID`.
+
+###### storeUrl?
+
+```ts
+storeUrl?: string;
+```
+
+App Store URL for the "not installed" fallback.
+
+***
+
+### Engine
+
+Defined in: [server/packages/server/src/worker.ts:5](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/worker.ts#L5)
+
+Export the handler as default and subclass GameDO under the configured binding name.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-tenv-2"></a> `TEnv` |
+
+#### Properties
+
+##### GameDO
+
+```ts
+GameDO: new (ctx, env) => BaseGameDO<TEnv>;
+```
+
+Defined in: [server/packages/server/src/worker.ts:7](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/worker.ts#L7)
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `ctx` | `DurableObjectState` |
+| `env` | `TEnv` |
+
+###### Returns
+
+`BaseGameDO`\<`TEnv`\>
+
+##### worker
+
+```ts
+worker: ExportedHandler<TEnv>;
+```
+
+Defined in: [server/packages/server/src/worker.ts:6](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/worker.ts#L6)
 
 ***
 
 ### EngineConfig
 
-Defined in: [server/packages/server/src/engine.ts:108](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L108)
+Defined in: [server/packages/server/src/engine.ts:88](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L88)
 
-The EngineConfig seam: the engine never assumes binding names, so the
-implementor picks bindings off their own Env. Annotate the accessors' `env`
-parameter and both type arguments infer.
+Game and bindings shared by the Worker and its Durable Objects.
 
 #### Type Parameters
 
 | Type Parameter |
 | ------ |
 | <a id="type-parameter-tenv-3"></a> `TEnv` |
-| <a id="type-parameter-tdo"></a> `TDO` *extends* [`BaseGameDO`](#abstract-basegamedo)\<`TEnv`\> |
 
 #### Properties
 
@@ -1342,7 +441,7 @@ parameter and both type arguments infer.
 appName: string;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:115](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L115)
+Defined in: [server/packages/server/src/engine.ts:95](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L95)
 
 The whitelabel app's display name, the single source of truth for the
 engine's own identity (share metadata and public-page titles today;
@@ -1356,7 +455,7 @@ feature blocks are enabled.
 avatars?: AvatarsConfig<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:134](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L134)
+Defined in: [server/packages/server/src/engine.ts:114](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L114)
 
 Opt-in avatar uploads. Omit → not mounted.
 
@@ -1366,7 +465,7 @@ Opt-in avatar uploads. Omit → not mounted.
 clientOrigins?: readonly string[] | ((env) => readonly string[]);
 ```
 
-Defined in: [server/packages/server/src/engine.ts:130](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L130)
+Defined in: [server/packages/server/src/engine.ts:110](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L110)
 
 Browser origins allowed to call the engine from a different origin.
 
@@ -1385,7 +484,7 @@ Set an empty list to disable the `WEB_APP_ORIGIN` default.
 commerce?: CommerceConfig<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:137](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L137)
+Defined in: [server/packages/server/src/engine.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L117)
 
 Opt-in commerce, entitlements, fixed capabilities, and commercial limits.
 Omit to mount no commerce routes and enforce no commercial policy.
@@ -1396,7 +495,7 @@ Omit to mount no commerce routes and enforce no commercial policy.
 deepLink?: DeepLinkConfig;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:132](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L132)
+Defined in: [server/packages/server/src/engine.ts:112](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L112)
 
 Native deep-link verification and store links. Omit for web-only.
 
@@ -1406,7 +505,7 @@ Native deep-link verification and store links. Omit for web-only.
 gameModule: GameModule;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:109](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L109)
+Defined in: [server/packages/server/src/engine.ts:89](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L89)
 
 ##### lifecycle?
 
@@ -1414,7 +513,7 @@ Defined in: [server/packages/server/src/engine.ts:109](https://github.com/eigeni
 lifecycle?: LifecycleOptions;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L144)
+Defined in: [server/packages/server/src/engine.ts:124](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L124)
 
 Cron-backstop tuning: guest-purge/reap windows and batch caps.
 Omit for the defaults (`LIFECYCLE_DEFAULTS`); set any subset to
@@ -1426,48 +525,10 @@ override just those.
 site?: SiteConfig;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:140](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L140)
+Defined in: [server/packages/server/src/engine.ts:120](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L120)
 
 The public web surface: download page, legal documents, crawler files.
 Omit → not mounted (the worker is API-only).
-
-##### testing?
-
-```ts
-testing?: {
-  auth: TokenVerifier;
-  firebaseAdmin(env): FirebaseAdminEffects;
-};
-```
-
-Defined in: [server/packages/server/src/engine.ts:149](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L149)
-
-Explicit test-only replacements for session verification and Admin
-effects. Supplying them together prevents a fake verifier from
-accidentally turning missing production credentials into a nullable
-runtime path. Leave unset in production.
-
-###### auth
-
-```ts
-auth: TokenVerifier;
-```
-
-###### firebaseAdmin()
-
-```ts
-firebaseAdmin(env): FirebaseAdminEffects;
-```
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `env` | `TEnv` |
-
-###### Returns
-
-[`FirebaseAdminEffects`](#firebaseadmineffects)
 
 #### Methods
 
@@ -1477,7 +538,7 @@ firebaseAdmin(env): FirebaseAdminEffects;
 d1(env): D1Database;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:117](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L117)
+Defined in: [server/packages/server/src/engine.ts:97](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L97)
 
 The engine's D1 database (engine-private).
 
@@ -1494,10 +555,10 @@ The engine's D1 database (engine-private).
 ##### gameDO()
 
 ```ts
-gameDO(env): DurableObjectNamespace<TDO>;
+gameDO(env): DurableObjectNamespace<BaseGameDO<TEnv>>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L119)
+Defined in: [server/packages/server/src/engine.ts:99](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L99)
 
 The GameDO namespace binding.
 
@@ -1509,7 +570,7 @@ The GameDO namespace binding.
 
 ###### Returns
 
-`DurableObjectNamespace`\<`TDO`\>
+`DurableObjectNamespace`\<`BaseGameDO`\<`TEnv`\>\>
 
 ***
 
@@ -1573,56 +634,24 @@ Defined in: [server/packages/server/src/commerce/types.ts:27](https://github.com
 
 ***
 
-### FirebaseAdminEffects
-
-Defined in: [server/packages/server/src/firebase/admin-effects.ts:14](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/firebase/admin-effects.ts#L14)
-
-The Firebase Admin effects used by authenticated engine paths.
-
-#### Methods
-
-##### notifyUser()
-
-```ts
-notifyUser(
-   d1,
-   userId,
-   message
-): Promise<void>;
-```
-
-Defined in: [server/packages/server/src/firebase/admin-effects.ts:16](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/firebase/admin-effects.ts#L16)
-
-Send one notification through the engine's registered-device store.
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `d1` | `D1Database` |
-| `userId` | `string` |
-| `message` | `NotificationMessage` |
-
-###### Returns
-
-`Promise`\<`void`\>
-
-***
-
 ### LegalConfig
 
-Defined in: [server/packages/server/src/site/config.ts:29](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L29)
+Defined in: [server/packages/server/src/site/config.ts:23](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L23)
 
-Legal document overrides. Each is an HTML **fragment**: body content only,
-no document wrapper; the engine supplies the shell, styling and footer.
-Omitted documents fall back to the engine's generic templates.
-
-A fragment is inserted as-is, so it is the implementor's own trusted markup
-with their own values already written in. There are no placeholders to fill:
-the engine's defaults take an [OperatorConfig](#operatorconfig) as typed props, which is
-what a template's tokens used to stand in for.
+Optional trusted HTML body fragments for the site's default pages.
+The Worker supplies the page layout, styles and footer.
 
 #### Properties
+
+##### dataPractices?
+
+```ts
+dataPractices?: readonly string[];
+```
+
+Defined in: [server/packages/server/src/site/config.ts:27](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L27)
+
+Plain-text disclosures added to the default privacy policy. Ignored when privacy is replaced.
 
 ##### deleteAccount?
 
@@ -1630,7 +659,7 @@ what a template's tokens used to stand in for.
 deleteAccount?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:32](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L32)
+Defined in: [server/packages/server/src/site/config.ts:28](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L28)
 
 ##### privacy?
 
@@ -1638,7 +667,7 @@ Defined in: [server/packages/server/src/site/config.ts:32](https://github.com/ei
 privacy?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:31](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L31)
+Defined in: [server/packages/server/src/site/config.ts:25](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L25)
 
 ##### terms?
 
@@ -1646,7 +675,123 @@ Defined in: [server/packages/server/src/site/config.ts:31](https://github.com/ei
 terms?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:30](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L30)
+Defined in: [server/packages/server/src/site/config.ts:24](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L24)
+
+***
+
+### LifecycleOptions
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:32](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L32)
+
+The knobs on the cron backstop, every one optional, so an implementor
+overrides only what they mean to and inherits `LIFECYCLE_DEFAULTS` for
+the rest. Surfaced as `lifecycle` on `createEngine`. Times are milliseconds.
+
+#### Properties
+
+##### deadlineGraceMs?
+
+```ts
+deadlineGraceMs?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:54](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L54)
+
+How far past its committed turn deadline an active game may sit before D1's
+copy is treated as diverged. A timed game's alarm fires within its deadline
+plus the engine's grace, and that fire writes to D1, so silence well past it
+means either the alarm or the mirror write was lost. Generous enough that a
+slow platform retry is never mistaken for divergence.
+
+##### guestBatch?
+
+```ts
+guestBatch?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:46](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L46)
+
+Max guests purged per run. A daily sweep, so a bounded batch drains a
+backlog over a few days rather than doing unbounded work in one run.
+
+##### guestInactivityMs?
+
+```ts
+guestInactivityMs?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:37](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L37)
+
+…AND it has had no game activity within this window. Short enough that a
+purge is never a painful surprise.
+
+##### guestMaxAgeMs?
+
+```ts
+guestMaxAgeMs?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:34](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L34)
+
+A guest is a purge candidate once its account is at least this old…
+
+##### lobbyTtlMs?
+
+```ts
+lobbyTtlMs?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:39](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L39)
+
+A lobby nobody started within this window is abandoned and reaped.
+
+##### mirrorStaleMs?
+
+```ts
+mirrorStaleMs?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:60](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L60)
+
+How long a non-terminal game may go without any D1 update before it is
+reconciled. This is the only signal that finds a *finish* whose D1 apply
+failed on an untimed game, which has no deadline to be late for — its row
+simply stops changing. Must stay below `untimedActiveTtlMs`, or the reap
+aborts such a game before this ever gets to repair it.
+
+##### reapBatch?
+
+```ts
+reapBatch?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:48](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L48)
+
+Max games reaped per run (same bounded-batch reasoning).
+
+##### reconcileBatch?
+
+```ts
+reconcileBatch?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:64](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L64)
+
+Max games reconciled per run. Each one wakes a Durable Object, so this is
+the tightest batch: a backlog is drained over several days rather than
+turning a daily sweep into a fan-out.
+
+##### untimedActiveTtlMs?
+
+```ts
+untimedActiveTtlMs?: number;
+```
+
+Defined in: [server/packages/server/src/lifecycle/cron.ts:43](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/lifecycle/cron.ts#L43)
+
+An untimed active game idle for this long is abandoned. Long, because
+untimed games are legitimately slow (correspondence-style) and have no
+deadline alarm to lean on, so this is the only backstop that ever ends one.
 
 ***
 
@@ -1702,147 +847,9 @@ Legal entity name. Also the page footers' copyright holder.
 
 ***
 
-### RatingDelta
-
-Defined in: server/packages/kernel/dist/index.d.ts:144
-
-One rated identity's before → after, exactly the rating_history row minus
-store keys. Computed by the D1 applier inside the rating CAS and delivered
-on the post-finish ratings transition (the `kind: "ratings"` action).
-
-#### Properties
-
-##### displayAfter
-
-```ts
-displayAfter: number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:152
-
-##### displayBefore
-
-```ts
-displayBefore: number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:149
-
-##### displayChange
-
-```ts
-displayChange: number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:153
-
-##### identity
-
-```ts
-identity: RatingIdentity;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:145
-
-##### muAfter
-
-```ts
-muAfter: number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:150
-
-##### muBefore
-
-```ts
-muBefore: number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:147
-
-##### pool
-
-```ts
-pool: string;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:146
-
-##### sigmaAfter
-
-```ts
-sigmaAfter: number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:151
-
-##### sigmaBefore
-
-```ts
-sigmaBefore: number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:148
-
-***
-
-### SelectedContent
-
-Defined in: [server/packages/server/src/commerce/types.ts:209](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L209)
-
-One content choice snapshotted onto a game at creation.
-
-#### Extends
-
-- [`ContentGrant`](#contentgrant)
-
-#### Properties
-
-##### classification
-
-```ts
-classification: ContentClassification;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:211](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L211)
-
-##### collection
-
-```ts
-collection: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:8](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L8)
-
-###### Inherited from
-
-[`ContentGrant`](#contentgrant).[`collection`](#collection)
-
-##### id
-
-```ts
-id: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:9](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L9)
-
-###### Inherited from
-
-[`ContentGrant`](#contentgrant).[`id`](#id)
-
-##### ownership
-
-```ts
-ownership: ContentOwnershipScope;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:210](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L210)
-
-***
-
 ### SiteConfig
 
-Defined in: [server/packages/server/src/site/config.ts:53](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L53)
+Defined in: [server/packages/server/src/site/config.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L49)
 
 The public web surface a deployed game serves on its own host: download page,
 legal documents, and the crawler files. Absent → none of it is mounted and
@@ -1859,7 +866,7 @@ The scaffold reserves these paths for the Worker with Static Assets'
 description?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:59](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L59)
+Defined in: [server/packages/server/src/site/config.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L55)
 
 Longer download-page prose. Defaults to `tagline`.
 
@@ -1869,7 +876,7 @@ Longer download-page prose. Defaults to `tagline`.
 legal?: LegalConfig;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:73](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L73)
+Defined in: [server/packages/server/src/site/config.ts:71](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L71)
 
 ##### madeByCredit?
 
@@ -1877,9 +884,9 @@ Defined in: [server/packages/server/src/site/config.ts:73](https://github.com/ei
 madeByCredit?: string | null;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:71](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L71)
+Defined in: [server/packages/server/src/site/config.ts:67](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L67)
 
-Footer credit line. Defaults to [DEFAULT\_CREDIT](#default_credit); `null` removes it.
+Footer credit line. Defaults to “Built with EigenInteractive”. Use `null` to remove it.
 
 ##### name?
 
@@ -1887,7 +894,7 @@ Footer credit line. Defaults to [DEFAULT\_CREDIT](#default_credit); `null` remov
 name?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L55)
+Defined in: [server/packages/server/src/site/config.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L51)
 
 Public game name in titles and OG tags. Defaults to `appName`.
 
@@ -1897,7 +904,7 @@ Public game name in titles and OG tags. Defaults to `appName`.
 ogImage?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:69](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L69)
+Defined in: [server/packages/server/src/site/config.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L65)
 
 Path under `public/` to the 1200x630 OG image. Defaults to
 `/og-image.png`, the name the
@@ -1911,7 +918,7 @@ surfaces. The engine never generates images.
 operator: OperatorConfig;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:72](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L72)
+Defined in: [server/packages/server/src/site/config.ts:68](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L68)
 
 ##### primaryColor
 
@@ -1919,7 +926,7 @@ Defined in: [server/packages/server/src/site/config.ts:72](https://github.com/ei
 primaryColor: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:61](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L61)
+Defined in: [server/packages/server/src/site/config.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L57)
 
 Hex accent colour, e.g. `#1a237e`. Also the `theme-color`.
 
@@ -1929,9 +936,19 @@ Hex accent colour, e.g. `#1a237e`. Also the `theme-color`.
 screenshots?: string[];
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:63](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L63)
+Defined in: [server/packages/server/src/site/config.ts:59](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L59)
 
 Filenames under `public/screenshots/`, shown as a scrolling strip.
+
+##### supportHtml?
+
+```ts
+supportHtml?: string;
+```
+
+Defined in: [server/packages/server/src/site/config.ts:70](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L70)
+
+Optional trusted HTML fragment replacing the default support content.
 
 ##### tagline
 
@@ -1939,203 +956,11 @@ Filenames under `public/screenshots/`, shown as a scrolling strip.
 tagline: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L57)
+Defined in: [server/packages/server/src/site/config.ts:53](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L53)
 
 One-sentence hook. The meta description and OG description.
 
-***
-
-### TokenVerifier
-
-Defined in: [server/packages/server/src/auth/identity.ts:15](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L15)
-
-#### Methods
-
-##### verify()
-
-```ts
-verify(token): Promise<AuthClaims>;
-```
-
-Defined in: [server/packages/server/src/auth/identity.ts:16](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/auth/identity.ts#L16)
-
-###### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `token` | `string` |
-
-###### Returns
-
-`Promise`\<[`AuthClaims`](#authclaims)\>
-
-***
-
-### VerifiedCommerceEvent
-
-Defined in: [server/packages/server/src/commerce/types.ts:143](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L143)
-
-A provider-authenticated notification resolved to current provider state.
-
-#### Properties
-
-##### accountId?
-
-```ts
-accountId?: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:151](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L151)
-
-The Eigen account the provider says the purchase belongs to. Absent when
-it names none -- a Play resubscription made from the Play Store carries no
-obfuscated account id -- and the ledger then attributes the transaction
-through the row it already has, or the one it replaced.
-
-##### providerEventId
-
-```ts
-providerEventId: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:144](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L144)
-
-##### transaction
-
-```ts
-transaction: VerifiedCommerceTransaction;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:152](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L152)
-
-***
-
-### VerifiedCommerceTransaction
-
-Defined in: [server/packages/server/src/commerce/types.ts:68](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L68)
-
-Provider output after server-side verification. Never accepted from a client.
-
-#### Properties
-
-##### kind
-
-```ts
-kind: "oneTime" | "subscription";
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:74](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L74)
-
-Must match the configured logical offer kind.
-
-##### providerAccountId?
-
-```ts
-providerAccountId?: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:80](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L80)
-
-Provider customer/account id, when the provider exposes one.
-
-##### providerReference
-
-```ts
-providerReference: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:72](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L72)
-
-What this transaction serves now. A subscription's may change over its
-life (a plan change), and the ledger moves it to the matching offer.
-
-##### providerTransactionId
-
-```ts
-providerTransactionId: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:69](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L69)
-
-##### purchasedAt
-
-```ts
-purchasedAt: number;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:76](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L76)
-
-##### replacesProviderTransactionId?
-
-```ts
-replacesProviderTransactionId?: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:96](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L96)
-
-The transaction this one replaced at the provider, when it says so: Play
-issues a new purchase token for every plan change and for a resubscription
-after a lapse, and names the old token as `linkedPurchaseToken`. The ledger
-ends the replaced transaction, so the old token's grants do not outlive it,
-and attributes this one through it when the provider names no account.
-
-##### requiresAcknowledgement?
-
-```ts
-requiresAcknowledgement?: boolean;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:88](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L88)
-
-True when the provider requires a post-ledger acknowledgement.
-
-##### sealedProviderState?
-
-```ts
-sealedProviderState?: string;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:86](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L86)
-
-Adapter-sealed state needed for later verification (for example an
-encrypted Play purchase token). It MUST be safe to persist in D1 and MUST
-never contain a plaintext receipt, token, or payment credential.
-
-##### state
-
-```ts
-state: CommerceTransactionState;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:75](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L75)
-
-##### validFrom
-
-```ts
-validFrom: number;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:77](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L77)
-
-##### validUntil?
-
-```ts
-validUntil?: number;
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:78](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L78)
-
 ## Type Aliases
-
-### CommerceTransactionState
-
-```ts
-type CommerceTransactionState = "pending" | "active" | "grace" | "expired" | "revoked";
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L65)
-
-***
 
 ### CommercialLimit
 
@@ -2153,59 +978,6 @@ type CommercialLimit =
 ```
 
 Defined in: [server/packages/server/src/commerce/types.ts:23](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L23)
-
-***
-
-### CommercialMetric
-
-```ts
-type CommercialMetric = "game.create.success" | "games.openCreated" | "bot.game.success";
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:19](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L19)
-
-***
-
-### CommercialPeriod
-
-```ts
-type CommercialPeriod =
-  | {
-  kind: "calendarMonth";
-  timezone: "UTC";
-}
-  | {
-  kind: "subscriptionPeriod";
-}
-  | {
-  kind: "lifetime";
-}
-  | {
-  kind: "concurrent";
-};
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:21](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L21)
-
-***
-
-### ContentClassification
-
-```ts
-type ContentClassification = "sharedRuleset" | "cosmetic";
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:12](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L12)
-
-***
-
-### ContentOwnershipScope
-
-```ts
-type ContentOwnershipScope = "creator" | "eachParticipant" | "viewer";
-```
-
-Defined in: [server/packages/server/src/commerce/types.ts:13](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/types.ts#L13)
 
 ***
 
@@ -2245,151 +1017,44 @@ Defined in: [server/packages/server/src/commerce/types.ts:4](https://github.com/
 
 The engine-owned commercial authorization vocabulary.
 
-## Variables
-
-### DEADLINE\_GRACE\_MS
-
-```ts
-const DEADLINE_GRACE_MS: 750 = 750;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:392
-
-Grace window (ms) added to every deadline comparison so a player who
-submits on time is not rejected because network latency carried the request
-past the deadline. Keep it small relative to per-action `turnSeconds`
-windows. Clients display the actual deadline.
-
-***
-
-### DEFAULT\_BOT\_TIER
-
-```ts
-const DEFAULT_BOT_TIER: "standard" = "standard";
-```
-
-Defined in: [server/packages/server/src/commerce/capability.ts:14](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/capability.ts#L14)
-
-The tier of every bot `botTiers` does not list.
-
-Every bot belongs to exactly one tier, so a `bot.use` grant always names one
-and covers only that one. There is deliberately no grant meaning "every bot":
-it is the grant a free profile reaches for to keep ordinary bots free, and it
-would quietly cover the paid tiers too. A deployment that prices no bot grants
-`standard`; one that sells a tier grants `standard` free and the paid tier
-through an entitlement.
-
-***
-
-### DEFAULT\_CREDIT
-
-```ts
-const DEFAULT_CREDIT: "Built with EigenInteractive" = "Built with EigenInteractive";
-```
-
-Defined in: [server/packages/server/src/site/config.ts:41](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L41)
-
-The credit line in every page footer. Set `site.madeByCredit` to your own
-string, or to `null` to drop it.
-
-The footer links whichever part of the line reads `EigenInteractive`, so a
-custom credit that names the engine gets the link too, and one that does not
-renders as plain text rather than pointing somewhere it never mentioned.
-
 ## Functions
-
-### capabilityAllows()
-
-```ts
-function capabilityAllows(granted, required): boolean;
-```
-
-Defined in: [server/packages/server/src/commerce/capability.ts:83](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/capability.ts#L83)
-
-Whether a grant covers a requirement. A grant covers exactly the resource it
-names and nothing wider: a creation access mode, a bot tier, a content item.
-As with `game.create`, there is no unparameterized grant standing for "all of
-them", because that is the grant that silently gives away what a deployment
-sells.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `granted` | [`EngineAccessCapability`](#engineaccesscapability) |
-| `required` | [`EngineAccessCapability`](#engineaccesscapability) |
-
-#### Returns
-
-`boolean`
-
-***
-
-### capabilityKey()
-
-```ts
-function capabilityKey(capability): string;
-```
-
-Defined in: [server/packages/server/src/commerce/capability.ts:60](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/capability.ts#L60)
-
-Stable structural identity for set membership, logs, and error details.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `capability` | [`EngineAccessCapability`](#engineaccesscapability) |
-
-#### Returns
-
-`string`
-
-***
 
 ### createEngine()
 
 ```ts
-function createEngine<TEnv, TDO>(cfg): ExportedHandler<TEnv>;
+function createEngine<TEnv>(config): Engine<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:492](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L492)
+Defined in: [server/packages/server/src/worker.ts:22](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/worker.ts#L22)
 
-Creates the complete Cloudflare Worker for one game deployment.
-
-Call this once from the default export of `src/index.ts`. The returned
-handler mounts the authenticated game API, WebSocket upgrades, scheduled
-lifecycle work, and any configured public/deep-link routes. Game
-implementors provide only [EngineConfig.gameModule](#gamemodule-1) and binding
-accessors; routes, persistence, migrations, authentication, and session
-dispatch stay engine-owned.
+Configure the Worker and its game objects once.
 
 #### Type Parameters
 
 | Type Parameter |
 | ------ |
 | <a id="type-parameter-tenv-4"></a> `TEnv` *extends* `object` |
-| <a id="type-parameter-tdo-1"></a> `TDO` *extends* [`BaseGameDO`](#abstract-basegamedo)\<`TEnv`\> |
 
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `cfg` | [`EngineConfig`](#engineconfig)\<`TEnv`, `TDO`\> |
+| `config` | [`EngineConfig`](#engineconfig)\<`TEnv`\> |
 
 #### Returns
 
-`ExportedHandler`\<`TEnv`\>
+[`Engine`](#engine)\<`TEnv`\>
 
 #### Example
 
 ```ts
-export default createEngine({
-  gameModule,
-  appName: "My Game",
-  d1: (env: Env) => env.GAME_DB,
-  gameDO: (env: Env) => env.GAME_DO,
+const engine: Engine<Env> = createEngine<Env>({
+  gameModule, appName: "My Game",
+  d1: env => env.GAME_DB,
+  gameDO: env => env.GAME_DO,
 });
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
 ***
@@ -2429,86 +1094,3 @@ owners you would re-issue all of them for.
 #### Returns
 
 `Promise`\<`string`\>
-
-***
-
-### displayRating()
-
-```ts
-function displayRating(mu, sigma): number;
-```
-
-Defined in: server/packages/kernel/dist/index.d.ts:157
-
-max(0, round((mu − 3σ) · 40)): the one server-side home of the display
-formula (the client mirrors it for optimistic display only).
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `mu` | `number` |
-| `sigma` | `number` |
-
-#### Returns
-
-`number`
-
-***
-
-### openApiDocument()
-
-```ts
-function openApiDocument(version): OpenAPIObject;
-```
-
-Defined in: [server/packages/server/src/engine.ts:577](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L577)
-
-Build the API document from an inert app: route handlers never run, so
-the context can refuse everything. `appName` is an unused placeholder here:
-with `deepLink: null` the landing route (its only reader) is never mounted.
-
-`version` is an argument rather than a constant in here because it has
-exactly one correct value, `@eigeninteractive/server`'s own, and changesets
-owns that value. Baked in as a literal it silently disagrees with the package
-on the first release: nothing reads it back, and the CI drift check only
-compares this file against itself, so the lie survives every check. The Dart
-client's pubspec is stamped from the same source for the same reason.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `version` | `string` |
-
-#### Returns
-
-`OpenAPIObject`
-
-***
-
-### resolveCommerce()
-
-```ts
-function resolveCommerce<TEnv>(config): ResolvedCommerce;
-```
-
-Defined in: [server/packages/server/src/commerce/catalog.ts:77](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/catalog.ts#L77)
-
-Validate a deployment catalog once, before any request can reach it.
-
-#### Type Parameters
-
-| Type Parameter |
-| ------ |
-| <a id="type-parameter-tenv-5"></a> `TEnv` |
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `config` | [`CommerceConfig`](#commerceconfig)\<`TEnv`\> |
-
-#### Returns
-
-`ResolvedCommerce`

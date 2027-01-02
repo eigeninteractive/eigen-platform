@@ -62,6 +62,12 @@ class SampleRules
       const PlayerLimits(minPlayers: 2, maxPlayers: 2);
 
   @override
+  SampleConfig get defaultConfig => const SampleConfig();
+
+  @override
+  Map<String, dynamic> serializeConfig(SampleConfig config) => {};
+
+  @override
   SampleConfig parseConfig(Map<String, dynamic> json) => const SampleConfig();
 
   @override

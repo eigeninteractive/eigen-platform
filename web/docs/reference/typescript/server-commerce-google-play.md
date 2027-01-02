@@ -7,7 +7,7 @@ requires a purchase to be acknowledged within three days or it is
 automatically refunded, and the acknowledgement must happen only after the
 entitlement is durable -- which is exactly the order
 `acknowledgeIfNeeded` enforces: ledger first, provider second, and the
-reconciliation sweep repairs an acknowledgement lost in between.
+scheduled retry repairs an acknowledgement lost in between.
 
 Play-specific facts shape the rest:
 
@@ -41,24 +41,17 @@ Play-specific facts shape the rest:
   `productsv2` and `subscriptionsv2` but acknowledged at the v1
   `products/{productId}/tokens` and `subscriptions/{productId}/tokens`,
   which have no v2 counterpart.
-- **A refund is a notification, not a state.** A voided one-time purchase
-  may still read as purchased, so the voided notification itself revokes it,
-  as Google's notification reference allows.
-- **Notifications are authenticated by their delivery, not their body.**
-  Google signs nothing in a Real-time Developer Notification. Pub/Sub push
-  attaches a Google-signed token naming the service account it delivers as
-  and the endpoint it delivers to, so a notification is read only when that
-  token verifies, names this game's service account, and was minted for the
-  URL it arrived at.
-
-There is no `createCheckout`: Play checkout is launched by the Billing
-library on the device, and the engine answers that plainly for this provider.
+- A full void is definitive. A developer can issue a goodwill refund
+  without revoking access, so refundable quantity alone on a claim cannot
+  prove that Play took the product back.
+- Verify Pub/Sub delivery as this game's service account for this URL.
+  Play checkout runs through the device Billing Library.
 
 ## Interfaces
 
 ### GooglePlayCommerceConfig
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:71](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L71)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:64](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L64)
 
 #### Type Parameters
 
@@ -74,7 +67,7 @@ Defined in: [server/packages/server/src/commerce/providers/google-play.ts:71](ht
 now?: () => number;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:82](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L82)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:75](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L75)
 
 ###### Returns
 
@@ -88,7 +81,7 @@ Defined in: [server/packages/server/src/commerce/providers/google-play.ts:82](ht
 packageName(env): string | undefined;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:73](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L73)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:66](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L66)
 
 The app's package name, e.g. `com.example.game`.
 
@@ -108,7 +101,7 @@ The app's package name, e.g. `com.example.game`.
 purchaseTokenKey(env): string | undefined;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:81](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L81)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:74](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L74)
 
 An independent, base64url-encoded 32-byte Worker secret for purchase tokens.
 
@@ -128,7 +121,7 @@ An independent, base64url-encoded 32-byte Worker secret for purchase tokens.
 serviceAccountEmail(env): string | undefined;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:77](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L77)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:70](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L70)
 
 The service account's `client_email` from its JSON key. It is also the
 account the Pub/Sub push subscription delivers notifications as: a
@@ -150,7 +143,7 @@ notification delivered as anyone else is refused.
 serviceAccountPrivateKey(env): string | undefined;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:79](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L79)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:72](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L72)
 
 The service account's PKCS#8 `private_key`, PEM, newlines intact.
 
@@ -172,7 +165,7 @@ The service account's PKCS#8 `private_key`, PEM, newlines intact.
 function googlePlayCommerceProvider<TEnv>(config): CommerceProvider<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:206](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L206)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:201](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L201)
 
 #### Type Parameters
 
@@ -188,7 +181,7 @@ Defined in: [server/packages/server/src/commerce/providers/google-play.ts:206](h
 
 #### Returns
 
-[`CommerceProvider`](server.md#commerceprovider)\<`TEnv`\>
+[`CommerceProvider`](server-commerce-kit.md#commerceprovider)\<`TEnv`\>
 
 ***
 
@@ -198,7 +191,7 @@ Defined in: [server/packages/server/src/commerce/providers/google-play.ts:206](h
 function googlePlaySubscriptionReference(productId, basePlanId): string;
 ```
 
-Defined in: [server/packages/server/src/commerce/providers/google-play.ts:125](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L125)
+Defined in: [server/packages/server/src/commerce/providers/google-play.ts:119](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/commerce/providers/google-play.ts#L119)
 
 The `providerReference` a catalog names for a Play subscription base plan.
 

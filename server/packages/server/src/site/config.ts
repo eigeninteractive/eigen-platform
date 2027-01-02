@@ -18,17 +18,13 @@ export interface OperatorConfig {
   effectiveDate: string;
 }
 
-/** Legal document overrides. Each is an HTML **fragment**: body content only,
- * no document wrapper; the engine supplies the shell, styling and footer.
- * Omitted documents fall back to the engine's generic templates.
- *
- * A fragment is inserted as-is, so it is the implementor's own trusted markup
- * with their own values already written in. There are no placeholders to fill:
- * the engine's defaults take an {@link OperatorConfig} as typed props, which is
- * what a template's tokens used to stand in for. */
+/** Optional trusted HTML body fragments for the site's default pages.
+ * The Worker supplies the page layout, styles and footer. */
 export interface LegalConfig {
   terms?: string;
   privacy?: string;
+  /** Plain-text disclosures added to the default privacy policy. Ignored when privacy is replaced. */
+  dataPractices?: readonly string[];
   deleteAccount?: string;
 }
 
@@ -67,9 +63,11 @@ export interface SiteConfig {
    * prescribes for the Flutter app's own share card: one image, both
    * surfaces. The engine never generates images. */
   ogImage?: string;
-  /** Footer credit line. Defaults to {@link DEFAULT_CREDIT}; `null` removes it. */
+  /** Footer credit line. Defaults to “Built with EigenInteractive”. Use `null` to remove it. */
   madeByCredit?: string | null;
   operator: OperatorConfig;
+  /** Optional trusted HTML fragment replacing the default support content. */
+  supportHtml?: string;
   legal?: LegalConfig;
 }
 
@@ -85,5 +83,6 @@ export interface ResolvedSite {
   ogImage: string;
   madeByCredit: string | null;
   operator: OperatorConfig;
+  supportHtml?: string;
   legal: { terms: string; privacy: string; deleteAccount: string };
 }

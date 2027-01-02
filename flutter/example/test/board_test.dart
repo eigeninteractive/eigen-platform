@@ -11,7 +11,6 @@ library;
 
 import 'package:eigen_flutter/eigen_flutter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rps_example/rps.dart';
 import 'package:rps_example/src/v1/board.dart';
@@ -217,6 +216,7 @@ RpsV1Context _context({
   Future<ActionSubmitResult> Function(RpsV1Action)? onAction,
 }) {
   return RpsV1Context(
+    rules: const RpsRulesV1(),
     config: RpsV1Config(targetWins: 3),
     frame: GameFrame(
       observation: observation,
@@ -252,15 +252,12 @@ GamePlayer _player(int index, String name) => GamePlayer(
   ),
 );
 
-Widget _harness(Widget content) => ProviderScope(
-  overrides: [
-    appConfigProvider.overrideWithValue(
-      const AppConfig(
-        branding: Branding(appName: 'RPS', seedColor: Colors.teal),
-        engine: EngineConfig(apiBaseUrl: 'https://example.invalid'),
-      ),
-    ),
-  ],
+Widget _harness(Widget content) => EigenFlutterScope(
+  module: const RpsModule(),
+  config: const AppConfig(
+    branding: Branding(appName: 'RPS', seedColor: Colors.teal),
+    engine: EngineConfig(apiBaseUrl: 'https://example.invalid'),
+  ),
   child: MaterialApp(home: Scaffold(body: content)),
 );
 

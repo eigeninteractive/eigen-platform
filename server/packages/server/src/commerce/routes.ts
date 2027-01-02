@@ -5,7 +5,8 @@ import { HttpError } from "../http.js";
 import { errorShape } from "../routes/wire.js";
 import { readEffectiveAccess } from "./access.js";
 import { acquireCheckout, finishCheckout, releaseCheckout, reserveCheckout } from "./checkout.js";
-import { readProviderAccount, recordProviderAccount, recordVerifiedEvent, recordVerifiedTransaction } from "./ledger.js";
+import { enqueue, processNotification } from "./inbox.js";
+import { readProviderAccount, recordProviderAccount, recordVerifiedTransaction } from "./ledger.js";
 import { ProviderRefusal } from "./provider-kit.js";
 import { acknowledgeIfNeeded } from "./provider-lifecycle.js";
 import type { CommerceOffer, CommerceProvider, ResolvedCommerce } from "./types.js";
@@ -317,7 +318,6 @@ export function registerCommerceWebhookRoutes(app: EngineApp, ctx: RouteContext)
     if (adapter.verifyWebhook === undefined) {
       throw new HttpError(404, `The ${adapter.key} provider has no webhook`);
     }
-    const observedAt = resolved.now();
     const event = await providerCall(`The ${adapter.key} webhook could not be verified`, async () => {
       try {
         return (await adapter.verifyWebhook?.(c.env, c.req.raw)) ?? null;
@@ -332,16 +332,9 @@ export function registerCommerceWebhookRoutes(app: EngineApp, ctx: RouteContext)
     });
     // An authentic notification about no purchase: nothing to record.
     if (event === null) return c.body(null, 204);
-    const reference = await recordVerifiedEvent(ctx.d1(c.env), {
-      catalog: resolved.catalog,
-      provider: adapter.key,
-      event,
-      now: resolved.now(),
-      observedAt,
-    });
-    if (reference !== null) {
-      await providerCall(`The ${adapter.key} provider could not acknowledge this purchase`, async () => await acknowledgeIfNeeded(ctx.d1(c.env), adapter, c.env, reference, resolved.now));
-    }
+    const d1 = ctx.d1(c.env);
+    const [work] = await enqueue(d1, adapter.key, event, resolved.now()).returning();
+    if (work) c.executionCtx.waitUntil(processNotification(d1, resolved, adapter, c.env, work));
     return c.body(null, 204);
   });
 }

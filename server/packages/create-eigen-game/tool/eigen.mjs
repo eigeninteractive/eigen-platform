@@ -3,6 +3,9 @@
 // Keep scaffolding separate from commands run in an existing project.
 const [command] = process.argv.splice(2, 1);
 switch (command) {
+  case "assets":
+    await import("./assets.mjs");
+    break;
   case "dev":
     await import("./dev.mjs");
     break;
@@ -16,5 +19,5 @@ switch (command) {
     await import("./enable-firebase.mjs");
     break;
   default:
-    throw new Error("Expected dev, build-service-worker, check-deploy or enable-firebase.");
+    throw new Error("Expected assets, dev, build-service-worker, check-deploy or enable-firebase.");
 }

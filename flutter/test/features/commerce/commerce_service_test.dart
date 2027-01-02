@@ -1,6 +1,6 @@
 import 'package:eigen_client/runtime.dart';
-import 'package:eigen_flutter/features/commerce/data/commerce_service.dart';
-import 'package:eigen_flutter/features/commerce/domain/purchase_gateway.dart';
+import 'package:eigen_flutter/src/features/commerce/data/commerce_service.dart';
+import 'package:eigen_flutter/src/features/commerce/domain/purchase_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AccessSnapshot _access() => AccessSnapshot.fromJson({

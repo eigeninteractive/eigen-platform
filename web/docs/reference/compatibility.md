@@ -107,6 +107,16 @@ serve existing clients. If a new response requires an app update, make the
 compatible app available to the full audience before enabling that response.
 An app in a staged rollout may be unavailable to some players.
 
+## Scope of 1.x
+
+Eigen is still pre-1.0. At 1.0, the compatibility commitment will cover
+documented package entry points, game contracts and client protocol
+behaviour. Internal modules, generated implementation details and the
+shell's exact layout can change. Before removing a public API, document a
+replacement and deprecate the old API in a compatible minor release.
+Remove it in a major release. A package major alone never makes it safe
+to discard stored games or stop serving installed clients.
+
 ## Reading the docs at the right version
 
 The root docs follow the current engine line. For an older release, check

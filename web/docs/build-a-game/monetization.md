@@ -45,7 +45,7 @@ Pass a `commerce` block to `createEngine`. This example has unrestricted human
 play, a permanent cosmetic/variant product, and a subscription for advanced bots.
 
 ```ts
-import { createEngine } from "@eigeninteractive/server";
+import { createEngine, type Engine } from "@eigeninteractive/server";
 import {
 	googlePlayCommerceProvider,
 	googlePlaySubscriptionReference,
@@ -67,11 +67,12 @@ const stripe = stripeCommerceProvider<Env>({
 	webhookSecret: (env) => env.STRIPE_WEBHOOK_SECRET,
 });
 
-export default createEngine({
+const engine: Engine<Env> = createEngine<Env>({
 	// The ordinary game, D1, Durable Object, and identity configuration.
 	gameModule,
-	d1: (env: Env) => env.DB,
-	gameDO: (env: Env) => env.GAME_DO,
+	appName: "My Game",
+	d1: (env) => env.DB,
+	gameDO: (env) => env.GAME_DO,
 
 	commerce: {
 		providers: [play, stripe],
@@ -148,6 +149,9 @@ export default createEngine({
 		},
 	},
 });
+
+export class GameDO extends engine.GameDO {}
+export default engine.worker;
 ```
 
 An offer names what it is sold as at each storefront that sells it, keyed by the
@@ -187,7 +191,7 @@ Three things are permanent from the moment anything is sold under them:
   through it.
 - **A provider reference, while the store may still report on it.** Renewals
   arrive naming the reference they were bought at. One the catalog no longer
-  maps is refused and the transaction shows up on `GET /ops/commerce/stalled`:
+  maps is refused and the transaction shows up on `GET /api/ops/commerce/stalled`:
   a subscriber's access ends with their paid period while the store keeps
   charging them. Refunds and expiries under a retired reference still apply,
   because they only take access away.
@@ -498,7 +502,7 @@ Then, in the [Play Console](https://play.google.com/console/):
    developer notifications_, check _Enable real-time notifications_, enter the
    topic name `projects/your-cloud-project-id/topics/play-notifications`, and
    choose _Get all notifications for subscriptions and one-time products_.
-   One-time notifications are how a refunded unlock is taken back.
+   Keep void notifications enabled for prompt revocation.
 3. Save, then **Send test message**. Your Worker answers it with 204 and
    records nothing. Anything else is in the Worker's log: a refused token
    usually means `WEBHOOK` differs from the URL the Worker serves.
@@ -533,6 +537,8 @@ curl https://api.stripe.com/v1/webhook_endpoints -u "$STRIPE_SECRET_KEY:" \
   -d "enabled_events[]=checkout.session.expired" \
   -d "enabled_events[]=customer.subscription.created" \
   -d "enabled_events[]=customer.subscription.updated" \
+  -d "enabled_events[]=customer.subscription.paused" \
+  -d "enabled_events[]=customer.subscription.resumed" \
   -d "enabled_events[]=customer.subscription.deleted" \
   -d "enabled_events[]=charge.refunded" \
   -d "enabled_events[]=charge.dispute.closed" \
@@ -582,35 +588,66 @@ In the [Razorpay Dashboard](https://dashboard.razorpay.com/):
    `https://yourgame.example/api/commerce/razorpay/webhook`, generate a secret
    with `openssl rand -hex 32` and store it as `RAZORPAY_WEBHOOK_SECRET`, add
    an alert email, and turn on `subscription.*`, `payment.captured`,
-   `payment.failed` and `refund.processed`.
+   `payment.failed`, `payment_link.paid`, `refund.processed` and
+   `payment.dispute.*`.
 
 Razorpay disables a webhook that has failed for 24 hours, and turning it back on
 is manual, so the alert email matters. Test mode keeps its own keys and
 webhooks; set both up again there.
 
-### What differs between storefronts
+### Recover missed purchases and changes
 
-Each reference page carries the adapter's full configuration. These are worth
-knowing before you choose:
+Keep both cron triggers from the scaffold. The daily trigger handles game
+and account maintenance. When commerce is enabled, `0 * * * *` runs recovery
+at the start of each hour. No queue binding or game-specific retry settings
+are required.
 
-- **Play refunds an unacknowledged purchase after three days.** The engine
-  acknowledges only after the entitlement is durable and retries a lost
-  acknowledgement on the reconciliation sweep, so this is handled — but it is
-  why `sealedProviderState` exists, and why a Play deployment must let the
-  scheduled run happen.
-- **Notifications are checked before they are read.** Stripe and Razorpay sign
-  the body. Google signs nothing in a Play notification, so the adapter reads
-  one only when Pub/Sub delivered it as your service account, with a token
-  minted for your endpoint.
-- **Every authentic notification is answered 2xx.** One about no purchase —
-  a Stripe event beyond the lifecycle ones, a Razorpay payment that names no
-  Eigen offer — is accepted with nothing recorded. That matters most on
-  Razorpay, which disables a webhook that has failed for 24 hours.
-- **Refunds revoke.** A full refund takes back what was bought on all three. A
-  lost chargeback does too on Play and Stripe; Razorpay disputes are not read,
-  so revoke one by refunding it. A partial refund of a Play purchase of several
-  items ends it once nothing is left; a partial Stripe or Razorpay refund keeps
-  it.
+A successful webhook response means Eigen authenticated the delivery and
+saved the work in D1, or recognized an unrelated or duplicate event. The
+Worker starts verification immediately. If it stops, the next runs pick up
+unfinished work. Hosted checkout also schedules its own check in case the
+player closes the browser and the webhook never arrives.
+
+The Worker checks only due purchases. New Play purchases are acknowledged
+immediately after committing access. Failed acknowledgements get separate
+retry capacity because [Play can refund an unacknowledged purchase after
+three days](https://developer.android.com/google/play/billing/integrate).
+Subscriptions are due for a check at the verified period boundary, hourly
+during grace and every six hours while suspended. The next hourly run
+picks up due work. Access expires at its verified deadline even during an
+outage. A suspension grants no access but can recover. Settled unlocks have
+no periodic polling.
+
+Once an hour the Worker checks for changes missed by webhooks. The first
+run looks back a day. Each page is saved with its checkpoint. Later runs
+continue from that checkpoint with a short overlap. Work per run is bounded,
+so these are scheduling intervals, not guaranteed completion times.
+
+| Store       | Recovery and access                                                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Play | [Voided Purchases](https://developers.google.com/android-publisher/voided-purchases) recovers revocations and chargebacks. A refund without revocation keeps the unlock. A partial void ends it when no quantity remains. Restore on the device can recover a purchase token the server never received. |
+| Stripe      | [Events](https://docs.stripe.com/api/events/list) identifies changed sessions, subscriptions and charges. A full refund or lost dispute ends a one-time unlock.                                                                                                                                         |
+| Razorpay    | [Refunds](https://razorpay.com/docs/api/refunds/fetch-all/) and [disputes](https://razorpay.com/docs/api/disputes/fetch-all/) stay under review until resolved. A full refund or lost dispute ends a one-time unlock.                                                                                   |
+
+A refunded historical subscription charge does not by itself cancel the
+subscription. The provider's current subscription determines access. Other
+purchases that grant the same entitlement remain valid.
+
+Use the [operator token](../ship-it/configure.md) with
+`GET /api/ops/commerce/stalled`. Check `transactions` for repeated failures,
+`events` for unresolved errors and `feeds` for the last completed window
+(`through`, epoch milliseconds). `dueEvents` and `dueTransactions` show
+each store's overdue count and `oldestDueAt` in epoch milliseconds. Check
+whether that timestamp advances between hourly runs. Growing lag can mean
+the incoming volume exceeds recovery capacity even if every request succeeds.
+Investigate stalled feeds, missing Play
+quantities and pending acknowledgements promptly. Stripe and Play retain
+30 days of changes. After a longer outage, check Worker logs for recovery
+gaps and reconcile the missing period with the storefront manually. Check
+that Razorpay has not disabled webhook delivery.
+
+### Subscription details
+
 - **Razorpay's `pending` is a grace period**, not an unpaid purchase: an
   auto-charge failed and is being retried. The adapter maps it to `grace` so a
   paying player is not cut off mid-retry.
@@ -648,6 +685,8 @@ whose optional members are how an adapter declares what its storefront can
 actually do:
 
 ```ts
+import type { CommerceProvider } from "@eigeninteractive/server/commerce-kit";
+
 const provider: CommerceProvider<Env> = {
 	key: "my_store",
 
@@ -662,19 +701,31 @@ const provider: CommerceProvider<Env> = {
 	},
 
 	async verifyWebhook(env, request) {
-		// Authenticate the raw request, then resolve current provider state,
-		// with the provider's own event id as providerEventId. Resolve null for
-		// an authentic notification about no purchase.
-		return verifyNotification(env, request);
+		// Authenticate the raw request. Return null for unrelated events.
+		const event = await authenticate(env, request);
+		return {
+			providerEventId: event.id,
+			kind: event.type,
+			reference: event.objectId,
+		};
+	},
+
+	async resolveNotification(env, notification) {
+		// Fetch current state and ownership. Return "pending" to check again.
+		return readNotification(env, notification);
 	},
 
 	validateReference(providerReference, kind) {
 		// Throw at startup for a reference this storefront could never sell.
 	},
 
-	async reconcile(env, transactions) {
-		// Refresh the bounded set of nonterminal provider transactions.
-		return refreshTransactions(env, transactions);
+	async refresh(env, transaction) {
+		return readPurchase(env, transaction);
+	},
+
+	recovery: {
+		// Return { notifications, next } for one page. Omit next on the last page.
+		events: (env, window) => listChanges(env, window),
 	},
 
 	// Omit `createCheckout` and `management` entirely when the storefront has
@@ -694,7 +745,11 @@ of being resent for days.
 
 ## Connect the client
 
-The pure Dart client exposes `CommerceRepository` for:
+Import `package:eigen_flutter/commerce.dart` for `commerceServiceProvider`
+and `storefrontsProvider`. The default Flutter import stays focused on the game.
+
+Custom Dart clients can use `CommerceRepository` from
+`package:eigen_client/eigen_client.dart` for:
 
 - `getCatalog()` and `getAccess()`;
 - server-verified `claim()` and `restore()`;
@@ -787,7 +842,7 @@ Worker's origin, so `https://yourgame.example/store/return` needs nothing more.
 It must be `http`/`https` — a custom URI scheme will not do, so on Android it
 is an App Link. It is also not proof of payment: a browser closed on a slow network returns nothing at all, which a
 `HostedStorefront` reports as `PurchaseUpdateState.pending` rather than a
-failure. The provider webhook remains authoritative.
+failure. The Worker verifies payment through the provider.
 
 Leaving and coming back are separate events, and on the web separate page
 loads: opening checkout replaces the page, so the return is an ordinary cold
@@ -819,8 +874,9 @@ build. Play Billing is Android-only, and so is this.
 - Require a recoverable signed-in account before launching checkout.
 - Verify purchase evidence and webhook authenticity inside the provider
   adapter; never accept a client assertion as an entitlement.
-- Implement `verifyWebhook` for lifecycle changes and `reconcile` for missed
-  notifications. The scheduled Worker run processes a bounded batch.
+- Pair `verifyWebhook` with `resolveNotification`. Use `refresh` for due
+  transactions and `recovery` for missed changes. Return a private `recovery`
+  notification from hosted checkout to follow up on a missing return.
 - Keep raw receipts, tokens, card data, and provider secrets out of responses
   and routine logs.
 - Display provider-localized price data rather than hard-coded price strings.
