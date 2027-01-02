@@ -97,26 +97,11 @@ function identityOf(player: PlayerInput): RatingIdentity {
   throw new Error(`Player ${player.playerIndex} has no identity`);
 }
 
-/** Group items into buckets sharing the same key, preserving first-seen
- * order. Every returned bucket is non-empty by construction. */
-function groupBy<T>(items: T[], keyOf: (item: T) => string | number): T[][] {
-  const groups = new Map<string | number, T[]>();
-  for (const item of items) {
-    const group = groups.get(keyOf(item));
-    if (group) group.push(item);
-    else groups.set(keyOf(item), [item]);
-  }
-  return [...groups.values()];
-}
-
 /** Rate one field of seats and return each seat's posterior by playerIndex.
  * Seats sharing a teamIndex are rated as a single team. */
 function rateField(field: PlayerInput[]) {
-  const teams = groupBy(field, (p) => p.teamIndex);
-  const posteriors = rate(
-    teams.map((team) => team.map((p) => rating({ mu: p.mu, sigma: p.sigma }))),
-    { rank: teams.map((team) => team[0].placement) },
-  );
+  const teams = [...Map.groupBy(field, (p) => p.teamIndex).values()];
+  const posteriors = rate(teams, { rank: teams.map((team) => team[0].placement) });
   const bySeat = new Map<number, Rating>();
   teams.forEach((team, t) => {
     team.forEach((p, s) => {
@@ -195,7 +180,5 @@ function multiSeatUpdate(seats: PlayerInput[], field: PlayerInput[]): RatingResu
  */
 export function computeRatings(players: PlayerInput[]): RatingResult[] {
   const fieldPosteriors = rateField(players);
-  return groupBy(players, keyOf)
-    .filter((seats) => hasIdentity(seats[0]))
-    .map((seats) => (seats.length === 1 ? singleSeatUpdate(seats[0], fieldPosteriors) : multiSeatUpdate(seats, players)));
+  return [...Map.groupBy(players, keyOf).values()].filter((seats) => hasIdentity(seats[0])).map((seats) => (seats.length === 1 ? singleSeatUpdate(seats[0], fieldPosteriors) : multiSeatUpdate(seats, players)));
 }

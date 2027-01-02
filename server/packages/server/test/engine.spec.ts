@@ -272,9 +272,9 @@ describe("waiting room", () => {
     expect((await listDurableObjectIds(env.GAME_DO)).map(String).sort()).toEqual(before);
   });
 
-  it("rejects oversized game JSON before creating a game", async () => {
+  it.each(["/games", "/games/example/action"])("rejects oversized game JSON at %s", async (path) => {
     const u = makeUsers();
-    const res = await api(u.a, "POST", "/games", {
+    const res = await api(u.a, "POST", path, {
       ...createBody,
       config: { target: 3, padding: "x".repeat(64 * 1024) },
     });

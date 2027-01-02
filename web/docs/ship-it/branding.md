@@ -51,28 +51,11 @@ The generated `check` script verifies branding inputs and generated metadata
 without running the image generators. Inspect the result on a device for
 cropping, contrast and platform-specific splash behaviour.
 
-### Existing games
-
-Older projects can keep their current artwork tooling. Doctor and deploy
-check branding only when `branding.json` exists. To adopt generation,
-compare with a fresh scaffold first. Add the root file and source images,
-keep the launcher and splash packages in the app and put
-`<!-- eigen:brand --><!-- /eigen:brand -->` in the web head in place of
-the old title and brand metadata. Run `pnpm exec eigen assets generate`
-from a clean checkout. Review the generated YAML, Android label and icons
-before wiring `GameBrand` into Flutter and importing the JSON in your Worker.
-
 ## App theme
 
-The scaffold passes `GameBrand.name` and `GameBrand.primary` to Flutter's
-`Branding`. The primary color seeds the Material color schemes. The default
-Eigen theme uses Inter and Space Grotesk. Add ordinary Flutter widgets and
-a theme transformation in `app/lib/main.dart` for a custom look.
-
-The seed generates the Material color scheme for light, dark and both
-high-contrast modes. The shell uses paired container and foreground roles for
-clocks and results. Keep the generated button variants and typography when
-customizing a theme. Test custom colors in all four modes.
+In `app/lib/main.dart`, `GameBrand.primary` seeds the light, dark and
+high-contrast Material schemes. Start with the supplied theme to keep the
+button styles and typography. Test custom colors in all four modes.
 
 ```dart
 final branding = Branding(
@@ -86,12 +69,10 @@ final branding = Branding(
 );
 ```
 
-Declare those runtime assets in `app/pubspec.yaml`. Use
-`Theme.of(context).brightness` to choose light and dark artwork. Sign-in,
-navigation and About use the logo. Empty Home prefers the illustration,
-then the logo, then the standard icon. The shell bounds the artwork and
-supplies the accompanying text. Start with the supplied theme to retain
-component styles and high-contrast variants. Use the same theme on your board.
+Declare the images in `app/pubspec.yaml`. Use `Theme.of(context).brightness`
+to choose artwork. Sign-in, navigation, the first tutorial page and About use
+the logo. Empty Home prefers the illustration, then the logo, then the
+standard icon.
 
 ## Store assets and screenshots
 
@@ -144,13 +125,9 @@ to put the Flutter build, icons, share card and selected screenshots in
 
 ### Legal documents
 
-Review the pages against what the game actually does before publishing.
-Check sign-in, notifications, deletion and retention. Describe any additional
-processing, including Analytics, Crashlytics and payments. The default policy
-does not assume crash reporting. Add plain-text disclosures to the default
-policy with `site.legal.dataPractices`. The Worker escapes the strings and
-lists them under **What we collect**. For example, if your game uses opt-in
-crash reporting, describe the actual data sent, recipient and purpose.
+Review the defaults against your sign-in, notification, retention and deletion
+flows. For optional services such as payments or analytics, add plain text
+to **What we collect** with `site.legal.dataPractices`.
 
 ```ts
 legal: {
@@ -160,11 +137,11 @@ legal: {
 },
 ```
 
-Replace a whole document with trusted HTML body content using
-`site.legal.terms`, `site.legal.privacy` or `site.legal.deleteAccount`.
-A custom privacy document replaces the disclosures too. Use `site.supportHtml` for custom help. The Worker supplies the surrounding
-page and footer. Never put untrusted player content in those fragments.
-`site.madeByCredit` changes the default credit and `null` hides it.
+To replace a page, supply a trusted HTML fragment in `site.legal.terms`,
+`site.legal.privacy` or `site.legal.deleteAccount`. A custom privacy policy
+replaces the extra disclosures too. Use `site.supportHtml` for help content.
+Never include untrusted player input in these fragments.
+Set `site.madeByCredit` to change the footer credit or `null` to hide it.
 
 Configure the site before setting `APP_HOST` to enable the shell's public
 links. Keep the public paths in both Wrangler's `run_worker_first` and the

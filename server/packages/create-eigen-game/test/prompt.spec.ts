@@ -49,14 +49,12 @@ describe("the organization answer", () => {
     expect(repeatsGameName("com.chess.acme", "chess")).toBe(false);
   });
 
-  it("draws the game name after whatever is typed", async () => {
+  it("explains the game suffix before asking for an organization", async () => {
     const { answer, drawn } = await ask("chess", ["com.acme", "\r"]);
 
     expect(answer).toBe("com.acme");
-    // The whole point of the custom prompt: the organization is a prefix, and
-    // the identifier it produces is visible while it is being given.
     expect(drawn).toContain("com.acme");
-    expect(drawn).toContain(".chess");
+    expect(drawn).toContain("Flutter appends .chess");
     expect(drawn).toContain("Google Play makes permanent");
     // Only said when it is true, and this run is not configuring Firebase.
     expect(drawn).not.toContain("selected Firebase project");

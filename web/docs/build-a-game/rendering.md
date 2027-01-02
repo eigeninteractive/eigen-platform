@@ -83,29 +83,22 @@ returns to Home.
 
 ## Learn to play
 
-Override `GameModule.tutorialPages` to offer a full-screen introduction.
-The default empty list leaves the normal launch flow unchanged. Supply
-non-scrolling Flutter widgets. The shell handles scrolling, Back, Next,
-Finish and Skip. Pages can run before sign-in, so keep examples local.
+Supply Flutter widgets in `GameModule.tutorialPages` for an optional introduction
+before sign-in. An image, a local board or an interactive lesson all work.
+The shell handles scrolling and navigation.
 
 ```dart
 @override
 List<TutorialPage> get tutorialPages => [
-  TutorialPage((context, _) => const Text('Connect two islands to win.')),
-  TutorialPage(
-    (context, complete) => FilledButton(
-      onPressed: complete,
-      child: const Text('Place your first bridge'),
-    ),
-    requiresCompletion: true,
-  ),
+  TutorialPage((context, _) => Image.asset('assets/how-to-play.png')),
+  TutorialPage((context, _) => const PracticeBoard()),
 ];
 ```
 
-For a real exercise, call `complete()` when the player succeeds. This enables
-Next or Finish. Skip always works. Finishing or skipping dismisses automatic
-onboarding on this device or browser. Opening an invite or a game takes
-priority. Players can restart from empty Home or About alongside the rules.
+To require an exercise before Next, set `requiresCompletion: true` and call
+the builder’s second argument when it succeeds. Skip and Finish dismiss
+automatic onboarding on this device. Invites and match links take priority.
+Players can reopen the tutorial from empty Home or About.
 
 ## Player preferences
 
@@ -272,20 +265,14 @@ engine concept at all: they live in your observation JSON.
 
 ## Testing the screen
 
-For a single position, import `package:eigen_flutter/testing/game_preview.dart`
-and pass your typed rules, config, seat-specific frame and players to
-`previewMatch`. It uses default preferences and rejects actions by default.
-For a guided move, pass a typed `onAction` callback, check the action locally,
-and rebuild with the next frame. Return `ActionSubmitResult.committed` for a
-successful move. Give the board a height or aspect ratio inside the
-scrollable tutorial. No request goes to the Worker.
-See [the screenshot script](../ship-it/branding.md#store-assets-and-screenshots)
-for a complete example. Keep tutorial interactions in your own widgets.
+You can test a board directly with a `GameContentContext`. See the RPS
+example’s `test/board_test.dart`.
 
-`buildContent` receives a plain value object, so testing it needs no server, no
-socket and no auth, just a `GameContentContext` built by hand. The RPS example's
-`test/board_test.dart` is the worked version; the harness is about thirty lines
-and is the piece worth copying.
+To render one position with match controls, import
+`package:eigen_flutter/testing/game_preview.dart` and pass rules, config,
+a seat-specific frame and players to `previewMatch`. It uses default
+preferences and rejects actions unless you supply a local `onAction`.
+See the [screenshot example](../ship-it/branding.md#store-assets-and-screenshots).
 
 The one framework wiring a widget test needs is a `ProviderScope` carrying an
 `AppConfig`, because shared widgets like `PlayerAvatar` resolve avatar URLs

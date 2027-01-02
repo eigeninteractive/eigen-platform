@@ -1,4 +1,5 @@
 ---
+"@eigeninteractive/kernel": patch
 "@eigeninteractive/server": minor
 "@eigeninteractive/testkit": minor
 "create-eigen-game": minor
@@ -11,3 +12,5 @@ Use the scaffold's hourly commerce cron alongside daily maintenance. Failed dail
 The local launcher uses the loopback port from `BETTER_AUTH_URL`. Generate pull request checks separately from automatic Play uploads. Run `add workflows` followed by `add play-release` when ready to ship. Configure push, Analytics and Crashlytics independently, all disabled by default.
 
 Generated games share branding.json across Flutter, Android and the Worker. Use eigen assets generate, check and screenshots to maintain artwork and capture fixed positions. Enable the site for /support alongside the legal pages. Add plain-text privacy disclosures with site.legal.dataPractices. Add /support to Wrangler's Worker-first routes and the Workbox navigation denylist in existing games. Check local Android links with eigen dev doctor --links.
+
+Use Hono 5 with Zod OpenAPI 1.8 and OpenSkill 5.2. Game and commerce request limits cover the collection and its subpaths once. Ratings still use full participation and team placement. The standard Clack organization prompt shows the game suffix in the question. The testkit loads TypeScript contracts with tsx 4.23.18.

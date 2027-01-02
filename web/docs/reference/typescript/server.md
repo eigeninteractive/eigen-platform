@@ -1754,16 +1754,10 @@ Send one notification through the engine's registered-device store.
 
 ### LegalConfig
 
-Defined in: [server/packages/server/src/site/config.ts:29](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L29)
+Defined in: [server/packages/server/src/site/config.ts:23](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L23)
 
-Legal document overrides. Each is an HTML **fragment**: body content only,
-no document wrapper; the engine supplies the shell, styling and footer.
-Omitted documents fall back to the engine's generic templates.
-
-A fragment is inserted as-is, so it is the implementor's own trusted markup
-with their own values already written in. There are no placeholders to fill:
-the engine's defaults take an [OperatorConfig](#operatorconfig) as typed props, which is
-what a template's tokens used to stand in for.
+Optional trusted HTML body fragments for the site's default pages.
+The Worker supplies the page layout, styles and footer.
 
 #### Properties
 
@@ -1773,7 +1767,7 @@ what a template's tokens used to stand in for.
 dataPractices?: readonly string[];
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:33](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L33)
+Defined in: [server/packages/server/src/site/config.ts:27](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L27)
 
 Plain-text disclosures added to the default privacy policy. Ignored when privacy is replaced.
 
@@ -1783,7 +1777,7 @@ Plain-text disclosures added to the default privacy policy. Ignored when privacy
 deleteAccount?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:34](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L34)
+Defined in: [server/packages/server/src/site/config.ts:28](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L28)
 
 ##### privacy?
 
@@ -1791,7 +1785,7 @@ Defined in: [server/packages/server/src/site/config.ts:34](https://github.com/ei
 privacy?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:31](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L31)
+Defined in: [server/packages/server/src/site/config.ts:25](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L25)
 
 ##### terms?
 
@@ -1799,7 +1793,7 @@ Defined in: [server/packages/server/src/site/config.ts:31](https://github.com/ei
 terms?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:30](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L30)
+Defined in: [server/packages/server/src/site/config.ts:24](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L24)
 
 ***
 
@@ -1995,7 +1989,7 @@ Defined in: [server/packages/server/src/commerce/types.ts:230](https://github.co
 
 ### SiteConfig
 
-Defined in: [server/packages/server/src/site/config.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L55)
+Defined in: [server/packages/server/src/site/config.ts:49](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L49)
 
 The public web surface a deployed game serves on its own host: download page,
 legal documents, and the crawler files. Absent → none of it is mounted and
@@ -2012,7 +2006,7 @@ The scaffold reserves these paths for the Worker with Static Assets'
 description?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:61](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L61)
+Defined in: [server/packages/server/src/site/config.ts:55](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L55)
 
 Longer download-page prose. Defaults to `tagline`.
 
@@ -2022,7 +2016,7 @@ Longer download-page prose. Defaults to `tagline`.
 legal?: LegalConfig;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:77](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L77)
+Defined in: [server/packages/server/src/site/config.ts:71](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L71)
 
 ##### madeByCredit?
 
@@ -2030,7 +2024,7 @@ Defined in: [server/packages/server/src/site/config.ts:77](https://github.com/ei
 madeByCredit?: string | null;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:73](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L73)
+Defined in: [server/packages/server/src/site/config.ts:67](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L67)
 
 Footer credit line. Defaults to [DEFAULT\_CREDIT](#default_credit); `null` removes it.
 
@@ -2040,7 +2034,7 @@ Footer credit line. Defaults to [DEFAULT\_CREDIT](#default_credit); `null` remov
 name?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L57)
+Defined in: [server/packages/server/src/site/config.ts:51](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L51)
 
 Public game name in titles and OG tags. Defaults to `appName`.
 
@@ -2050,7 +2044,7 @@ Public game name in titles and OG tags. Defaults to `appName`.
 ogImage?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:71](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L71)
+Defined in: [server/packages/server/src/site/config.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L65)
 
 Path under `public/` to the 1200x630 OG image. Defaults to
 `/og-image.png`, the name the
@@ -2064,7 +2058,7 @@ surfaces. The engine never generates images.
 operator: OperatorConfig;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:74](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L74)
+Defined in: [server/packages/server/src/site/config.ts:68](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L68)
 
 ##### primaryColor
 
@@ -2072,7 +2066,7 @@ Defined in: [server/packages/server/src/site/config.ts:74](https://github.com/ei
 primaryColor: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:63](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L63)
+Defined in: [server/packages/server/src/site/config.ts:57](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L57)
 
 Hex accent colour, e.g. `#1a237e`. Also the `theme-color`.
 
@@ -2082,7 +2076,7 @@ Hex accent colour, e.g. `#1a237e`. Also the `theme-color`.
 screenshots?: string[];
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:65](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L65)
+Defined in: [server/packages/server/src/site/config.ts:59](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L59)
 
 Filenames under `public/screenshots/`, shown as a scrolling strip.
 
@@ -2092,7 +2086,7 @@ Filenames under `public/screenshots/`, shown as a scrolling strip.
 supportHtml?: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:76](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L76)
+Defined in: [server/packages/server/src/site/config.ts:70](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L70)
 
 Optional trusted HTML fragment replacing the default support content.
 
@@ -2102,7 +2096,7 @@ Optional trusted HTML fragment replacing the default support content.
 tagline: string;
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:59](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L59)
+Defined in: [server/packages/server/src/site/config.ts:53](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L53)
 
 One-sentence hook. The meta description and OG description.
 
@@ -2442,7 +2436,7 @@ through an entitlement.
 const DEFAULT_CREDIT: "Built with EigenInteractive" = "Built with EigenInteractive";
 ```
 
-Defined in: [server/packages/server/src/site/config.ts:43](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L43)
+Defined in: [server/packages/server/src/site/config.ts:37](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/site/config.ts#L37)
 
 The credit line in every page footer. Set `site.madeByCredit` to your own
 string, or to `null` to drop it.
@@ -2508,7 +2502,7 @@ Stable structural identity for set membership, logs, and error details.
 function createEngine<TEnv, TDO>(cfg): ExportedHandler<TEnv>;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:493](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L493)
+Defined in: [server/packages/server/src/engine.ts:491](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L491)
 
 Creates the complete Cloudflare Worker for one game deployment.
 
@@ -2617,7 +2611,7 @@ formula (the client mirrors it for optimistic display only).
 function openApiDocument(version): OpenAPIObject;
 ```
 
-Defined in: [server/packages/server/src/engine.ts:574](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L574)
+Defined in: [server/packages/server/src/engine.ts:572](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/server/src/engine.ts#L572)
 
 Build the API document from an inert app: route handlers never run, so
 the context can refuse everything. `appName` is an unused placeholder here:

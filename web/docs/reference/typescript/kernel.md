@@ -1284,7 +1284,7 @@ precedence chain used by start and every commit mode. Pass
 function computeRatings(players): RatingResult[];
 ```
 
-Defined in: [server/packages/kernel/src/ratings.ts:196](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/ratings.ts#L196)
+Defined in: [server/packages/kernel/src/ratings.ts:181](https://github.com/eigeninteractive/eigen-platform/blob/main/server/packages/kernel/src/ratings.ts#L181)
 
 Compute every identity's new rating for one finished game.
 
