@@ -549,9 +549,9 @@ export function createEngine<TEnv extends object, TDO extends BaseGameDO<TEnv>>(
   });
   return {
     fetch: (request, env, executionCtx) => app.fetch(request, env, executionCtx),
-    // Only the commerce trigger runs frequently. Keep lifecycle work independent.
+    // Keep hourly commerce recovery independent of daily lifecycle maintenance.
     scheduled: async (controller, env) => {
-      if (controller.cron === "*/5 * * * *") {
+      if (controller.cron === "0 * * * *") {
         if (ctx.commerce) await reconcileCommerce(ctx.d1(env), ctx.commerce, env);
       } else await runScheduled(ops(env), cfg.lifecycle);
     },

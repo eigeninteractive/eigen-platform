@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, isNotNull, lte, ne } from "drizzle-orm";
 import { orm } from "../d1/orm.js";
 import { commerceEvents, commerceRecovery, commerceTransactions } from "../d1/schema.js";
 import { describe, enqueue, HOUR, processNotification, retryAt } from "./inbox.js";
-import { recordVerifiedTransaction } from "./ledger.js";
+import { nextHour, recordVerifiedTransaction } from "./ledger.js";
 import { acknowledgeIfNeeded } from "./provider-lifecycle.js";
 import type { CommerceProvider, ResolvedCommerce } from "./types.js";
 
@@ -37,7 +37,7 @@ async function recover(d1: D1Database, commerce: ResolvedCommerce, adapter: Comm
     const until = row.until ?? now;
     try {
       const page = await read(env, { from: Math.max(0, row.since - 300_000), until, ...(row.cursor ? { cursor: row.cursor } : {}) });
-      const advance = page.next ? { cursor: page.next, until, nextAttemptAt: now } : { cursor: null, since: until, until: null, nextAttemptAt: now + HOUR };
+      const advance = page.next ? { cursor: page.next, until, nextAttemptAt: now } : { cursor: null, since: until, until: null, nextAttemptAt: nextHour(now) };
       await db.batch([
         db
           .update(commerceRecovery)

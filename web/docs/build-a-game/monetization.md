@@ -594,8 +594,9 @@ webhooks; set both up again there.
 ### Recover missed purchases and changes
 
 Keep both cron triggers from the scaffold. The daily trigger handles game
-and account maintenance. `*/5 * * * *` runs commerce recovery when enabled.
-No queue binding or game-specific retry settings are required.
+and account maintenance. When commerce is enabled, `0 * * * *` runs recovery
+at the start of each hour. No queue binding or game-specific retry settings
+are required.
 
 A successful webhook response means Eigen authenticated the delivery and
 saved the work in D1, or recognized an unrelated or duplicate event. The
@@ -607,10 +608,11 @@ The Worker checks only due purchases. New Play purchases are acknowledged
 immediately after committing access. Failed acknowledgements get separate
 retry capacity because [Play can refund an unacknowledged purchase after
 three days](https://developer.android.com/google/play/billing/integrate).
-Subscriptions are checked at the verified period boundary, more often
-during grace, and every six hours while suspended. Access expires at its
-verified deadline even during an outage. A suspension grants no access
-but can recover. Settled unlocks have no periodic polling.
+Subscriptions are due for a check at the verified period boundary, hourly
+during grace and every six hours while suspended. The next hourly run
+picks up due work. Access expires at its verified deadline even during an
+outage. A suspension grants no access but can recover. Settled unlocks have
+no periodic polling.
 
 Once an hour the Worker checks for changes missed by webhooks. The first
 run looks back a day. Each page is saved with its checkpoint. Later runs

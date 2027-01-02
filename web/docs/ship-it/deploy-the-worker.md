@@ -49,8 +49,8 @@ config's type parameters infer from the accessors.
 ## What `wrangler.jsonc` declares
 
 The `GameDO` Durable Object (SQLite storage, via the `exports` field), your D1
-database, a daily lifecycle trigger and a five-minute [commerce recovery](../build-a-game/monetization.md#recover-missed-purchases-and-changes)
-trigger (`*/5 * * * *`, idle when commerce is disabled), `nodejs_compat`,
+database, a daily lifecycle trigger and an hourly [commerce recovery](../build-a-game/monetization.md#recover-missed-purchases-and-changes)
+trigger (`0 * * * *`, idle when commerce is disabled), `nodejs_compat`,
 observability with [Workers Issues](https://developers.cloudflare.com/workers/observability/issues/)
 switched on so production failures are grouped for you, and, if you use them, an
 R2 bucket for avatars and a `public/` assets directory. Set

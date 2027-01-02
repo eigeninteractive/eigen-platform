@@ -94,18 +94,23 @@ export async function recordProviderAccount(d1: D1Database, provider: string, ac
 
 const HOUR = 3_600_000;
 
+// A late start must not push the next check past the following cron tick.
+export function nextHour(now: number): number {
+  return (Math.floor(now / HOUR) + 1) * HOUR;
+}
+
 /** Access expires at validUntil even while a refresh is delayed. */
 function nextCheck(transaction: VerifiedCommerceTransaction, now: number) {
   switch (transaction.state) {
     case "pending":
       return now + Math.min(6 * HOUR, Math.max(300_000, Math.floor((now - transaction.purchasedAt) / 2)));
     case "grace":
-      return Math.min(now + HOUR, transaction.validUntil && transaction.validUntil > now ? transaction.validUntil : Infinity);
+      return Math.min(nextHour(now), transaction.validUntil && transaction.validUntil > now ? transaction.validUntil : Infinity);
     case "suspended":
       return now + 6 * HOUR;
     case "active":
       if (transaction.kind === "oneTime") return null;
-      return transaction.validUntil && transaction.validUntil > now ? transaction.validUntil : now + HOUR;
+      return transaction.validUntil && transaction.validUntil > now ? transaction.validUntil : nextHour(now);
     default:
       return null;
   }

@@ -207,7 +207,7 @@ describe("acknowledgement", () => {
 
 describe("durable recovery", () => {
   it("retries a failed page, resumes its fixed window and deduplicates overlap", async () => {
-    let now = Date.now();
+    let now = Date.UTC(2026, 0, 1, 10, 0, 30);
     const windows: { until: number; cursor?: string }[] = [];
     const event = { providerEventId: "event", kind: "payment", reference: "id" };
     let attempts = 0;
@@ -226,16 +226,18 @@ describe("durable recovery", () => {
     const tick = () => reconcileCommerce(env.DB, resolved, env);
     const resolved = commerce({ now: () => now });
     await tick();
-    now += 600_000;
+    now += 3_600_000;
     await tick();
-    now += 600_000;
+    now += 3_600_000;
     await tick();
     await tick();
     expect(windows).toHaveLength(3);
     expect(windows[2]).toMatchObject({ ...windows[1], cursor: "second" });
     expect(attempts).toBe(2);
-    now += 3600_000;
+    // The previous run started late. The next one starts on the hour.
+    now = Date.UTC(2026, 0, 1, 13);
     await tick();
+    expect(windows).toHaveLength(4);
     expect(attempts).toBe(2);
   });
   it("blocks a claim and its acknowledgement when a loss preceded the first purchase delivery", async () => {
