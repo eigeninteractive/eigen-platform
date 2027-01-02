@@ -1,5 +1,5 @@
 # Changelog
-## [Unreleased]
+## [0.10.0] - 2027-01-02
 ### Changed
 - BREAKING: Choose Analytics, Crashlytics and FirebasePush independently. Collection defaults to off, including in release builds.
 
@@ -104,7 +104,7 @@ permanent Android notification-permission denials.
 - Firebase Auth, bearer tokens, Analytics, Crashlytics, Cloud Messaging, and
 Android notification resources compose above `eigen_flutter` ports.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.5...HEAD
+[0.10.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.5...eigen_firebase-v0.10.0
 [0.9.5]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.4...eigen_firebase-v0.9.5
 [0.9.4]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.3...eigen_firebase-v0.9.4
 [0.9.3]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_firebase-v0.9.2...eigen_firebase-v0.9.3

@@ -1,6 +1,6 @@
 {
   "name": "@eigeninteractive/server",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "license": "MIT",
   "description": "The deployable half of the EigenInteractive engine: the Worker and Durable Object factory, the D1 schema and appliers, auth, bots and push.",
   "main": "./dist/index.js",

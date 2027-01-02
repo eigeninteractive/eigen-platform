@@ -1,11 +1,12 @@
 # Changelog
-## [Unreleased]
+## [0.13.0] - 2027-01-02
 ### Added
 - Expose the repository types returned by EigenClient and the GamesPage result from the main library.
 
 ### Changed
 - BREAKING: Start with a single replica schema. Use a fresh development profile when adopting this build.
 - BREAKING: Pass EigenClient a configured Dio without a separate baseUrl. Use client.games and client.commerce for repositories and the main import for newGameCreationId and newCheckoutOperationId.
+- Requires eigen\_api 0.18.0, generated from engine 0.18.0.
 
 ### Fixed
 - Reject conflicting placements within a team before recording an offline result.
@@ -105,7 +106,7 @@ by a later active snapshot.
 ## [0.1.0] - 2026-08-21
 - Initial pure Dart client and domain package.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.1...HEAD
+[0.13.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.1...eigen_client-v0.13.0
 [0.12.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.12.0...eigen_client-v0.12.1
 [0.12.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.1...eigen_client-v0.12.0
 [0.11.1]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_client-v0.11.0...eigen_client-v0.11.1
