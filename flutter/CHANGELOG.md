@@ -14,7 +14,7 @@ Pre-1.0, breaking changes land in a **MINOR** bump: `^0.1.0` resolves to
 [Versions and compatibility](https://eigeninteractive.com/docs/reference/compatibility)
 for how this package, the engine and the generated `eigen_api` client pair up.
 
-## [Unreleased]
+## [0.24.0] - 2027-01-02
 ### Added
 - Add optional game tutorials, logo and home artwork builders, and a typed match preview for screenshots.
 - Handle typed actions locally in a guided match preview.
@@ -22,6 +22,7 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 ### Changed
 - BREAKING: Remove the internal AppSemanticColors palette from shell\_support. Use the active Material ColorScheme for game status and result colors.
 - BREAKING: Define typed setup on each rules version. Use canSubmit for button state. Submissions now check isValidAction before sending. Import commerce.dart, adapters.dart or testing.dart for specialized APIs.
+- Requires eigen\_api 0.18.0, generated from engine 0.18.0.
 
 ### Fixed
 - Use visiblePending for action checks and previews in shared fixtures when the acting player cannot see every required seat.
@@ -446,7 +447,7 @@ server-side concern now live in the engine.
 - `google_fonts`, which fetched Inter at runtime, replaced by the bundled
 package font above.
 
-[Unreleased]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.23.0...HEAD
+[0.24.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.23.0...eigen_flutter-v0.24.0
 [0.23.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.22.0...eigen_flutter-v0.23.0
 [0.22.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.21.0...eigen_flutter-v0.22.0
 [0.21.0]: https://github.com/eigeninteractive/eigen-platform/compare/eigen_flutter-v0.20.2...eigen_flutter-v0.21.0

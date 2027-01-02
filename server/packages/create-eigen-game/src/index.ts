@@ -168,15 +168,15 @@ const engineVersion = engineRange(manifest.devDependencies?.[ENGINE_PACKAGE], ()
 
 // scripts/set-pins.mjs raises these floors with the tested Dart packages.
 // The wire version alone cannot tell us which Dart APIs the templates use.
-const flutterClientVersion = "^0.23.0";
+const flutterClientVersion = "^0.24.0";
 
-const flutterShellVersion = "^0.12.1";
+const flutterShellVersion = "^0.13.0";
 
 /** Optional adapter installed by firebase:configure. */
-const firebaseAdapterVersion = "^0.9.5";
+const firebaseAdapterVersion = "^0.10.0";
 
 /** Development-only contract compiler installed into the generated app. */
-const dartCodegenVersion = "^0.4.1";
+const dartCodegenVersion = "^0.5.0";
 
 const gameSlug = (value: string): string => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) {
