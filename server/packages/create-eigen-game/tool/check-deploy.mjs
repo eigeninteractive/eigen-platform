@@ -1,6 +1,6 @@
 // Check public settings locally before asking Wrangler for deployed secret names.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -12,6 +12,7 @@ if (errors.length || !worker?.vars) throw new Error("Check vars in server/wrangl
 const app = JSON.parse(readFileSync("app/app-config.json", "utf8"));
 const { BETTER_AUTH_URL: base, EMAIL_SENDER: sender, EMAIL_FROM: from, GOOGLE_CLIENT_ID: google, AWS_REGION: region, WEB_APP_ORIGIN: web } = worker.vars;
 if (!base?.startsWith("https://") || new URL(base).origin !== base || base !== app.API_BASE_URL || base !== web) throw new Error("Set API_BASE_URL, BETTER_AUTH_URL and WEB_APP_ORIGIN to the same HTTPS origin.");
+if (existsSync("branding.json")) execFileSync(process.execPath, [process.argv[1], "assets", "check"], { stdio: "inherit" });
 if ((google ?? "") !== app.GOOGLE_CLIENT_ID) throw new Error("Set the same GOOGLE_CLIENT_ID in app-config.json and wrangler.jsonc.");
 if (app.EMAIL_OTP_ENABLED !== Boolean(sender)) throw new Error("EMAIL_OTP_ENABLED in app-config.json must match EMAIL_SENDER in wrangler.jsonc.");
 if (sender && (!["resend", "ses"].includes(sender) || !from?.trim())) throw new Error("Configure Resend or SES and EMAIL_FROM.");

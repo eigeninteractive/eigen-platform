@@ -212,6 +212,11 @@ describe("scaffoldGame", () => {
     writeFileSync(file, JSON.stringify({ ...brand, colors: { ...brand.colors, primary: "teal" } }));
     expect(check).toThrow("colors.primary");
     writeFileSync(file, JSON.stringify(brand));
+    const generate = () => execFileSync(process.execPath, [resolve(import.meta.dirname, "../tool/eigen.mjs"), "assets", "generate"], { cwd: root, stdio: "pipe" });
+    // An existing game's hand-authored web page must fail before any files are written.
+    writeFileSync(resolve(root, "app/web/index.html"), "<title>Custom</title>");
+    expect(generate).toThrow("eigen:brand");
+    expect(existsSync(resolve(root, "app/flutter_launcher_icons.yaml"))).toBe(false);
     writeFileSync(resolve(root, "app/assets/icon/icon.png"), "not an image");
     expect(check).toThrow("Expected a PNG");
   });

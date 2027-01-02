@@ -4,6 +4,7 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env, exports } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { ErasedAccountError, recordProviderAccount } from "../src/commerce/ledger.js";
 import type { CommerceProvider, CreateCheckoutInput } from "../src/commerce/types.js";
 import { orm } from "../src/d1/orm.js";
 import { bots, commerceEvents, commerceProviderAccounts, commerceTransactions, commerceUsage, entitlementGrants, gameContent } from "../src/d1/schema.js";
@@ -164,6 +165,7 @@ describe("checkout reservations", () => {
       calls++;
       return { ...hosted(input), providerAccountId: customer };
     }, false);
+    await provisioned(harness.accountId);
     await db.insert(commerceProviderAccounts).values({
       id: bindingId,
       provider: harness.store,
@@ -1122,6 +1124,7 @@ describe("erasure outlives the provider", () => {
     expect((await notify("active", crypto.randomUUID())).status).toBe(204);
     expect((await api(accountId, "DELETE", "/me")).status).toBe(204);
 
+    await expect(recordProviderAccount(env.DB, "fake", accountId, "late-binding", Date.now())).rejects.toBeInstanceOf(ErasedAccountError);
     const late = await notify("revoked", crypto.randomUUID());
     // Accepted, not refused: a 5xx would have the provider redelivering this
     // for days, and the account is never coming back.

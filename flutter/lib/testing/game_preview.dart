@@ -8,26 +8,31 @@ import 'package:material_ui/material_ui.dart';
 
 /// Builds the real board with default preferences and no live commands.
 /// Supply a seat-specific observation, never private server state.
+/// Handle [onAction] locally for a guided move. Rebuild with the resulting
+/// frame yourself. By default, submissions are rejected.
 Widget previewMatch<O, A, C>({
   required GameRules<O, A, C> rules,
   required C config,
   required GameFrame<O> frame,
   required PlayersContext players,
+  Future<ActionSubmitResult> Function(A action)? onAction,
 }) => ProviderScope(
   overrides: [accountReplicaProvider.overrideWith((ref) async => null)],
   child: MatchControls(
     onBack: () {},
     rulesBuilder: (_) => const SizedBox.shrink(),
-    child: rules.render(
-      frame: frame,
-      config: config,
-      playersContext: players,
-      previous: null,
-      gameStatus: GameStatus.active,
-      outcomes: const [],
-      actionPending: false,
-      onInvalidAction: () {},
-      submit: (_) async => ActionSubmitResult.rejected,
+    child: rules.buildContent(
+      GameContentContext<O, A, C>(
+        frame: frame,
+        config: config,
+        playersContext: players,
+        transition: null,
+        gameStatus: GameStatus.active,
+        outcomes: const [],
+        actionPending: false,
+        onInvalidAction: () {},
+        onAction: onAction ?? (_) async => ActionSubmitResult.rejected,
+      ),
     ),
   ),
 );

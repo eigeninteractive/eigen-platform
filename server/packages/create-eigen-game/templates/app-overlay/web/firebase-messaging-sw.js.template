@@ -5,9 +5,8 @@ importScripts("https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-com
 importScripts("firebase-config.js");
 
 // `firebase:configure` generates this public configuration from the Web app
-// selected by FlutterFire. Firebase Security Rules and the Eigen Worker's
-// verified ID tokens enforce authorization; these identifiers are not server
-// credentials.
+// selected by FlutterFire. These identifiers are public. The Worker
+// authenticates players separately through Better Auth.
 firebase.initializeApp(self.firebaseConfig);
 
 // Initializing Messaging is enough for notification payloads: the browser

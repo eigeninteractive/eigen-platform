@@ -17,6 +17,7 @@ for how this package, the engine and the generated `eigen_api` client pair up.
 ## [Unreleased]
 ### Added
 - Add optional game tutorials, logo and home artwork builders, and a typed match preview for screenshots.
+- Handle typed actions locally in a guided match preview.
 
 ## [0.23.0] - 2027-01-01
 ### Added

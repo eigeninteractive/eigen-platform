@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resolveCommerce } from "../src/commerce/catalog.js";
 import { recordVerifiedTransaction } from "../src/commerce/ledger.js";
-import { RECONCILE_FAILURE_THRESHOLD, reconcileCommerce, stalledTransactions } from "../src/commerce/reconcile.js";
+import { RECONCILE_FAILURE_THRESHOLD, reconcileCommerce, recoveryStatus, stalledTransactions } from "../src/commerce/reconcile.js";
 import type { ResolvedCommerce } from "../src/commerce/types.js";
 import { orm } from "../src/d1/orm.js";
 import { commerceTransactions, entitlementGrants, users } from "../src/d1/schema.js";
@@ -32,6 +32,7 @@ function commerce(overrides: { now?: () => number } = {}): ResolvedCommerce {
 /** A subscription row in a state the sweep is interested in. */
 async function seed(accountId: string, providerTransactionId: string, createdAt: number, overrides: Partial<typeof commerceTransactions.$inferInsert> = {}): Promise<string> {
   const id = crypto.randomUUID();
+  await db.insert(users).values({ id: accountId, username: accountId, displayName: "player", isAnonymous: false, createdAt, updatedAt: createdAt }).onConflictDoNothing();
   await db.insert(commerceTransactions).values({
     id,
     provider: providerKey,
@@ -220,7 +221,7 @@ describe("durable recovery", () => {
     };
     provider.resolveNotification = async () => {
       attempts++;
-      if (attempts === 1) throw new Error("unavailable");
+      if (attempts === 1) throw new Error("unavailable https://example.com/private-token");
       return null;
     };
     const tick = () => reconcileCommerce(env.DB, resolved, env);
@@ -229,6 +230,9 @@ describe("durable recovery", () => {
     now += 3_600_000;
     await tick();
     now += 3_600_000;
+    const status = await recoveryStatus(env.DB, now);
+    expect(status.events.find((entry) => entry.provider === providerKey)?.error).toBe("Provider verification failed");
+    expect(status.dueEvents).toContainEqual({ provider: providerKey, count: 1, oldestDueAt: expect.any(Number) });
     await tick();
     await tick();
     expect(windows).toHaveLength(3);

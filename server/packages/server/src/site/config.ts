@@ -29,6 +29,8 @@ export interface OperatorConfig {
 export interface LegalConfig {
   terms?: string;
   privacy?: string;
+  /** Plain-text disclosures added to the default privacy policy. Ignored when privacy is replaced. */
+  dataPractices?: readonly string[];
   deleteAccount?: string;
 }
 

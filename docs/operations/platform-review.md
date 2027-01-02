@@ -58,6 +58,8 @@ reader, large text and touch checks on hardware.
 - [x] Exercise the optional introduction, interactive completion, explicit sign-in,
       return visits and Skip in an isolated Strategy web build on local workerd.
 - [x] Check the public pages and Android association response against a test host.
+- [x] Check the default policy with game disclosures and a complete replacement.
+      Keep disclosures explicit because the Worker cannot infer client SDK choices.
 - [x] Capture the real Strategy board twice from a fixed observation. Both
       1080 × 1920 PNGs matched byte for byte. No bot or live account was needed.
 - [ ] Verify launcher masks, splash, native App Links and production signing
@@ -123,7 +125,10 @@ exist, a recovery build must still understand them. Keep creation on the
 current rules only.
 
 Compared all 25 D1 and five object tables against the previous complete chains
-on disposable SQLite databases. Columns, indexes and foreign keys matched.
+on disposable SQLite databases before the commerce changes. The new baseline
+also enforces ownership of transactions, provider bindings, checkouts and
+grants at write time. Deletion removes the bindings, checkouts and grants,
+and clears the owner and private refresh state on retained transactions.
 Reopened a populated device replica with an unsynced move. The three schemas
 now start fresh. Use separate development storage for this cut, including a
 new browser profile. There is no upgrade from discarded baselines. The next
@@ -139,7 +144,8 @@ developer profiles or changing the replica name.
 - [x] Review diagnostics, observability and actionable error messages.
 - [x] Measure resource use, long sessions, replay growth and deployment costs.
 - [x] Review rate limits, abuse prevention, security and dependency maintenance.
-- [x] Verify backup, recovery and deployment procedures.
+- [x] Restore local backups and review deployment procedures.
+- [ ] Rehearse hosted recovery, rollout and rollback with isolated infrastructure.
 - [x] Exercise connectivity loss and offline recovery.
 
 A temporary 1,002-move counter match replayed 1,003 positions in pages of
@@ -176,7 +182,9 @@ products, trials and purchase recovery. Local play cannot mint a grant or
 bypass server checks on upload. The D1 inbox retries incomplete work. Separate
 checks cover Play acknowledgements, subscription boundaries and missed
 changes through each provider's APIs. Settled purchases have no periodic
-read. [Recovery and operator checks](../../web/docs/build-a-game/monetization.md#recover-missed-purchases-and-changes)
+read. The operations endpoint reports due counts and the oldest deadline per
+store so a growing backlog is visible even when no request fails.
+[Recovery and operator checks](../../web/docs/build-a-game/monetization.md#recover-missed-purchases-and-changes)
 describe the schedule and retention limits.
 
 For the [storefront pilot](https://github.com/eigeninteractive/eigen-platform/issues/87),

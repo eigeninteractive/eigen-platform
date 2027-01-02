@@ -1,4 +1,5 @@
 import 'package:eigen_flutter/shell_support.dart';
+import 'package:eigen_shell/shared/widgets/brand_mark.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final logo = ref.watch(appConfigProvider).branding.logoBuilder;
     final pages = ref.watch(currentGameModuleProvider).tutorialPages;
     final index = _index;
     final page = pages[index];
@@ -75,13 +77,32 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                 child: SingleChildScrollView(
                   key: ValueKey(index),
                   padding: const EdgeInsets.all(24),
-                  child: page.builder(context, () {
-                    if (mounted &&
-                        index == _index &&
-                        !_completed.contains(index)) {
-                      setState(() => _completed.add(index));
-                    }
-                  }),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    builder: (_, opacity, child) =>
+                        Opacity(opacity: opacity, child: child),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (index == 0 && logo != null) ...[
+                          BrandMark(logo, size: 64),
+                          const SizedBox(height: 16),
+                        ],
+                        Builder(
+                          builder: (context) => page.builder(context, () {
+                            if (context.mounted &&
+                                index == _index &&
+                                !_completed.contains(index)) {
+                              setState(() => _completed.add(index));
+                            }
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               Padding(

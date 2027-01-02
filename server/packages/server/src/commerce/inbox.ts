@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { orm } from "../d1/orm.js";
 import { commerceEvents, commerceTransactions, entitlementGrants } from "../d1/schema.js";
+import { HttpError } from "../http.js";
 import { recordVerifiedEvent } from "./ledger.js";
 import { ProviderRefusal, ProviderRequestError } from "./provider-kit.js";
 import { acknowledgeIfNeeded } from "./provider-lifecycle.js";
@@ -9,13 +10,13 @@ import type { CommerceNotification, CommerceProvider, ResolvedCommerce } from ".
 export const HOUR = 3_600_000;
 
 export function retryAt(now: number, failures: number, cap = 6 * HOUR) {
-  return now + Math.round(Math.min(cap, 300_000 * 2 ** Math.min(failures, 8)) * (1 + Math.random() * 0.2));
+  return now + Math.round(Math.min(cap, 300_000 * 2 ** Math.min(failures, 8) * (1 + Math.random() * 0.2)));
 }
 
 // Never persist a provider response body or a token-bearing request URL.
 export function describe(error: unknown) {
   if (error instanceof ProviderRequestError) return `${error.provider} responded ${error.status}`;
-  return error instanceof Error ? error.message.slice(0, 300) : "Provider verification failed";
+  return error instanceof HttpError || error instanceof ProviderRefusal ? error.message.slice(0, 300) : "Provider verification failed";
 }
 
 export function enqueue(d1: D1Database, provider: string, notification: CommerceNotification, now: number, nextAttemptAt = now) {

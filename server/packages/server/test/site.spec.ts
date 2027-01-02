@@ -466,6 +466,9 @@ describe("renderLegal", () => {
   });
 
   it("prefers an implementor's fragment over the default, per document", () => {
+    const practices = ["Metrics <script>"];
+    expect(renderLegal({ dataPractices: practices }, props).privacy).toContain("Metrics &lt;script&gt;");
+    expect(renderLegal({ privacy: "Custom", dataPractices: practices }, props).privacy).toBe("Custom");
     const legal = renderLegal({ terms: "<h1>Mine</h1>" }, props);
     expect(legal.terms).toBe("<h1>Mine</h1>");
     // The others still fall back.

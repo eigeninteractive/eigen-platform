@@ -116,7 +116,7 @@ export function buildOpsApp(ctx: RouteContext) {
   ops.get("/commerce/stalled", async (c) => {
     if (ctx.commerce === null) throw new HttpError(404, "Commerce is not configured");
     const stalled = await stalledTransactions(ctx.d1(c.env));
-    return c.json({ threshold: RECONCILE_FAILURE_THRESHOLD, count: stalled.length, transactions: stalled, ...(await recoveryStatus(ctx.d1(c.env))) });
+    return c.json({ threshold: RECONCILE_FAILURE_THRESHOLD, count: stalled.length, transactions: stalled, ...(await recoveryStatus(ctx.d1(c.env), ctx.commerce.now())) });
   });
 
   return ops;

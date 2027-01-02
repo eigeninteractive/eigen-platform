@@ -77,7 +77,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    expect(find.byIcon(Icons.pets), findsOneWidget);
     await tap('Next');
+    expect(find.byIcon(Icons.pets), findsNothing);
     expect(
       tester
           .widget<FilledButton>(find.widgetWithText(FilledButton, 'Finish'))

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:eigen_firebase/src/analytics/firebase_analytics_service.dart';
@@ -75,10 +76,35 @@ Future<List<Override>> initializeEigenFirebase({
       final crashes = FirebaseCrashlytics.instance;
       await crashes.setCrashlyticsCollectionEnabled(crashlyticsEnabled);
       if (crashlyticsEnabled) {
-        FlutterError.onError = crashes.recordFlutterFatalError;
+        // Preserve the app's error handling. A failed report must never
+        // generate another uncaught error and recursively report itself.
+        Future<void> report(Object error, StackTrace? stack) async {
+          try {
+            await crashes.recordError(
+              error,
+              stack,
+              fatal: true,
+              printDetails: false,
+            );
+          } catch (failure, trace) {
+            developer.log(
+              'Crash report failed',
+              name: 'eigen_firebase',
+              error: failure,
+              stackTrace: trace,
+            );
+          }
+        }
+
+        final frameworkHandler = FlutterError.onError;
+        final platformHandler = PlatformDispatcher.instance.onError;
+        FlutterError.onError = (details) {
+          unawaited(report(details.exception, details.stack));
+          frameworkHandler?.call(details);
+        };
         PlatformDispatcher.instance.onError = (error, stack) {
-          crashes.recordError(error, stack, fatal: true);
-          return true;
+          unawaited(report(error, stack));
+          return platformHandler?.call(error, stack) ?? true;
         };
       }
     } catch (error, stack) {

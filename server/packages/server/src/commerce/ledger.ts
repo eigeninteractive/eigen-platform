@@ -1,8 +1,8 @@
 import { and, eq, exists, isNull, lte, ne, notInArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { isUniqueViolation } from "../d1/errors.js";
+import { isUniqueViolation, matchesCause } from "../d1/errors.js";
 import { orm } from "../d1/orm.js";
-import { commerceEvents, commerceProviderAccounts, commerceTransactions, entitlementGrants, users } from "../d1/schema.js";
+import { commerceEvents, commerceProviderAccounts, commerceTransactions, entitlementGrants } from "../d1/schema.js";
 import { HttpError } from "../http.js";
 import type { CommerceCatalog, CommerceOffer, CommerceTransactionReference, CommerceTransactionState, VerifiedCommerceEvent, VerifiedCommerceTransaction } from "./types.js";
 
@@ -84,6 +84,7 @@ export async function recordProviderAccount(d1: D1Database, provider: string, ac
       throw new HttpError(409, "This account is already associated with another provider customer", "purchaseConflict");
     }
   } catch (error) {
+    if (matchesCause(error, /FOREIGN KEY constraint failed/i)) throw new ErasedAccountError();
     if (!isUniqueViolation(error)) throw error;
     const raced = await readProviderAccount(d1, provider, accountId);
     if (raced !== providerAccountId) {
@@ -177,20 +178,8 @@ export async function recordVerifiedTransaction(
       throw new HttpError(409, "The provider transaction changed product identity", "purchaseConflict");
     }
   }
-  // Erasure has to survive the provider. A claim is made by an authenticated
-  // caller, whose row the auth middleware has just ensured; a webhook is not,
-  // and names an account from provider metadata that outlives the account
-  // itself. A cancellation or a final renewal arriving weeks after
-  // `DELETE /api/engine/me` would otherwise write a grant, and a user id, back
-  // for someone who asked to be forgotten.
-  //
-  // A transaction that already exists is refused earlier: the purge nulls its
-  // user, and a webhook naming an account no longer matches it. This is the
-  // other half -- the transaction the ledger has never seen.
-  if (existing === undefined) {
-    const account = await db.select({ id: users.id }).from(users).where(eq(users.id, input.accountId)).get();
-    if (account === undefined) throw new ErasedAccountError();
-  }
+  // Foreign keys check new account bindings at commit, even if deletion
+  // races a provider response. Updates also match the original owner below.
   const boundProviderAccount = await readProviderAccount(d1, input.provider, input.accountId);
   if (input.transaction.providerAccountId !== undefined && boundProviderAccount !== undefined && boundProviderAccount !== input.transaction.providerAccountId) {
     throw new HttpError(409, "The provider customer changed account identity", "purchaseConflict");
@@ -271,7 +260,7 @@ export async function recordVerifiedTransaction(
           // Play can report PURCHASED even after a void notification and a
           // restore or sweep must never regrant that purchase. Put the guard
           // in the update so an overlapping claim also cannot undo a refund.
-          .where(and(eq(commerceTransactions.id, transactionId), finalRevocation ? undefined : lte(commerceTransactions.observedAt, observedAt), oneTime && !finalRevocation ? ne(commerceTransactions.state, "revoked") : undefined));
+          .where(and(eq(commerceTransactions.id, transactionId), eq(commerceTransactions.userId, input.accountId), finalRevocation ? undefined : lte(commerceTransactions.observedAt, observedAt), oneTime && !finalRevocation ? ne(commerceTransactions.state, "revoked") : undefined));
 
   // Everything after the row's write restates its guard: a batch statement
   // that matches nothing does not fail the batch, so a write that lost the
@@ -354,6 +343,7 @@ export async function recordVerifiedTransaction(
   try {
     results = await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
   } catch (error) {
+    if (matchesCause(error, /FOREIGN KEY constraint failed/i)) throw new ErasedAccountError();
     if (existing === undefined && allowRaceRetry && isUniqueViolation(error)) {
       return await recordVerifiedTransaction(d1, input, false);
     }

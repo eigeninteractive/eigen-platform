@@ -34,7 +34,8 @@ CREATE TABLE `commerce_checkout_operations` (
 	`result` text,
 	`lease_until` integer,
 	`expires_at` integer NOT NULL,
-	`created_at` integer NOT NULL
+	`created_at` integer NOT NULL,
+	CONSTRAINT `fk_commerce_checkout_operations_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE TABLE `commerce_events` (
@@ -56,7 +57,8 @@ CREATE TABLE `commerce_provider_accounts` (
 	`user_id` text NOT NULL,
 	`provider_account_id` text NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer NOT NULL
+	`updated_at` integer NOT NULL,
+	CONSTRAINT `fk_commerce_provider_accounts_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE TABLE `commerce_recovery` (
@@ -92,7 +94,8 @@ CREATE TABLE `commerce_transactions` (
 	`observed_at` integer NOT NULL,
 	`revision` text NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer NOT NULL
+	`updated_at` integer NOT NULL,
+	CONSTRAINT `fk_commerce_transactions_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)
 );
 --> statement-breakpoint
 CREATE TABLE `commerce_usage` (
@@ -131,7 +134,8 @@ CREATE TABLE `entitlement_grants` (
 	`valid_until` integer,
 	`revoked_at` integer,
 	`created_at` integer NOT NULL,
-	`updated_at` integer NOT NULL
+	`updated_at` integer NOT NULL,
+	CONSTRAINT `fk_entitlement_grants_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE TABLE `game_content` (

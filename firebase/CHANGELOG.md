@@ -3,6 +3,9 @@
 ### Changed
 - BREAKING: Choose Analytics, Crashlytics and FirebasePush independently. Collection defaults to off, including in release builds.
 
+### Fixed
+- Preserve game error handlers and contain Crashlytics reporting failures.
+
 ## [0.9.5] - 2027-01-01
 ### Changed
 - Require the matching release of the platform dependencies.

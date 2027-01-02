@@ -26,7 +26,7 @@ export function renderLegal(legal: LegalConfig | undefined, props: LegalProps): 
   const render = (Component: (p: LegalProps) => unknown): string => String(Component(props));
   return {
     terms: override.terms ?? render(Terms),
-    privacy: override.privacy ?? render(Privacy),
+    privacy: override.privacy ?? String(Privacy({ ...props, dataPractices: override.dataPractices })),
     deleteAccount: override.deleteAccount ?? render(DeleteAccount),
   };
 }

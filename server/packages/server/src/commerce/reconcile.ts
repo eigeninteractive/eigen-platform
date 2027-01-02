@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNotNull, lte, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, lte, min, ne } from "drizzle-orm";
 import { orm } from "../d1/orm.js";
 import { commerceEvents, commerceRecovery, commerceTransactions } from "../d1/schema.js";
 import { describe, enqueue, HOUR, processNotification, retryAt } from "./inbox.js";
@@ -144,7 +144,7 @@ export async function stalledTransactions(d1: D1Database, limit = 100): Promise<
 }
 
 /** Omit private notification references, cursors and sealed provider state. */
-export async function recoveryStatus(d1: D1Database) {
+export async function recoveryStatus(d1: D1Database, now: number) {
   const db = orm(d1);
   const feeds = await db.select({ provider: commerceRecovery.provider, feed: commerceRecovery.feed, through: commerceRecovery.since, nextAttemptAt: commerceRecovery.nextAttemptAt, failures: commerceRecovery.failures }).from(commerceRecovery);
   const events = await db
@@ -153,5 +153,15 @@ export async function recoveryStatus(d1: D1Database) {
     .where(isNotNull(commerceEvents.error))
     .orderBy(desc(commerceEvents.receivedAt))
     .limit(100);
-  return { feeds, events };
+  const dueEvents = await db
+    .select({ provider: commerceEvents.provider, count: count(), oldestDueAt: min(commerceEvents.nextAttemptAt) })
+    .from(commerceEvents)
+    .where(lte(commerceEvents.nextAttemptAt, now))
+    .groupBy(commerceEvents.provider);
+  const dueTransactions = await db
+    .select({ provider: commerceTransactions.provider, count: count(), oldestDueAt: min(commerceTransactions.nextCheckAt) })
+    .from(commerceTransactions)
+    .where(lte(commerceTransactions.nextCheckAt, now))
+    .groupBy(commerceTransactions.provider);
+  return { feeds, events, dueEvents, dueTransactions };
 }

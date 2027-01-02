@@ -340,7 +340,7 @@ export const commerceTransactions = snakeCase.table(
     id: text().notNull(),
     provider: text().notNull(),
     providerTransactionId: text().notNull(),
-    userId: text(),
+    userId: text().references(() => users.id),
     providerReference: text().notNull(),
     offerKey: text().notNull(),
     kind: text().$type<"oneTime" | "subscription">().notNull(),
@@ -380,7 +380,9 @@ export const commerceProviderAccounts = snakeCase.table(
   {
     id: text().notNull(),
     provider: text().notNull(),
-    userId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     providerAccountId: text().notNull(),
     createdAt: integer().notNull(),
     updatedAt: integer().notNull(),
@@ -396,7 +398,9 @@ export const commerceCheckoutOperations = snakeCase.table(
   {
     id: text().notNull(),
     provider: text().notNull(),
-    userId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     operationId: text().notNull(),
     offerKey: text().notNull(),
     fingerprint: text().notNull(),
@@ -419,7 +423,9 @@ export const entitlementGrants = snakeCase.table(
     /** Never null, unlike the transaction that sourced it. An erasure deletes
      * these rows rather than anonymising them: a grant is only ever about a
      * person, where a transaction is also a record of money. */
-    userId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     entitlementKey: text().notNull(),
     sourceTransactionId: text().notNull(),
     validFrom: integer().notNull(),

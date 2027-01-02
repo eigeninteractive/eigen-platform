@@ -274,7 +274,11 @@ engine concept at all: they live in your observation JSON.
 
 For a single position, import `package:eigen_flutter/testing/game_preview.dart`
 and pass your typed rules, config, seat-specific frame and players to
-`previewMatch`. It renders with default preferences and rejects submissions.
+`previewMatch`. It uses default preferences and rejects actions by default.
+For a guided move, pass a typed `onAction` callback, check the action locally,
+and rebuild with the next frame. Return `ActionSubmitResult.committed` for a
+successful move. Give the board a height or aspect ratio inside the
+scrollable tutorial. No request goes to the Worker.
 See [the screenshot script](../ship-it/branding.md#store-assets-and-screenshots)
 for a complete example. Keep tutorial interactions in your own widgets.
 

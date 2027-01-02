@@ -632,7 +632,11 @@ purchases that grant the same entitlement remain valid.
 Use the [operator token](../ship-it/configure.md) with
 `GET /api/ops/commerce/stalled`. Check `transactions` for repeated failures,
 `events` for unresolved errors and `feeds` for the last completed window
-(`through`, epoch milliseconds). Investigate stalled feeds, missing Play
+(`through`, epoch milliseconds). `dueEvents` and `dueTransactions` show
+each store's overdue count and `oldestDueAt` in epoch milliseconds. Check
+whether that timestamp advances between hourly runs. Growing lag can mean
+the incoming volume exceeds recovery capacity even if every request succeeds.
+Investigate stalled feeds, missing Play
 quantities and pending acknowledgements promptly. Stripe and Play retain
 30 days of changes. After a longer outage, check Worker logs for recovery
 gaps and reconcile the missing period with the storefront manually. Check

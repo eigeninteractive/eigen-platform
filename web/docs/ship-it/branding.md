@@ -51,6 +51,17 @@ The generated `check` script verifies branding inputs and generated metadata
 without running the image generators. Inspect the result on a device for
 cropping, contrast and platform-specific splash behaviour.
 
+### Existing games
+
+Older projects can keep their current artwork tooling. Doctor and deploy
+check branding only when `branding.json` exists. To adopt generation,
+compare with a fresh scaffold first. Add the root file and source images,
+keep the launcher and splash packages in the app and put
+`<!-- eigen:brand --><!-- /eigen:brand -->` in the web head in place of
+the old title and brand metadata. Run `pnpm exec eigen assets generate`
+from a clean checkout. Review the generated YAML, Android label and icons
+before wiring `GameBrand` into Flutter and importing the JSON in your Worker.
+
 ## App theme
 
 The scaffold passes `GameBrand.name` and `GameBrand.primary` to Flutter's
@@ -89,7 +100,10 @@ and run `pnpm run assets screenshots`. It renders the game widget with the
 real app theme and fonts using Flutter's golden-file tooling. The example
 captures a 1080 × 1920 PNG in `marketing/screenshots/`. Add named scenes
 for other screens. Capture is manual and independent of the test suite.
-Review every image before using it. [Play uploads](./store-release.md)
+Capture and check validate PNG dimensions in that directory against the
+[Play phone and tablet bounds](https://support.google.com/googleplay/android-developer/answer/9866151).
+Use the PNGs in `marketing/` directly for the listing. The web build exports
+the share card. Review transparency, content and cropping before upload. [Play uploads](./store-release.md)
 leave listing artwork alone.
 
 ## The game's website
@@ -128,11 +142,22 @@ to put the Flutter build, icons, share card and selected screenshots in
 Review the pages against what the game actually does before publishing.
 Check sign-in, notifications, deletion and retention. Describe any additional
 processing, including Analytics, Crashlytics and payments. The default policy
-does not assume crash reporting.
+does not assume crash reporting. Add plain-text disclosures to the default
+policy with `site.legal.dataPractices`. The Worker escapes the strings and
+lists them under **What we collect**. For example, if your game uses opt-in
+crash reporting, describe the actual data sent, recipient and purpose.
+
+```ts
+legal: {
+  dataPractices: [
+    "If you opt in, Firebase Crashlytics receives crash reports and device details to help us diagnose failures.",
+  ],
+},
+```
 
 Replace a whole document with trusted HTML body content using
 `site.legal.terms`, `site.legal.privacy` or `site.legal.deleteAccount`.
-Use `site.supportHtml` for custom help. The Worker supplies the surrounding
+A custom privacy document replaces the disclosures too. Use `site.supportHtml` for custom help. The Worker supplies the surrounding
 page and footer. Never put untrusted player content in those fragments.
 `site.madeByCredit` changes the default credit and `null` hides it.
 
