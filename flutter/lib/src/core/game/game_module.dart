@@ -126,7 +126,7 @@ class GameContentContext<TObs, TAction, TConfig> {
   /// (no seat, only when replaying a public game they did not play in).
   MySeat get mySeat => playersContext.mySeat;
 
-  /// Whether the viewer may submit now. Check move legality separately.
+  /// Whether this seat can act. Use [canSubmit] to check a particular move.
   bool get canAct {
     final seat = mySeat.indexOrNull;
     return seat != null &&
@@ -263,8 +263,8 @@ abstract class GameRules<TObs, TAction, TConfig> {
   /// be a pure, inexpensive check: widgets and submissions both call it.
   ///
   /// - [obs]: the current typed game payload (board, hand, fog, ...).
-  /// - [pending]: visible required seats. Check [GameContentContext.canAct]
-  ///   first. An eligible player outside this list is reacting optionally.
+  /// - [pending]: visible required seats. An eligible player outside this list
+  ///   is reacting optionally.
   /// - [data]: the candidate action payload.
   /// - [playerIndex]: the 0-based index of the player attempting [data].
   ///   For games where piece ownership matters (Chess, only your color),

@@ -20,7 +20,19 @@ Widget buildContent(RpsV1Context context) =>
     MatchScaffold(child: RpsBoard(context: context));
 ```
 
-Pass the rules to the board if it needs to check move legality.
+Use the same typed action to enable the button and submit the move.
+
+```dart
+final action = RpsV1Action(move: RpsV1Move.paper);
+return FilledButton(
+  onPressed: game.canSubmit(action) ? () => game.onAction(action) : null,
+  child: const Text('Paper'),
+);
+```
+
+Here `game` is the board’s `RpsV1Context`. Eigen checks eligibility and
+`isValidAction` again on submission. A move that depends on hidden information
+can still be rejected by the server or the offline rules.
 
 ## Custom match layout
 
@@ -61,7 +73,7 @@ live play, offline play and replay.
 | `canSubmit(action)`      | Checks eligibility and the game’s required `isValidAction` predicate without feedback. Use this for button state.            |
 | `actionPending`          | An action or resignation is in flight.                                                                                       |
 | `readOnly`               | The session is for viewing only, for example during replay or while disconnected from a live match.                          |
-| `onAction(action)`       | Submits a move; returns `Future<ActionSubmitResult>`. Never throws, because the engine has already surfaced any error.       |
+| `onAction(action)`       | Returns `Future<ActionSubmitResult>`. A known illegal move returns `rejected` without sending a command.                     |
 | `onInvalidAction()`      | Use for a rejected gesture that never becomes a submission. A failed legality check in `onAction` already triggers feedback. |
 | `playersContext`         | Resolved identities, keyed by seat; `mySeat` delegates to it.                                                                |
 | `isReplay`               | True when stepping a finished game frame by frame.                                                                           |
@@ -234,11 +246,11 @@ Pairs the Dart twin's `previewAction` with the `ActionSubmitResult` that
 `onAction` returns. Compute the predicted observation locally, render it while
 the request is in flight, and let the result tell you what the stream will do:
 
-| Result        | What it guarantees                                                          | What to do                                                         |
-| ------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `committed`   | The move committed. Other responses can arrive before its frame.            | Reconcile with each frame. Use `context.canAct` to enable input.   |
-| `rejected`    | The move did not commit and **no frame is coming**.                         | Revert. The engine has already surfaced the error.                 |
-| `unconfirmed` | The request failed in transit; the server may or may not have committed it. | Revert. Reconcile with the refreshed session or next socket frame. |
+| Result        | What it guarantees                                                          | What to do                                                                   |
+| ------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `committed`   | The move committed. Other responses can arrive before its frame.            | Reconcile with each frame. Use `context.canSubmit(action)` for move buttons. |
+| `rejected`    | The move did not commit and **no frame is coming**.                         | Revert. The engine has already surfaced the error.                           |
+| `unconfirmed` | The request failed in transit; the server may or may not have committed it. | Revert. Reconcile with the refreshed session or next socket frame.           |
 
 Predict only the actor's own moves; opponents' moves always arrive as server
 frames. And `previewAction` returning null is always correct: see
@@ -270,8 +282,7 @@ You can test a board directly with a `GameContentContext`. See the RPS
 example’s `test/board_test.dart`.
 
 To render one position with match controls, use the standard Flutter import.
-Pass rules, config,
-a seat-specific frame and players to `previewMatch`. It uses default
+Pass rules, config, a seat-specific frame and players to `previewMatch`. It uses default
 preferences and rejects actions unless you supply a local `onAction`.
 See the [screenshot example](../ship-it/branding.md#store-assets-and-screenshots).
 

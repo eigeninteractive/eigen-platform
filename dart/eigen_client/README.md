@@ -11,10 +11,9 @@ Game implementors normally depend on
 package with Flutter presentation adapters. Depend on `eigen_client` directly
 for a non-Flutter client or for pure Dart tests and tooling.
 
-Import `package:eigen_client/eigen_client.dart` for the game contract and
-`EigenClient`. Adapter packages use `runtime.dart` for the underlying socket,
-Drift replica and repository implementations. Keep those details out of game
-rules and boards.
+Import `package:eigen_client/eigen_client.dart` for `EigenClient`, its repository
+types and `GamesPage`. The underlying socket, replica and synchronization
+machinery in `runtime.dart` are internal to Eigen adapters.
 
 Configure authentication and transport once, then use `EigenClient`.
 

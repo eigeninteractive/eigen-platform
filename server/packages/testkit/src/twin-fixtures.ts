@@ -30,8 +30,8 @@
  *       "rngSeed": "any string",     // optional, default "twin-fixtures"
  *       "action": { ... },
  *       "expected": {
- *         "valid": true,             // false ⇒ TS IllegalMoveError,
- *                                    //         Dart isValidAction false
+ *         "valid": true,             // whether the authoritative rules accept this move
+ *         "clientValid": true,       // optional, defaults to valid. Allow uncertain moves.
  *         "state": { ... },          // optional, TS envelope.state
  *         "pending": [1],            // optional, seats that owe a move
  *         "outcome": [ ... ],        // optional, TS envelope.outcome
